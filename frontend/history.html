@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>History — AIRA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/tasks.css">
+  <link rel="stylesheet" href="css/history.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="brand">
+          <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+          <div class="brand-info">
+            <span class="brand-title">AIRA</span>
+            <span class="brand-subtitle">Personal Productivity System</span>
+          </div>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="index.html" class="nav-link">
+          <i class="fa-solid fa-house"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="tasks.html" class="nav-link">
+          <i class="fa-solid fa-list-check"></i>
+          <span>Tasks</span>
+        </a>
+        <a href="calendar.html" class="nav-link">
+          <i class="fa-regular fa-calendar-days"></i>
+          <span>Calendar</span>
+        </a>
+        <a href="study.html" class="nav-link">
+          <i class="fa-solid fa-book-open"></i>
+          <span>Study Mode</span>
+        </a>
+        <a href="analytics.html" class="nav-link">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Analytics</span>
+        </a>
+        <a href="streaks.html" class="nav-link">
+          <i class="fa-solid fa-fire"></i>
+          <span>Streaks</span>
+        </a>
+        <a href="history.html" class="nav-link active">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>History</span>
+        </a>
+        <a href="settings.html" class="nav-link">
+          <i class="fa-solid fa-gear"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-mini">
+          <div class="avatar">S</div>
+          <div class="user-info">
+            <span class="user-name">Shivam</span>
+            <span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+      <!-- ARISE Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+        </div>
+
+        <div class="topbar-right">
+          <div class="topbar-date">
+            <i class="fa-regular fa-calendar"></i>
+            <span id="current-date-formatted">Thu, 22 Oct 2026</span>
+          </div>
+          
+          <button class="btn-icon-btn" title="Notifications" style="position: relative;">
+            <i class="fa-regular fa-bell"></i>
+            <span style="position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: #F472B6;"></span>
+          </button>
+
+          <button class="btn btn-secondary" data-open-csv-modal title="Import tasks from CSV">
+            <i class="fa-solid fa-file-csv"></i>
+          </button>
+
+          <!-- Primary CTA Button (ARISE Gradient) -->
+          <button class="btn btn-primary" data-open-task-modal>
+            <i class="fa-solid fa-plus"></i>
+            <span>Create Mission</span>
+          </button>
+
+          <div class="avatar" style="width: 34px; height: 34px; font-size: 0.825rem; cursor: pointer;" title="Profile">
+            S
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="history-root">
+          <!-- 1. Filter Panel -->
+          <div class="history-filter-panel">
+            <div class="history-filter-top-row">
+              <div class="history-heading-wrap">
+                <h1><i class="fa-solid fa-clock-rotate-left" style="color: var(--purple-400);"></i> Historical Records</h1>
+                <p>Chronological archive of past daily missions and completed work</p>
+              </div>
+
+              <div class="history-search-input-wrap">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="history-filter-search" class="history-search-input" placeholder="Filter archived tasks...">
+              </div>
+            </div>
+
+            <div class="history-filter-bottom-row">
+              <div class="history-range-pills">
+                <button class="history-pill-btn active" data-history-range="all">All Time</button>
+                <button class="history-pill-btn" data-history-range="7">Past 7 Days</button>
+                <button class="history-pill-btn" data-history-range="30">Past 30 Days</button>
+                <button class="history-pill-btn" data-history-range="month">This Month</button>
+              </div>
+
+              <div class="history-date-picker-wrap">
+                <span style="font-size: 0.75rem; color: var(--text-dim); font-weight: 600;">Date:</span>
+                <input type="date" id="history-date-picker" class="history-date-input">
+                <button class="btn-clear-date" id="history-clear-filter-btn" title="Clear date filter">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Summary Metric Cards -->
+          <div class="history-summary-bar">
+            <div class="history-summary-card">
+              <div class="history-summary-icon">
+                <i class="fa-regular fa-calendar-days"></i>
+              </div>
+              <div class="history-summary-meta">
+                <span class="history-summary-label">Archived Days</span>
+                <span class="history-summary-val" id="hist-total-days">0</span>
+              </div>
+            </div>
+
+            <div class="history-summary-card">
+              <div class="history-summary-icon" style="color: var(--cyan-400); border-color: rgba(6, 182, 212, 0.3); background: rgba(6, 182, 212, 0.1);">
+                <i class="fa-solid fa-circle-check"></i>
+              </div>
+              <div class="history-summary-meta">
+                <span class="history-summary-label">Tasks Finished</span>
+                <span class="history-summary-val" id="hist-total-tasks">0</span>
+              </div>
+            </div>
+
+            <div class="history-summary-card">
+              <div class="history-summary-icon" style="color: #60A5FA; border-color: rgba(96, 165, 250, 0.3); background: rgba(96, 165, 250, 0.1);">
+                <i class="fa-solid fa-chart-line"></i>
+              </div>
+              <div class="history-summary-meta">
+                <span class="history-summary-label">Average Completion</span>
+                <span class="history-summary-val" id="hist-avg-rate">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Chronological Days List -->
+          <div class="history-timeline-container" id="history-days-container">
+            <!-- Dynamically populated by history.js -->
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / Edit Task Modal -->
+  <div class="modal-overlay" id="task-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title"><i class="fa-solid fa-square-plus" style="color: var(--primary);"></i> Add New Task</h3>
+        <button class="modal-close" id="modal-close-btn">&times;</button>
+      </div>
+      <form id="task-form">
+        <div class="modal-body">
+          <input type="hidden" id="task-id-input">
+          
+          <div class="form-group">
+            <label class="form-label" for="task-title">Task Title *</label>
+            <input type="text" id="task-title" class="form-input" placeholder="e.g., Complete DSA Assignment" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="task-desc">Description</label>
+            <textarea id="task-desc" class="form-textarea" placeholder="Add more context or subtasks..."></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="task-date">Date</label>
+              <input type="date" id="task-date" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="task-priority">Priority</label>
+              <select id="task-priority" class="form-select">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+                <option value="Urgent">Urgent</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="task-start-time">Start Time</label>
+              <input type="time" id="task-start-time" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="task-end-time">End Time</label>
+              <input type="time" id="task-end-time" class="form-input">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="task-category">Category</label>
+            <select id="task-category" class="form-select">
+              <option value="Personal">Personal</option>
+              <option value="Study">Study</option>
+              <option value="Coding">Coding</option>
+              <option value="College">College</option>
+              <option value="Project">Project</option>
+              <option value="Gym">Gym</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="task-notes">Notes / Reminders</label>
+            <input type="text" id="task-notes" class="form-input" placeholder="Optional notes">
+          </div>
+
+          <label class="checkbox-label">
+            <input type="checkbox" id="task-is-focus">
+            <span>Set as one of Today's Focus tasks ⭐</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="modal-cancel-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="modal-submit-btn">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CSV Upload Modal -->
+  <div class="modal-overlay" id="csv-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-file-csv" style="color: var(--primary);"></i> Import Tasks from CSV</h3>
+        <button class="modal-close" id="csv-modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">
+          Upload a CSV file containing your tasks. Columns like <strong>title</strong>, <strong>date</strong>, <strong>start_time</strong>, <strong>priority</strong>, and <strong>category</strong> are automatically recognized.
+        </p>
+
+        <div class="csv-dropzone" id="csv-dropzone">
+          <i class="fa-solid fa-cloud-arrow-up csv-icon"></i>
+          <h4>Click to browse or drag & drop CSV file here</h4>
+          <p>Supports .csv files</p>
+          <input type="file" id="csv-file-input" accept=".csv,text/csv" style="display: none;">
+        </div>
+
+        <div id="csv-selected-info" style="display: none; font-size: 0.85rem; color: var(--success); padding: 8px 12px; background: var(--success-light); border-radius: var(--radius-sm);"></div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);">
+          <span>Need a template?</span>
+          <a href="/api/tasks/sample-csv" download="sample_tasks.csv" style="color: var(--primary); text-decoration: none;">
+            <i class="fa-solid fa-download"></i> Download Sample CSV
+          </a>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="csv-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="csv-submit-btn" disabled>Import Tasks</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/history.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,515 @@
+/* ==============================================================================
+   AIRA — ARISE HISTORICAL LOG & TIMELINE STYLES
+   Deep Black/Navy Foundation, Purple Atmosphere, Controlled Cyan Accents
+   ============================================================================== */
+
+.history-root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 980px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* 1. History Filter & Overview Strip */
+.history-filter-panel {
+  background: rgba(12, 10, 24, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+}
+
+.history-filter-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.history-heading-wrap h1 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-heading-wrap p {
+  font-size: 0.775rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.history-search-input-wrap {
+  position: relative;
+  min-width: 260px;
+}
+
+.history-search-input-wrap i {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.history-search-input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  padding: 8px 14px 8px 34px;
+  color: #FFFFFF;
+  font-size: 0.8rem;
+  outline: none;
+  transition: var(--transition);
+}
+
+.history-search-input:focus {
+  border-color: var(--purple-500);
+  box-shadow: 0 0 15px rgba(139, 92, 246, 0.25);
+  background: rgba(139, 92, 246, 0.05);
+}
+
+/* Quick Filter Pills & Date Picker Row */
+.history-filter-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.history-range-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.history-pill-btn {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.history-pill-btn:hover {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.history-pill-btn.active {
+  background: var(--purple-600);
+  border-color: var(--purple-500);
+  color: #FFFFFF;
+  box-shadow: 0 0 12px rgba(124, 58, 237, 0.4);
+}
+
+.history-date-picker-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.history-date-input {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  color: #FFFFFF;
+  font-size: 0.775rem;
+  outline: none;
+  color-scheme: dark;
+}
+
+.history-date-input:focus {
+  border-color: var(--purple-500);
+}
+
+.btn-clear-date {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.btn-clear-date:hover {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* 2. Metrics Bar for History */
+.history-summary-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.history-summary-card {
+  background: rgba(12, 10, 24, 0.65);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.history-summary-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
+  background: rgba(139, 92, 246, 0.12);
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--purple-400);
+  font-size: 1rem;
+}
+
+.history-summary-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.history-summary-label {
+  font-size: 0.675rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+}
+
+.history-summary-val {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+/* 3. Chronological Day Cards & Timeline */
+.history-timeline-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  position: relative;
+}
+
+.history-day-card {
+  background: rgba(12, 10, 24, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: var(--transition);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  position: relative;
+  overflow: hidden;
+}
+
+.history-day-card:hover {
+  border-color: rgba(168, 85, 247, 0.3);
+  box-shadow: 0 12px 40px rgba(139, 92, 246, 0.12);
+  transform: translateY(-1px);
+}
+
+.history-day-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--purple-500);
+  opacity: 0.6;
+}
+
+.history-day-card[data-completed="all"]::before {
+  background: var(--gradient-primary);
+  opacity: 1;
+}
+
+.history-day-card[data-completed="low"]::before {
+  background: var(--text-dim);
+  opacity: 0.4;
+}
+
+/* Day Header */
+.history-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.history-day-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.history-calendar-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background: rgba(139, 92, 246, 0.12);
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.history-calendar-badge .cal-month {
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--cyan-400);
+  line-height: 1;
+}
+
+.history-calendar-badge .cal-day {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.1;
+}
+
+.history-date-text h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: -0.01em;
+}
+
+.history-date-text p {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+/* Rate Pill */
+.history-rate-pill {
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-size: 0.775rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+}
+
+.history-rate-pill.rate-perfect {
+  background: rgba(6, 182, 212, 0.14);
+  color: var(--cyan-400);
+  border-color: rgba(6, 182, 212, 0.3);
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.2);
+}
+
+.history-rate-pill.rate-high {
+  background: rgba(168, 85, 247, 0.14);
+  color: var(--purple-300);
+  border-color: rgba(168, 85, 247, 0.3);
+}
+
+.history-rate-pill.rate-medium {
+  background: rgba(96, 165, 250, 0.14);
+  color: #60A5FA;
+  border-color: rgba(96, 165, 250, 0.25);
+}
+
+.history-rate-pill.rate-low {
+  background: rgba(100, 116, 139, 0.15);
+  color: #94A3B8;
+  border-color: rgba(100, 116, 139, 0.25);
+}
+
+/* Day Progress Bar */
+.history-progress-track {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.history-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--gradient-primary);
+  transition: width 0.4s ease;
+}
+
+/* Tasks inside Day Card */
+.history-tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-task-row {
+  background: rgba(18, 16, 32, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: var(--transition);
+}
+
+.history-task-row:hover {
+  background: rgba(25, 21, 45, 0.7);
+  border-color: rgba(139, 92, 246, 0.25);
+}
+
+.history-task-row.completed {
+  opacity: 0.65;
+}
+
+.history-check-btn {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  font-size: 0.6rem;
+  transition: var(--transition);
+  flex-shrink: 0;
+}
+
+.history-check-btn:hover {
+  border-color: var(--cyan-400);
+}
+
+.history-task-row.completed .history-check-btn {
+  background: var(--purple-500);
+  border-color: var(--purple-500);
+  color: #FFFFFF;
+  box-shadow: 0 0 8px rgba(139, 92, 246, 0.4);
+}
+
+.history-task-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.history-task-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-task-row.completed .history-task-title {
+  text-decoration: line-through;
+  color: var(--text-dim);
+}
+
+.history-task-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.7rem;
+}
+
+.history-task-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Empty State */
+.history-empty-state {
+  background: rgba(12, 10, 24, 0.6);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+.history-empty-state i {
+  font-size: 2.2rem;
+  color: var(--purple-400);
+  opacity: 0.4;
+  margin-bottom: 12px;
+}
+
+.history-empty-state h3 {
+  font-size: 1.05rem;
+  color: #FFFFFF;
+  margin-bottom: 4px;
+}
+
+.history-empty-state p {
+  font-size: 0.8rem;
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .history-summary-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .history-filter-top-row,
+  .history-filter-bottom-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .history-search-input-wrap {
+    width: 100%;
+  }
+
+  .history-day-card {
+    padding: 16px;
+  }
+}
+

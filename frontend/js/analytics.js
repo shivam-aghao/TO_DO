@@ -1,166 +1,248 @@
-// Study OS - Progress Analytics & Visual Intelligence Module
-import { api } from './api.js';
-import { showToast } from './components.js';
-
-let analyticsData = null;
-let charts = {};
-
-export async function loadAnalytics() {
-    try {
-        const data = await api.get('/api/analytics');
-        analyticsData = data;
-        renderAnalyticsKPIs(data);
-        renderCharts(data);
-    } catch (err) {
-        showToast('Error loading analytics: ' + err.message, 'error');
-    }
-}
-
-function renderAnalyticsKPIs(data) {
-    const kpis = data.kpis || {};
-    const studyHoursEl = document.getElementById('an-study-hours');
-    const taskRateEl = document.getElementById('an-task-rate');
-    const courseAvgEl = document.getElementById('an-course-avg');
-    const plannedRatioEl = document.getElementById('an-planned-ratio');
-
-    if (studyHoursEl) studyHoursEl.textContent = `${data.study_hours?.week_hours || 0}h`;
-    if (taskRateEl) taskRateEl.textContent = `${data.task_completion_rate || 0}%`;
-    if (courseAvgEl) courseAvgEl.textContent = `${data.course_completion || 0}%`;
-    if (plannedRatioEl) plannedRatioEl.textContent = `${data.planned_vs_actual?.ratio_percentage || 0}%`;
-}
-
-function renderCharts(data) {
-    if (!window.Chart) return;
-
-    // Destroy previous charts if reloaded
-    Object.values(charts).forEach(c => c && c.destroy());
-
-    // 1. Study Hours (Last 30 Days Line Chart)
-    const studyCtx = document.getElementById('chart-study-30d');
-    if (studyCtx && data.study_trend_30d) {
-        const labels = data.study_trend_30d.map(d => d.label);
-        const hours = data.study_trend_30d.map(d => d.hours);
-
-        charts.study = new Chart(studyCtx, {
-            type: 'line',
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: 'Study Hours',
-                    data: hours,
-                    borderColor: '#8b5cf6',
-                    backgroundColor: 'rgba(139, 92, 246, 0.08)',
-                    borderWidth: 2,
-                    fill: true,
-                    tension: 0.35,
-                    pointBackgroundColor: '#8b5cf6',
-                    pointRadius: 2,
-                    pointHoverRadius: 5
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        grid: { color: '#222222' },
-                        ticks: { color: '#8a8a8a' }
-                    },
-                    x: {
-                        grid: { display: false },
-                        ticks: { color: '#8a8a8a', maxTicksLimit: 10 }
-                    }
-                },
-                plugins: {
-                    legend: { labels: { color: '#f5f5f5' } }
-                }
-            }
-        });
-    }
-
-    // 2. Subject Comparison (Bar Chart)
-    const subjectCtx = document.getElementById('chart-subject-comparison');
-    if (subjectCtx && data.course_breakdown) {
-        const cLabels = data.course_breakdown.map(c => c.name);
-        const cProgress = data.course_breakdown.map(c => c.progress);
-
-        charts.subject = new Chart(subjectCtx, {
-            type: 'bar',
-            data: {
-                labels: cLabels,
-                datasets: [{
-                    label: 'Syllabus Mastery %',
-                    data: cProgress,
-                    backgroundColor: ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b'],
-                    borderRadius: 8
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    y: {
-                        min: 0,
-                        max: 100,
-                        grid: { color: '#222222' },
-                        ticks: { color: '#8a8a8a' }
-                    },
-                    x: {
-                        grid: { display: false },
-                        ticks: { color: '#8a8a8a' }
-                    }
-                },
-                plugins: {
-                    legend: { display: false }
-                }
-            }
-        });
-    }
-
-    // 3. Planned vs Actual (Doughnut / Bar comparison)
-    const pvaCtx = document.getElementById('chart-planned-vs-actual');
-    if (pvaCtx && data.planned_vs_actual) {
-        const planned = data.planned_vs_actual.planned_hours;
-        const actual = data.planned_vs_actual.actual_hours;
-
-        charts.pva = new Chart(pvaCtx, {
-            type: 'bar',
-            data: {
-                labels: ['Planned Study Target', 'Actual Completed Focus'],
-                datasets: [{
-                    data: [planned, actual],
-                    backgroundColor: ['#222222', '#8b5cf6'],
-                    borderColor: ['#333333', '#9d71ff'],
-                    borderWidth: 1,
-                    borderRadius: 8
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        grid: { color: '#222222' },
-                        ticks: { color: '#8a8a8a' }
-                    },
-                    x: {
-                        grid: { display: false },
-                        ticks: { color: '#8a8a8a' }
-                    }
-                },
-                plugins: {
-                    legend: { display: false }
-                }
-            }
-        });
-    }
-}
-
-window.refreshCurrentPage = loadAnalytics;
+// Analytics & Heatmap Logic
+let currentAnalyticsDays = 30;
+let lineChartInstance = null;
+let categoryChartInstance = null;
+let priorityChartInstance = null;
 
 document.addEventListener('DOMContentLoaded', () => {
-    loadAnalytics();
+  setupRangeSelector();
+  loadAnalytics();
+  loadHeatmap();
 });
+
+function setupRangeSelector() {
+  const btns = document.querySelectorAll('[data-analytics-days]');
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      btns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentAnalyticsDays = parseInt(btn.getAttribute('data-analytics-days'), 10);
+      loadAnalytics();
+    });
+  });
+}
+
+async function loadAnalytics() {
+  try {
+    const data = await api.get(`/api/analytics?days=${currentAnalyticsDays}`);
+    renderMetricBoxes(data);
+    renderLineChart(data.daily_trends);
+    renderCategoryChart(data.category_stats);
+    renderPriorityChart(data.priority_stats);
+  } catch (err) {
+    console.error('Failed to load analytics:', err);
+    showToast('Failed to load analytics data', 'error');
+  }
+}
+
+function renderMetricBoxes(data) {
+  const rateEl = document.getElementById('metric-completion-rate');
+  const totalCompEl = document.getElementById('metric-grand-completed');
+  const topCatEl = document.getElementById('metric-top-category');
+  const bestDayEl = document.getElementById('metric-best-day');
+
+  if (rateEl) rateEl.textContent = `${data.overall_completion_rate}%`;
+  if (totalCompEl) totalCompEl.textContent = `${data.grand_completed} / ${data.grand_total}`;
+  if (topCatEl) topCatEl.textContent = data.top_category || 'General';
+  if (bestDayEl) bestDayEl.textContent = data.most_productive_day || 'Thursday';
+}
+
+function renderLineChart(trends) {
+  const ctx = document.getElementById('dailyProductivityChart');
+  if (!ctx) return;
+
+  const labels = trends.map(t => t.display_date);
+  const completionRates = trends.map(t => t.completion_rate);
+  const completedCounts = trends.map(t => t.completed);
+
+  if (lineChartInstance) {
+    lineChartInstance.destroy();
+  }
+
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  const gridColor = isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.06)';
+  const textColor = isLight ? '#475569' : '#9ca3af';
+
+  lineChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: 'Completion Rate (%)',
+          data: completionRates,
+          borderColor: '#6366f1',
+          backgroundColor: 'rgba(99, 102, 241, 0.15)',
+          borderWidth: 2.5,
+          tension: 0.35,
+          fill: true,
+          yAxisID: 'y'
+        },
+        {
+          label: 'Completed Tasks',
+          data: completedCounts,
+          borderColor: '#10b981',
+          backgroundColor: 'rgba(16, 185, 129, 0.05)',
+          borderWidth: 2,
+          borderDash: [4, 4],
+          tension: 0.2,
+          fill: false,
+          yAxisID: 'y1'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          labels: { color: textColor, font: { family: 'Inter', size: 12 } }
+        },
+        tooltip: {
+          backgroundColor: 'rgba(17, 24, 39, 0.95)',
+          titleFont: { family: 'Inter', size: 13, weight: 'bold' },
+          bodyFont: { family: 'Inter', size: 12 },
+          padding: 10,
+          cornerRadius: 8
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: gridColor },
+          ticks: { color: textColor, font: { family: 'Inter', size: 11 }, maxTicksLimit: 12 }
+        },
+        y: {
+          type: 'linear',
+          display: true,
+          position: 'left',
+          min: 0,
+          max: 100,
+          grid: { color: gridColor },
+          ticks: { color: textColor, callback: v => `${v}%` }
+        },
+        y1: {
+          type: 'linear',
+          display: true,
+          position: 'right',
+          grid: { drawOnChartArea: false },
+          ticks: { color: textColor, stepSize: 1 }
+        }
+      }
+    }
+  });
+}
+
+function renderCategoryChart(categoryStats) {
+  const ctx = document.getElementById('categoryDoughnutChart');
+  if (!ctx) return;
+
+  if (categoryChartInstance) {
+    categoryChartInstance.destroy();
+  }
+
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  const textColor = isLight ? '#475569' : '#9ca3af';
+
+  const labels = categoryStats.map(c => c.category);
+  const dataVals = categoryStats.map(c => c.completed);
+  const colors = [
+    '#6366f1', '#10b981', '#f59e0b', '#ec4899', '#0ea5e9', '#8b5cf6', '#64748b'
+  ];
+
+  categoryChartInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: dataVals,
+        backgroundColor: colors.slice(0, labels.length),
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: textColor, font: { family: 'Inter', size: 11 } }
+        }
+      },
+      cutout: '68%'
+    }
+  });
+}
+
+function renderPriorityChart(priorityStats) {
+  const ctx = document.getElementById('priorityBarChart');
+  if (!ctx) return;
+
+  if (priorityChartInstance) {
+    priorityChartInstance.destroy();
+  }
+
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  const gridColor = isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.06)';
+  const textColor = isLight ? '#475569' : '#9ca3af';
+
+  const labels = priorityStats.map(p => p.priority);
+  const totals = priorityStats.map(p => p.total);
+  const completed = priorityStats.map(p => p.completed);
+
+  priorityChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: 'Completed',
+          data: completed,
+          backgroundColor: '#10b981',
+          borderRadius: 4
+        },
+        {
+          label: 'Total',
+          data: totals,
+          backgroundColor: 'rgba(99, 102, 241, 0.35)',
+          borderRadius: 4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          labels: { color: textColor, font: { family: 'Inter', size: 11 } }
+        }
+      },
+      scales: {
+        x: { grid: { color: gridColor }, ticks: { color: textColor } },
+        y: { grid: { color: gridColor }, ticks: { color: textColor, stepSize: 1 } }
+      }
+    }
+  });
+}
+
+// GitHub-Style Heatmap
+async function loadHeatmap() {
+  const container = document.getElementById('github-heatmap-grid');
+  const countEl = document.getElementById('heatmap-total-count');
+  if (!container) return;
+
+  try {
+    const res = await api.get('/api/analytics/heatmap');
+    if (countEl) countEl.textContent = `${res.total_contributions} tasks completed in the last year`;
+
+    container.innerHTML = res.data.map(item => `
+      <div class="heatmap-cell" 
+           data-level="${item.level}" 
+           data-date="${item.date}"
+           title="${item.count} tasks completed on ${item.formatted}">
+      </div>
+    `).join('');
+  } catch (err) {
+    console.error('Failed to load heatmap:', err);
+  }
+}
 

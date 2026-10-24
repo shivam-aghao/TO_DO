@@ -1,0 +1,390 @@
+/* ==============================================================================
+   AIRA — ARISE STUDY MODE STYLES
+   Futuristic Focus Environment, Dark Purple Atmospheric Aura, Minimal Cyan Highlights
+   ============================================================================== */
+
+.study-container {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Study KPI Cards */
+.study-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 20px;
+}
+
+/* Timer Hero Card (ARISE Atmospheric Glass) */
+.timer-hero-card {
+  background: rgba(12, 10, 24, 0.75);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  border-radius: var(--radius-xl);
+  padding: 40px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 35px rgba(139, 92, 246, 0.12);
+}
+
+.timer-hero-card::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 360px;
+  height: 360px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.2) 0%, rgba(6, 182, 212, 0.04) 50%, transparent 70%);
+  filter: blur(50px);
+  pointer-events: none;
+}
+
+/* Timer Mode Selector */
+.timer-modes {
+  display: flex;
+  background: rgba(10, 8, 20, 0.85);
+  padding: 4px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  gap: 4px;
+  margin-bottom: 24px;
+  z-index: 2;
+}
+
+.timer-mode-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  padding: 7px 18px;
+  border-radius: var(--radius-full);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.timer-mode-btn:hover {
+  color: var(--text-primary);
+}
+
+.timer-mode-btn.active {
+  background: var(--purple-600);
+  color: white;
+  box-shadow: 0 0 15px rgba(124, 58, 237, 0.4);
+}
+
+/* Subject & Task selectors */
+.timer-config-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  z-index: 2;
+}
+
+.timer-select-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(14, 11, 28, 0.7);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  padding: 7px 16px;
+}
+
+.timer-select-group select {
+  background: transparent;
+  border: none;
+  color: #FFFFFF;
+  font-size: 0.85rem;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+/* Big Clock Display */
+.timer-clock-display {
+  font-size: 6rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: #FFFFFF;
+  font-family: 'Inter', monospace;
+  line-height: 1;
+  margin: 14px 0;
+  text-shadow: 0 0 35px rgba(139, 92, 246, 0.35);
+  z-index: 2;
+  user-select: none;
+}
+
+.timer-status-badge {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding: 4px 16px;
+  border-radius: var(--radius-full);
+  background: rgba(139, 92, 246, 0.15);
+  color: var(--purple-300);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  margin-bottom: 26px;
+  z-index: 2;
+}
+
+/* Timer Action Buttons */
+.timer-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  z-index: 2;
+}
+
+.btn-timer-primary {
+  padding: 12px 32px;
+  font-size: 0.95rem;
+  border-radius: var(--radius-full);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 0 25px rgba(139, 92, 246, 0.25);
+}
+
+.btn-focus-mode {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary);
+  padding: 7px 16px;
+  border-radius: var(--radius-full);
+  font-size: 0.775rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: var(--transition);
+}
+
+.btn-focus-mode:hover {
+  background: rgba(139, 92, 246, 0.2);
+  color: white;
+  border-color: var(--purple-400);
+}
+
+/* Subject Progress Cards */
+.subjects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.subject-card {
+  background: rgba(13, 11, 26, 0.75);
+  border: 1px solid rgba(139, 92, 246, 0.14);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: var(--transition);
+}
+
+.subject-card:hover {
+  border-color: rgba(168, 85, 247, 0.45);
+  box-shadow: 0 0 30px rgba(139, 92, 246, 0.12);
+  transform: translateY(-2px);
+}
+
+.subject-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.subject-badge-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.subject-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 0.95rem;
+}
+
+.subject-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.subject-hours-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.subject-hours-current {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.subject-hours-target {
+  font-size: 0.775rem;
+  color: var(--text-dim);
+}
+
+/* Study Goals Grid */
+.goals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.goal-card {
+  background: rgba(13, 11, 26, 0.75);
+  border: 1px solid rgba(139, 92, 246, 0.14);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: var(--transition);
+}
+
+.goal-card:hover {
+  border-color: rgba(168, 85, 247, 0.45);
+}
+
+.goal-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.goal-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.goal-progress-stats {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.goal-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+/* Distraction-Free Focus Mode Overlay (Pitch Black, Purple Glow, Subtle Grid) */
+.focus-mode-overlay {
+  position: fixed;
+  inset: 0;
+  background: #03030A;
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(126, 34, 206, 0.2) 0%, rgba(6, 182, 212, 0.04) 50%, transparent 70%),
+    linear-gradient(rgba(139, 92, 246, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 92, 246, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 80px 80px, 80px 80px;
+  z-index: 9999;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  color: #F8FAFC;
+}
+
+.focus-mode-overlay.active {
+  display: flex;
+  animation: fadeIn 0.3s ease;
+}
+
+.focus-mode-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.focus-mode-header h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--purple-400);
+  text-transform: uppercase;
+}
+
+.focus-mode-subject-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 18px;
+  border-radius: var(--radius-full);
+  background: rgba(139, 92, 246, 0.15);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-top: 12px;
+}
+
+.focus-mode-clock {
+  font-size: 8rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-family: 'Inter', monospace;
+  margin: 30px 0;
+  text-shadow: 0 0 50px rgba(139, 92, 246, 0.5);
+}
+
+.focus-mode-quote {
+  font-size: 1.1rem;
+  color: var(--text-dim);
+  font-style: italic;
+  margin-bottom: 36px;
+  text-align: center;
+  max-width: 580px;
+}
+
+.focus-mode-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.btn-focus-action {
+  padding: 13px 32px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  border: none;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

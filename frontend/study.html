@@ -1,119 +1,558 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Study Tracker & Focus Timer — Study OS</title>
-    <link rel="stylesheet" href="css/main.css">
-    <link rel="stylesheet" href="css/components.css">
-    <link rel="stylesheet" href="css/dashboard.css">
-    <link rel="stylesheet" href="css/responsive.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Mode — AIRA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/tasks.css">
+  <link rel="stylesheet" href="css/analytics.css">
+  <link rel="stylesheet" href="css/study.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="brand">
+          <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+          <div class="brand-info">
+            <span class="brand-title">AIRA</span>
+            <span class="brand-subtitle">Personal Productivity System</span>
+          </div>
+        </a>
+      </div>
 
-<div class="app-container">
-    <aside class="sidebar">
-        <div class="sidebar-header">
-            <a href="dashboard.html" class="brand-logo">
-                <div class="brand-icon">◈</div>
-                <span class="brand-name">STUDY OS</span>
-                <span class="brand-badge">2.0</span>
-            </a>
-        </div>
-        <div class="sidebar-nav">
-            <div class="nav-category">Core Ops</div>
-            <a href="dashboard.html" class="nav-link"><span class="nav-icon">◉</span> <span class="nav-label">Dashboard</span></a>
-            <a href="tasks.html" class="nav-link"><span class="nav-icon">▣</span> <span class="nav-label">Tasks</span></a>
-            <a href="courses.html" class="nav-link"><span class="nav-icon">📚</span> <span class="nav-label">Courses</span></a>
-            <a href="study.html" class="nav-link active"><span class="nav-icon">◷</span> <span class="nav-label">Study</span></a>
-            <a href="routine.html" class="nav-link"><span class="nav-icon">◫</span> <span class="nav-label">Routine</span></a>
+      <nav class="sidebar-nav">
+        <a href="index.html" class="nav-link">
+          <i class="fa-solid fa-house"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="tasks.html" class="nav-link">
+          <i class="fa-solid fa-list-check"></i>
+          <span>Tasks</span>
+        </a>
+        <a href="calendar.html" class="nav-link">
+          <i class="fa-regular fa-calendar-days"></i>
+          <span>Calendar</span>
+        </a>
+        <a href="study.html" class="nav-link active">
+          <i class="fa-solid fa-book-open"></i>
+          <span>Study Mode</span>
+        </a>
+        <a href="analytics.html" class="nav-link">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Analytics</span>
+        </a>
+        <a href="streaks.html" class="nav-link">
+          <i class="fa-solid fa-fire"></i>
+          <span>Streaks</span>
+        </a>
+        <a href="history.html" class="nav-link">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>History</span>
+        </a>
+        <a href="settings.html" class="nav-link">
+          <i class="fa-solid fa-gear"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
 
-            <div class="nav-category">Wellbeing & Habits</div>
-            <a href="habits.html" class="nav-link"><span class="nav-icon">♡</span> <span class="nav-label">Habits</span></a>
-            <a href="sleep.html" class="nav-link"><span class="nav-icon">◒</span> <span class="nav-label">Sleep</span></a>
-            <a href="gym.html" class="nav-link"><span class="nav-icon">⚡</span> <span class="nav-label">Gym</span></a>
-
-            <div class="nav-category">Intelligence</div>
-            <a href="goals.html" class="nav-link"><span class="nav-icon">◈</span> <span class="nav-label">Goals</span></a>
-            <a href="analytics.html" class="nav-link"><span class="nav-icon">◇</span> <span class="nav-label">Analytics</span></a>
+      <div class="sidebar-footer">
+        <div class="user-profile-mini">
+          <div class="avatar">S</div>
+          <div class="user-info">
+            <span class="user-name">Shivam</span>
+            <span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span>
+          </div>
         </div>
-        <div class="sidebar-footer">
-            <a href="settings.html" class="nav-link"><span class="nav-icon">⚙</span> <span class="nav-label">Settings</span></a>
-            <div class="user-mini-card">
-                <div class="user-avatar">S</div>
-                <div class="user-info">
-                    <div class="user-name">Shiva</div>
-                    <div class="user-status">Command Center</div>
-                </div>
-            </div>
-        </div>
+      </div>
     </aside>
 
-    <main class="main-content">
-        <header class="top-header">
-            <div>
-                <h1>Focus Timer & Study Sessions</h1>
-                <p style="font-size: 0.82rem; color: var(--text-secondary);">Real-time focus tracking and active recall confidence monitoring</p>
-            </div>
-            <div class="header-actions">
-                <button class="btn btn-primary" onclick="window.openQuickModal('study')">
-                    ＋ Log Manual Session
-                </button>
-            </div>
-        </header>
-
-        <div class="page-body">
-            <!-- Active Focus Stopwatch Hero Card -->
-            <div class="card card-elevated" style="text-align: center; padding: 40px 24px; margin-bottom: 32px; border-color: var(--border-accent);">
-                <div style="font-size: 0.85rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px;">
-                    Active Focus Session
-                </div>
-
-                <div style="display: flex; justify-content: center; gap: 14px; margin-bottom: 24px; flex-wrap: wrap;">
-                    <input type="text" id="timer-subject-input" class="form-input" style="max-width: 320px; text-align: center;" placeholder="Subject (e.g. Mathematics - Integration)" value="Deep Study Session" />
-                    <input type="number" id="timer-planned-input" class="form-input" style="width: 120px; text-align: center;" value="60" title="Planned Minutes" />
-                </div>
-
-                <div id="timer-display" style="font-size: 4.8rem; font-weight: 800; font-family: var(--font-mono); color: var(--text-primary); letter-spacing: -2px; margin-bottom: 24px;">
-                    00:00
-                </div>
-
-                <div style="display: flex; justify-content: center; gap: 14px;">
-                    <button id="timer-start-btn" class="btn btn-primary" style="padding: 12px 28px; font-size: 0.95rem;">
-                        Start Focus Block
-                    </button>
-                    <button id="timer-pause-btn" class="btn btn-secondary" style="display: none; padding: 12px 28px; font-size: 0.95rem;">
-                        Pause
-                    </button>
-                    <button id="timer-finish-btn" class="btn btn-primary" style="display: none; background: var(--success); border-color: var(--success); padding: 12px 28px; font-size: 0.95rem;">
-                        ✓ Finish & Assess
-                    </button>
-                </div>
-            </div>
-
-            <!-- Session History -->
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-title">📖 Recent Focus Session Log</div>
-                    <span class="badge badge-accent">Last 30 Days</span>
-                </div>
-                <div id="study-history-list">
-                    <!-- Populated dynamically by study.js -->
-                </div>
-            </div>
+    <!-- Main Content -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="greeting-container">
+            <h2><i class="fa-solid fa-book-open" style="color: var(--primary);"></i> Study Mode & Deep Focus</h2>
+            <div class="greeting-date" id="current-date">Subject-wise tracking, Pomodoro timer & study analytics</div>
+          </div>
         </div>
-    </main>
-</div>
 
-<nav class="mobile-bottom-nav">
-    <a href="dashboard.html" class="mobile-nav-item"><span class="icon">◉</span><span>Home</span></a>
-    <a href="tasks.html" class="mobile-nav-item"><span class="icon">▣</span><span>Tasks</span></a>
-    <a href="study.html" class="mobile-nav-item active"><span class="icon">◷</span><span>Study</span></a>
-    <a href="routine.html" class="mobile-nav-item"><span class="icon">◫</span><span>Routine</span></a>
-    <a href="analytics.html" class="mobile-nav-item"><span class="icon">◇</span><span>Stats</span></a>
-</nav>
+        <div class="topbar-right">
+          <button class="btn btn-secondary" id="open-add-goal-modal-btn">
+            <i class="fa-solid fa-bullseye"></i>
+            <span class="btn-text">Add Goal</span>
+          </button>
+          <button class="btn btn-secondary" id="open-add-subject-modal-btn">
+            <i class="fa-solid fa-plus"></i>
+            <span class="btn-text">Add Subject</span>
+          </button>
+          <button class="btn-icon-btn" id="theme-toggle-btn" title="Toggle theme">
+            <i class="fa-solid fa-sun"></i>
+          </button>
+        </div>
+      </header>
 
-<script type="module" src="js/study.js"></script>
+      <main class="page-content">
+        <div class="study-container">
+
+          <!-- 1. Hero Study Timer Section -->
+          <div class="timer-hero-card">
+            <button class="btn-focus-mode" id="open-focus-mode-btn">
+              <i class="fa-solid fa-expand"></i> Focus Mode
+            </button>
+
+            <!-- Mode Selector -->
+            <div class="timer-modes">
+              <button class="timer-mode-btn active" data-timer-mode="pomodoro">Pomodoro (25/5)</button>
+              <button class="timer-mode-btn" data-timer-mode="custom">Custom Timer (45m)</button>
+              <button class="timer-mode-btn" data-timer-mode="stopwatch">Stopwatch</button>
+            </div>
+
+            <!-- Subject & Task selector -->
+            <div class="timer-config-row">
+              <div class="timer-select-group">
+                <i class="fa-solid fa-tag" style="color: var(--primary);"></i>
+                <select id="timer-subject-select">
+                  <option value="">Loading subjects...</option>
+                </select>
+              </div>
+
+              <div class="timer-select-group">
+                <i class="fa-solid fa-link" style="color: var(--warning);"></i>
+                <select id="timer-task-select">
+                  <option value="">-- Optional Link to Todo Task --</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Timer Clock Display -->
+            <div class="timer-clock-display" id="timer-clock">25:00</div>
+            <div class="timer-status-badge" id="timer-status-badge">Study Sprint (Cycle #1)</div>
+
+            <!-- Action Buttons -->
+            <div class="timer-actions">
+              <button class="btn btn-primary btn-timer-primary" id="timer-start-pause-btn">
+                <i class="fa-solid fa-play"></i> Start
+              </button>
+              <button class="btn btn-secondary btn-timer-primary" id="timer-stop-btn">
+                <i class="fa-solid fa-circle-check"></i> Finish & Save
+              </button>
+              <button class="btn btn-secondary btn-icon-btn" id="timer-reset-btn" title="Reset Timer" style="width: 44px; height: 44px;">
+                <i class="fa-solid fa-rotate-left"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Study KPI Summary Cards -->
+          <div class="study-kpi-grid">
+            <!-- Today's Study -->
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Today's Study</span>
+                <div class="kpi-icon" style="background: rgba(99, 102, 241, 0.15); color: var(--primary);">
+                  <i class="fa-solid fa-stopwatch"></i>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value" id="study-stat-today">0m</span>
+              </div>
+              <div class="kpi-subtext">Completed Time Today</div>
+            </div>
+
+            <!-- Weekly Study -->
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Weekly Total</span>
+                <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">
+                  <i class="fa-solid fa-calendar-week"></i>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value" id="study-stat-weekly">0h</span>
+              </div>
+              <div class="kpi-subtext">Monday to Sunday</div>
+            </div>
+
+            <!-- Study Streak -->
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Study Streak</span>
+                <div class="kpi-icon" style="background: rgba(245, 158, 11, 0.15); color: var(--warning);">
+                  <i class="fa-solid fa-fire"></i>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value" id="study-stat-streak">0 Days</span>
+              </div>
+              <div class="kpi-subtext">Min. 30m / day required</div>
+            </div>
+
+            <!-- Monthly Study -->
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Monthly Total</span>
+                <div class="kpi-icon" style="background: rgba(14, 165, 233, 0.15); color: var(--info);">
+                  <i class="fa-solid fa-calendar"></i>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value" id="study-stat-monthly">0h</span>
+              </div>
+              <div class="kpi-subtext">Current Month</div>
+            </div>
+
+            <!-- Focus Time -->
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Deep Focus Time</span>
+                <div class="kpi-icon" style="background: rgba(139, 92, 246, 0.15); color: #8b5cf6;">
+                  <i class="fa-solid fa-brain"></i>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value" id="study-stat-focus">0m</span>
+              </div>
+              <div class="kpi-subtext">Pomodoro Focus Time</div>
+            </div>
+
+            <!-- Combined Productivity Score -->
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Productivity Score</span>
+                <div class="kpi-icon" style="background: rgba(236, 72, 153, 0.15); color: #ec4899;">
+                  <i class="fa-solid fa-bolt"></i>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value" id="study-stat-score">0 / 100</span>
+              </div>
+              <div class="kpi-subtext">Tasks + Study Consistency</div>
+            </div>
+          </div>
+
+          <!-- 3. Weekly Study Goal & Subject Progress -->
+          <div class="dashboard-card">
+            <div class="card-title-row">
+              <h3 class="card-title">
+                <i class="fa-solid fa-bullseye" style="color: var(--primary);"></i>
+                Weekly Study Goal Progress
+              </h3>
+              <span style="font-weight: 700; color: var(--primary);" id="weekly-goal-pct">0%</span>
+            </div>
+            
+            <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px;">
+              <span style="font-size: 0.85rem; color: var(--text-secondary);">Current: <strong id="weekly-goal-current" style="color: var(--text-primary);">0h</strong></span>
+              <span style="font-size: 0.85rem; color: var(--text-secondary);">Target: <strong id="weekly-goal-target" style="color: var(--text-primary);">30h</strong></span>
+            </div>
+
+            <div class="progress-bar-track" style="height: 10px;">
+              <div class="progress-bar-fill" id="weekly-goal-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- 4. Subject-wise Progress Cards Grid -->
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <h3 style="font-size: 1.15rem; font-weight: 700;">
+                <i class="fa-solid fa-book-bookmark" style="color: var(--warning);"></i> Subject-Wise Progress This Week
+              </h3>
+            </div>
+            
+            <div class="subjects-grid" id="subjects-progress-grid">
+              <!-- Dynamically populated from /api/study/weekly -->
+            </div>
+          </div>
+
+          <!-- 5. Study Goals Section -->
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <h3 style="font-size: 1.15rem; font-weight: 700;">
+                <i class="fa-solid fa-flag-checkered" style="color: var(--success);"></i> Active Study Goals & Playlists
+              </h3>
+            </div>
+
+            <div class="goals-grid" id="study-goals-grid">
+              <!-- Dynamically populated from /api/study/goals -->
+            </div>
+          </div>
+
+          <!-- 6. Study Analytics & Charts -->
+          <div class="charts-grid">
+            <div class="chart-card">
+              <div class="chart-header">
+                <h4 class="chart-title">
+                  <i class="fa-solid fa-chart-line" style="color: var(--primary);"></i>
+                  Daily Study Hours (This Week)
+                </h4>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="studyHoursChart"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-header">
+                <h4 class="chart-title">
+                  <i class="fa-solid fa-chart-pie" style="color: var(--success);"></i>
+                  Subject Time Distribution
+                </h4>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="subjectDistChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weekly Comparison Box -->
+          <div class="dashboard-card" style="padding: 20px 24px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+              <div>
+                <h4 style="font-size: 1.05rem; font-weight: 700;">Weekly Comparison</h4>
+                <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
+                  Output compared to the previous week
+                </p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 24px;">
+                <div>
+                  <span style="font-size: 0.75rem; color: var(--text-muted); display: block;">Previous Week</span>
+                  <strong style="font-size: 1.1rem;" id="compare-last-week">0h</strong>
+                </div>
+                <div>
+                  <span style="font-size: 0.75rem; color: var(--text-muted); display: block;">This Week</span>
+                  <strong style="font-size: 1.1rem;" id="compare-this-week">0h</strong>
+                </div>
+                <span class="badge" id="compare-pct-badge" style="font-size: 0.9rem; padding: 6px 14px;">
+                  0%
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7. Study Heatmap (GitHub-Style) -->
+          <div class="heatmap-card">
+            <div class="chart-header">
+              <div>
+                <h4 class="chart-title">
+                  <i class="fa-brands fa-github" style="color: var(--primary);"></i>
+                  Yearly Study Heatmap
+                </h4>
+                <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;" id="study-heatmap-total-hours">
+                  0 study hours logged in the past year
+                </p>
+              </div>
+            </div>
+
+            <div class="heatmap-scroll-container">
+              <div class="heatmap-grid" id="study-heatmap-grid">
+                <!-- 52 columns x 7 rows loaded via study.js -->
+              </div>
+            </div>
+
+            <div class="heatmap-footer">
+              <span>Intensity scale: 0h (Empty), &lt;1h, 1–2h, 2–4h, 4+h</span>
+              <div class="heatmap-legend">
+                <span>0h</span>
+                <span class="legend-square heatmap-cell" data-level="0"></span>
+                <span class="legend-square heatmap-cell" data-level="1"></span>
+                <span class="legend-square heatmap-cell" data-level="2"></span>
+                <span class="legend-square heatmap-cell" data-level="3"></span>
+                <span class="legend-square heatmap-cell" data-level="4"></span>
+                <span>4h+</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Focus Mode Fullscreen Overlay -->
+  <div class="focus-mode-overlay" id="focus-mode-overlay">
+    <div class="focus-mode-header">
+      <h2>Focus Mode</h2>
+      <div class="focus-mode-subject-pill" id="focus-mode-subject-pill">
+        <i class="fa-solid fa-book"></i> General Study
+      </div>
+      <div id="focus-mode-task-title" style="font-size: 1.15rem; font-weight: 600; margin-top: 8px; color: #cbd5e1;"></div>
+    </div>
+
+    <div class="focus-mode-clock" id="focus-mode-clock-display">25:00</div>
+
+    <div class="focus-mode-quote">
+      "Deep focus is a superpower. Small daily progress compounds into mastery."
+    </div>
+
+    <div class="focus-mode-actions">
+      <button class="btn btn-warning btn-focus-action" id="focus-start-pause-btn">
+        <i class="fa-solid fa-pause"></i> Pause
+      </button>
+      <button class="btn btn-primary btn-focus-action" id="focus-finish-btn">
+        <i class="fa-solid fa-check"></i> Finish Session
+      </button>
+      <button class="btn btn-secondary btn-focus-action" id="exit-focus-mode-btn">
+        <i class="fa-solid fa-compress"></i> Exit Fullscreen
+      </button>
+    </div>
+  </div>
+
+  <!-- Session Complete Celebration Modal -->
+  <div class="modal-overlay" id="session-complete-modal">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3>🎉 Session Complete!</h3>
+        <button class="modal-close" id="celebrate-modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="celebrate-icon">🏆</div>
+        <p style="text-align: center; color: var(--text-secondary); margin-bottom: 20px;">
+          Outstanding work! Your study time has been permanently recorded.
+        </p>
+
+        <div class="session-summary-box">
+          <div class="summary-stat-row">
+            <span style="color: var(--text-secondary);">Subject:</span>
+            <span class="summary-stat-val" id="celebrate-subject">Java</span>
+          </div>
+          <div class="summary-stat-row">
+            <span style="color: var(--text-secondary);">Session Duration:</span>
+            <span class="summary-stat-val" id="celebrate-duration">25 Minutes</span>
+          </div>
+          <div class="summary-stat-row">
+            <span style="color: var(--text-secondary);">Current Study Streak:</span>
+            <span class="summary-stat-val" id="celebrate-streak" style="color: var(--warning);">12 Days 🔥</span>
+          </div>
+          <div class="summary-stat-row">
+            <span style="color: var(--text-secondary);">Today's Total Study:</span>
+            <span class="summary-stat-val" id="celebrate-today-total" style="color: var(--primary);">4h 25m</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('session-complete-modal').classList.remove('active')">
+          Awesome, Continue!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Subject Modal -->
+  <div class="modal-overlay" id="subject-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="subject-modal-title"><i class="fa-solid fa-book" style="color: var(--primary);"></i> Add Subject</h3>
+        <button class="modal-close" id="subject-modal-close">&times;</button>
+      </div>
+      <form id="subject-form">
+        <div class="modal-body">
+          <input type="hidden" id="subject-id-input">
+          
+          <div class="form-group">
+            <label class="form-label">Subject Name *</label>
+            <input type="text" id="subject-name-input" class="form-input" placeholder="e.g., Computer Networks" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Icon (FontAwesome)</label>
+              <input type="text" id="subject-icon-input" class="form-input" placeholder="code, network-wired, database" value="book">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Color Theme</label>
+              <input type="color" id="subject-color-input" value="#6366f1" style="height: 42px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-input); width: 100%; cursor: pointer;">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Target Weekly Hours</label>
+            <input type="number" id="subject-target-input" class="form-input" min="1" max="50" step="0.5" value="8.0" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description / Topics</label>
+            <input type="text" id="subject-desc-input" class="form-input" placeholder="e.g., Core syllabus, lecture notes">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('subject-modal').classList.remove('active')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Subject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Goal Modal -->
+  <div class="modal-overlay" id="goal-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-bullseye" style="color: var(--primary);"></i> Add Study Goal</h3>
+        <button class="modal-close" id="goal-modal-close">&times;</button>
+      </div>
+      <form id="goal-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Subject</label>
+            <select id="goal-subject-select" class="form-select" required></select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Goal Title *</label>
+            <input type="text" id="goal-title-input" class="form-input" placeholder="e.g., Complete Java Playlist" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Target Value *</label>
+              <input type="number" id="goal-target-input" class="form-input" min="1" step="1" value="100" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Current Progress</label>
+              <input type="number" id="goal-current-input" class="form-input" min="0" step="1" value="0">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Unit</label>
+              <input type="text" id="goal-unit-input" class="form-input" placeholder="Videos, Problems, Chapters" value="Chapters" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Deadline</label>
+              <input type="date" id="goal-deadline-input" class="form-input">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description / Notes</label>
+            <input type="text" id="goal-desc-input" class="form-input" placeholder="Details about this learning milestone">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('goal-modal').classList.remove('active')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/study.js"></script>
 </body>
 </html>
 

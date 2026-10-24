@@ -1,214 +1,250 @@
-// Study OS - Advanced Tasks & Todo Manager Module
-import { api } from './api.js';
-import { showToast, openQuickModal } from './components.js';
-
-let allTasks = [];
+// Task Management Page Logic
 let currentFilter = 'all';
-let currentSearch = '';
-
-export async function loadTasks() {
-    try {
-        const tasks = await api.get('/api/tasks');
-        allTasks = tasks;
-        renderTasks();
-    } catch (err) {
-        showToast('Error loading tasks: ' + err.message, 'error');
-    }
-}
-
-export function renderTasks() {
-    const listContainer = document.getElementById('tasks-list-container');
-    if (!listContainer) return;
-
-    let filtered = allTasks.filter(t => {
-        if (currentFilter !== 'all' && t.status !== currentFilter) return false;
-        if (currentSearch) {
-            const query = currentSearch.toLowerCase();
-            const titleMatch = (t.title || '').toLowerCase().includes(query);
-            const descMatch = (t.description || '').toLowerCase().includes(query);
-            const tagMatch = (t.tags || []).some(tag => tag.toLowerCase().includes(query));
-            if (!titleMatch && !descMatch && !tagMatch) return false;
-        }
-        return true;
-    });
-
-    if (filtered.length === 0) {
-        listContainer.innerHTML = `
-            <div style="text-align: center; padding: 48px 20px; color: var(--text-muted);">
-                <div style="font-size: 2rem; margin-bottom: 8px;">📋</div>
-                <div style="font-size: 1.05rem; font-weight: 600; color: var(--text-primary);">No tasks match your filters</div>
-                <div style="font-size: 0.85rem; margin-top: 4px;">Click <b>+ Add Task</b> to schedule your study sessions and deliverables.</div>
-            </div>
-        `;
-        return;
-    }
-
-    listContainer.innerHTML = filtered.map(t => {
-        const isCompleted = t.status === 'Completed';
-        const subtasks = t.subtasks || [];
-        const completedSubtasks = subtasks.filter(s => s.is_completed).length;
-
-        const priorityBadge = t.priority === 'urgent' ? 'badge-urgent' :
-                              t.priority === 'high' ? 'badge-high' :
-                              t.priority === 'medium' ? 'badge-accent' : 'badge-muted';
-
-        const difficultyBadge = t.difficulty === 'hard' ? 'badge-danger' :
-                                t.difficulty === 'medium' ? 'badge-warning' : 'badge-success';
-
-        return `
-            <div class="card task-card ${isCompleted ? 'completed-task' : ''}" 
-                 draggable="true" 
-                 data-id="${t.id}"
-                 style="margin-bottom: 14px; padding: 18px 20px; cursor: grab; background: var(--bg-card);">
-                
-                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;">
-                    <div style="display: flex; align-items: flex-start; gap: 14px; flex: 1;">
-                        <input type="checkbox" 
-                               ${isCompleted ? 'checked' : ''} 
-                               onchange="window.toggleTaskComplete('${t.id}', this.checked)"
-                               style="width: 20px; height: 20px; margin-top: 3px; accent-color: var(--accent); cursor: pointer;" />
-                        
-                        <div style="flex: 1;">
-                            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                                <span style="font-size: 1rem; font-weight: 700; ${isCompleted ? 'text-decoration: line-through; opacity: 0.6;' : ''}">
-                                    ${t.title}
-                                </span>
-                                <span class="badge ${priorityBadge}">${t.priority}</span>
-                                <span class="badge ${difficultyBadge}">${t.difficulty}</span>
-                                <span class="badge ${isCompleted ? 'badge-completed' : 'badge-muted'}">${t.status}</span>
-                            </div>
-                            
-                            ${t.description ? `<p style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 6px;">${t.description}</p>` : ''}
-
-                            <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 0.78rem; color: var(--text-muted);">
-                                ${t.course_name ? `<span>📚 ${t.course_name}</span>` : ''}
-                                ${t.chapter_name ? `<span>🔖 ${t.chapter_name}</span>` : ''}
-                                <span>⏱ ${t.estimated_duration || 45} mins</span>
-                                ${t.scheduled_time ? `<span>◷ ${t.scheduled_time.substring(0, 5)}</span>` : ''}
-                                ${subtasks.length > 0 ? `<span>☑ ${completedSubtasks}/${subtasks.length} subtasks</span>` : ''}
-                            </div>
-
-                            ${subtasks.length > 0 ? `
-                                <div style="margin-top: 10px; padding: 8px 12px; background: var(--bg-elevated); border-radius: var(--radius-sm); border: 1px solid var(--border);">
-                                    ${subtasks.map(s => `
-                                        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.8rem; padding: 2px 0;">
-                                            <input type="checkbox" ${s.is_completed ? 'checked' : ''} disabled style="accent-color: var(--accent);" />
-                                            <span style="${s.is_completed ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${s.title}</span>
-                                        </div>
-                                    `).join('')}
-                                </div>
-                            ` : ''}
-                        </div>
-                    </div>
-
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <button class="btn btn-icon" onclick="window.rescheduleTaskPrompt('${t.id}')" title="Reschedule / Change Status">⏱</button>
-                        <button class="btn btn-icon" onclick="window.deleteTaskAction('${t.id}')" title="Delete Task" style="color: var(--danger);">✕</button>
-                    </div>
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    initDragAndDrop();
-}
-
-function initDragAndDrop() {
-    const cards = document.querySelectorAll('.task-card');
-    cards.forEach(card => {
-        card.addEventListener('dragstart', (e) => {
-            e.dataTransfer.setData('text/plain', card.getAttribute('data-id'));
-            card.style.opacity = '0.5';
-        });
-
-        card.addEventListener('dragend', () => {
-            card.style.opacity = '1';
-        });
-
-        card.addEventListener('dragover', (e) => {
-            e.preventDefault();
-        });
-
-        card.addEventListener('drop', async (e) => {
-            e.preventDefault();
-            const draggedId = e.dataTransfer.getData('text/plain');
-            const targetId = card.getAttribute('data-id');
-            if (draggedId !== targetId) {
-                // Reorder tasks visually and update
-                const draggedIndex = allTasks.findIndex(t => t.id === draggedId);
-                const targetIndex = allTasks.findIndex(t => t.id === targetId);
-                if (draggedIndex > -1 && targetIndex > -1) {
-                    const [moved] = allTasks.splice(draggedIndex, 1);
-                    allTasks.splice(targetIndex, 0, moved);
-                    renderTasks();
-                    showToast('Task order updated', 'info');
-                }
-            }
-        });
-    });
-}
-
-// Global actions for tasks
-window.toggleTaskComplete = async (taskId, isChecked) => {
-    try {
-        const newStatus = isChecked ? 'Completed' : 'In Progress';
-        await api.put(`/api/tasks/${taskId}`, { status: newStatus });
-        const task = allTasks.find(t => t.id === taskId);
-        if (task) task.status = newStatus;
-        renderTasks();
-        showToast(isChecked ? 'Task marked complete! 🎯' : 'Task in progress', 'success');
-    } catch (err) {
-        showToast('Update failed: ' + err.message, 'error');
-    }
-};
-
-window.deleteTaskAction = async (taskId) => {
-    if (!confirm('Are you sure you want to delete this task?')) return;
-    try {
-        await api.delete(`/api/tasks/${taskId}`);
-        allTasks = allTasks.filter(t => t.id !== taskId);
-        renderTasks();
-        showToast('Task deleted', 'info');
-    } catch (err) {
-        showToast('Delete failed: ' + err.message, 'error');
-    }
-};
-
-window.rescheduleTaskPrompt = async (taskId) => {
-    const newStatus = prompt('Enter new status (Not Started / In Progress / Completed / Skipped / Rescheduled):', 'In Progress');
-    if (!newStatus) return;
-    try {
-        await api.put(`/api/tasks/${taskId}`, { status: newStatus });
-        const task = allTasks.find(t => t.id === taskId);
-        if (task) task.status = newStatus;
-        renderTasks();
-        showToast('Status updated to ' + newStatus, 'success');
-    } catch (err) {
-        showToast('Error: ' + err.message, 'error');
-    }
-};
-
-window.refreshCurrentPage = loadTasks;
+let currentCategory = 'all';
+let currentSort = 'time';
+let searchQuery = '';
+let searchDebounceTimeout = null;
 
 document.addEventListener('DOMContentLoaded', () => {
-    loadTasks();
+  setupFilterTabs();
+  setupCategoryPills();
+  setupSearchAndSort();
+  loadTasks();
+});
 
-    const searchInput = document.getElementById('tasks-search-input');
-    if (searchInput) {
-        searchInput.oninput = (e) => {
-            currentSearch = e.target.value.trim();
-            renderTasks();
-        };
+function setupFilterTabs() {
+  const tabs = document.querySelectorAll('[data-task-filter]');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentFilter = tab.getAttribute('data-task-filter');
+      loadTasks();
+    });
+  });
+}
+
+async function setupCategoryPills() {
+  const container = document.getElementById('category-pills-wrap');
+  if (!container) return;
+
+  try {
+    const categories = await api.get('/api/settings/categories');
+    let html = `<button class="cat-pill active" data-cat="all">All</button>`;
+    categories.forEach(c => {
+      html += `<button class="cat-pill" data-cat="${c.name}"><i class="fa-solid fa-${c.icon}"></i> ${c.name}</button>`;
+    });
+    container.innerHTML = html;
+
+    container.querySelectorAll('.cat-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        container.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        currentCategory = pill.getAttribute('data-cat');
+        loadTasks();
+      });
+    });
+  } catch (err) {
+    console.warn('Could not load categories:', err);
+  }
+}
+
+function setupSearchAndSort() {
+  const searchInput = document.getElementById('task-search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      clearTimeout(searchDebounceTimeout);
+      searchDebounceTimeout = setTimeout(() => {
+        searchQuery = e.target.value.trim();
+        loadTasks();
+      }, 300);
+    });
+  }
+
+  const sortSelect = document.getElementById('task-sort-select');
+  if (sortSelect) {
+    sortSelect.addEventListener('change', (e) => {
+      currentSort = e.target.value;
+      loadTasks();
+    });
+  }
+}
+
+window.loadTasks = async function() {
+  const listContainer = document.getElementById('tasks-main-list');
+  if (!listContainer) return;
+
+  try {
+    let url = `/api/tasks?sort_by=${currentSort}`;
+    
+    if (currentFilter === 'high-priority') {
+      url += '&priority=High';
+    } else if (currentFilter !== 'all') {
+      url += `&status=${currentFilter}`;
     }
 
-    const filterBtns = document.querySelectorAll('.task-filter-btn');
-    filterBtns.forEach(btn => {
-        btn.onclick = () => {
-            filterBtns.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            currentFilter = btn.getAttribute('data-filter') || 'all';
-            renderTasks();
-        };
-    });
-});
+    if (currentCategory !== 'all') {
+      url += `&category=${encodeURIComponent(currentCategory)}`;
+    }
+
+    if (searchQuery) {
+      url += `&search=${encodeURIComponent(searchQuery)}`;
+    }
+
+    const tasks = await api.get(url);
+    renderTaskList(tasks);
+    updateFilterCounts();
+  } catch (err) {
+    console.error('Failed to load tasks:', err);
+    listContainer.innerHTML = `
+      <div class="empty-state">
+        <i class="fa-solid fa-triangle-exclamation empty-state-icon"></i>
+        <p>Error loading tasks. Please make sure the backend server is running.</p>
+      </div>
+    `;
+  }
+};
+
+async function updateFilterCounts() {
+  try {
+    const all = await api.get('/api/tasks');
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    const counts = {
+      all: all.length,
+      pending: all.filter(t => !t.completed).length,
+      completed: all.filter(t => t.completed).length,
+      today: all.filter(t => t.task_date === todayStr).length,
+      'high-priority': all.filter(t => ['high', 'urgent'].includes((t.priority || '').toLowerCase())).length,
+      upcoming: all.filter(t => t.task_date > todayStr).length,
+      overdue: all.filter(t => !t.completed && t.task_date < todayStr).length
+    };
+
+    for (const [key, val] of Object.entries(counts)) {
+      const el = document.getElementById(`count-${key}`);
+      if (el) el.textContent = val;
+    }
+  } catch (e) {
+    // ignore
+  }
+}
+
+function renderTaskList(tasks) {
+  const listContainer = document.getElementById('tasks-main-list');
+  if (!listContainer) return;
+
+  if (tasks.length === 0) {
+    listContainer.innerHTML = `
+      <div class="empty-state">
+        <i class="fa-regular fa-clipboard empty-state-icon"></i>
+        <p>No tasks found matching your filters.</p>
+        <button class="btn btn-primary" onclick="openTaskModal()"><i class="fa-solid fa-plus"></i> Add New Task</button>
+      </div>
+    `;
+    return;
+  }
+
+  listContainer.innerHTML = tasks.map(t => {
+    const isCompleted = Boolean(t.completed);
+    const prioClass = `badge-priority-${(t.priority || 'medium').toLowerCase()}`;
+    const formattedDate = formatDateDisplay(t.task_date);
+
+    return `
+      <div class="task-card ${isCompleted ? 'completed' : ''}" id="task-${t.id}">
+        <div class="task-checkbox-wrap">
+          <button class="task-checkbox" title="${isCompleted ? 'Mark Pending' : 'Mark Completed'}" onclick="toggleTaskComplete('${t.id}')">
+            ${isCompleted ? '<i class="fa-solid fa-check"></i>' : ''}
+          </button>
+        </div>
+        <div class="task-body">
+          <div class="task-title-row">
+            <span class="task-title">${escapeHtml(t.title)}</span>
+            <span class="badge ${prioClass}">${t.priority}</span>
+            <span class="badge badge-category"><i class="fa-solid fa-folder"></i> ${t.category}</span>
+            ${t.is_focus ? '<span class="badge" style="background: rgba(245,158,11,0.15); color: var(--warning);"><i class="fa-solid fa-star"></i> Focus</span>' : ''}
+          </div>
+          ${t.description ? `<p class="task-description">${escapeHtml(t.description)}</p>` : ''}
+          <div class="task-meta-row">
+            <span class="badge badge-time"><i class="fa-regular fa-calendar"></i> ${formattedDate}</span>
+            ${t.start_time ? `<span class="badge badge-time"><i class="fa-regular fa-clock"></i> ${t.start_time}${t.end_time ? ' - ' + t.end_time : ''}</span>` : ''}
+            ${t.notes ? `<span class="badge" title="${escapeHtml(t.notes)}"><i class="fa-regular fa-note-sticky"></i> Notes</span>` : ''}
+            ${t.completed_at ? `<span class="badge" style="color: var(--success);"><i class="fa-solid fa-circle-check"></i> Completed</span>` : ''}
+          </div>
+        </div>
+        <div class="task-actions">
+          <button class="action-btn star-btn ${t.is_focus ? 'active' : ''}" title="${t.is_focus ? 'Remove Focus' : 'Add to Focus'}" onclick="toggleTaskFocus('${t.id}')">
+            <i class="fa-${t.is_focus ? 'solid' : 'regular'} fa-star"></i>
+          </button>
+          <button class="action-btn" title="Edit" onclick="openTaskModal(null, ${escapeJsonAttr(t)})">
+            <i class="fa-solid fa-pen-to-square"></i>
+          </button>
+          <button class="action-btn delete-btn" title="Delete Task" onclick="deleteTaskConfirm('${t.id}')">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function toggleTaskComplete(taskId) {
+  try {
+    const updated = await api.patch(`/api/tasks/${taskId}/toggle-complete`);
+    showToast(updated.completed ? 'Task completed! 🎉' : 'Task reopened', 'success');
+    loadTasks();
+  } catch (err) {
+    showToast('Failed to toggle task', 'error');
+  }
+}
+
+async function toggleTaskFocus(taskId) {
+  try {
+    const updated = await api.patch(`/api/tasks/${taskId}/toggle-focus`);
+    showToast(updated.is_focus ? 'Added to Today\'s Focus ⭐' : 'Removed from Focus', 'info');
+    loadTasks();
+  } catch (err) {
+    showToast('Failed to toggle focus', 'error');
+  }
+}
+
+async function deleteTaskConfirm(taskId) {
+  if (confirm('Are you sure you want to delete this task?')) {
+    try {
+      await api.delete(`/api/tasks/${taskId}`);
+      showToast('Task deleted successfully', 'info');
+      loadTasks();
+    } catch (err) {
+      showToast('Failed to delete task', 'error');
+    }
+  }
+}
+
+function formatDateDisplay(dateStr) {
+  if (!dateStr) return 'No Date';
+  const todayStr = new Date().toISOString().split('T')[0];
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+  if (dateStr === todayStr) return 'Today';
+  if (dateStr === tomorrowStr) return 'Tomorrow';
+
+  const parts = dateStr.split('-');
+  if (parts.length === 3) {
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  return dateStr;
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  return text.replace(/[&<>"']/g, function(m) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+  });
+}
+
+function escapeJsonAttr(obj) {
+  return JSON.stringify(obj).replace(/"/g, '&quot;');
+}
 

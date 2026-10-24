@@ -1,37 +1,27 @@
 import os
 from pathlib import Path
-from pydantic_settings import BaseSettings
 from dotenv import load_dotenv
 
-# Load .env file from backend directory
-env_path = Path(__file__).resolve().parent / ".env"
-load_dotenv(dotenv_path=env_path)
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
 
-class Settings(BaseSettings):
-    APP_NAME: str = "Study OS"
-    APP_VERSION: str = "1.0.0"
-    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
-    
-    # Supabase credentials
-    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "")
+class Settings:
+    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "https://nbuicmpyqhfjcsxfndhf.supabase.co")
     SUPABASE_KEY: str = os.getenv("SUPABASE_KEY", "")
-    SUPABASE_SERVICE_ROLE_KEY: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
-    
-    # Auth & Security
-    JWT_SECRET: str = os.getenv("JWT_SECRET", "study-os-super-secret-key-3289058290358")
-    JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
-    
-    # Gemini AI API Key (optional, can be passed if user provides one)
-    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-
-    # Server configs
-    HOST: str = os.getenv("HOST", "0.0.0.0")
+    SUPABASE_PUBLISHABLE_KEY: str = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
+    SUPABASE_SECRET_KEY: str = os.getenv("SUPABASE_SECRET_KEY", "")
+    SUPABASE_SERVICE_ROLE_KEY: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", os.getenv("SUPABASE_SECRET_KEY", ""))
+    SUPABASE_JWKS_URL: str = os.getenv("SUPABASE_JWKS_URL", "")
     PORT: int = int(os.getenv("PORT", "8000"))
-
-    class Config:
-        env_file = ".env"
-        extra = "allow"
+    HOST: str = os.getenv("HOST", "127.0.0.1")
+    USER_NAME: str = os.getenv("USER_NAME", "Shivam")
+    USER_EMAIL: str = os.getenv("USER_EMAIL", "shivamaghao0426@gmail.com")
+    DEFAULT_USER_ID: str = os.getenv("DEFAULT_USER_ID", "436bf98c-0e24-49de-a83a-f9f8b3e4ea3c")
+    DAILY_TARGET_TASKS: int = int(os.getenv("DAILY_TARGET_TASKS", "5"))
+    STREAK_MIN_TASKS: int = int(os.getenv("STREAK_MIN_TASKS", "1"))
+    STUDY_MIN_MINUTES_FOR_STREAK: int = int(os.getenv("STUDY_MIN_MINUTES_FOR_STREAK", "30"))
+    WEEKLY_STUDY_TARGET_HOURS: float = float(os.getenv("WEEKLY_STUDY_TARGET_HOURS", "30.0"))
+    DATA_DIR: Path = BASE_DIR / "data"
 
 settings = Settings()
-
+settings.DATA_DIR.mkdir(parents=True, exist_ok=True)

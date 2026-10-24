@@ -1,31 +1,21 @@
 import os
 from pathlib import Path
+from datetime import date, datetime, timedelta
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
-
+from fastapi.responses import RedirectResponse
 from backend.config import settings
-from backend.routes import (
-    auth,
-    tasks,
-    courses,
-    study,
-    routine,
-    habits,
-    sleep,
-    gym,
-    goals,
-    analytics
-)
+from backend.routes import tasks, dashboard, analytics, calendar, settings as settings_route, study, auth
+from backend.database import db
 
 app = FastAPI(
-    title=settings.APP_NAME,
-    version=settings.APP_VERSION,
-    description="Production-grade Dark Study OS / Personal Productivity Dashboard Backend"
+    title="AIRA API",
+    description="Daily Productivity, Todo Tracker & Study Operating System",
+    version="2.1.0"
 )
 
-# Enable CORS for development & API consumption
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -34,60 +24,29 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Register API Routers
-app.include_router(auth.router)
+# Include Routers
 app.include_router(tasks.router)
-app.include_router(courses.router)
-app.include_router(study.router)
-app.include_router(routine.router)
-app.include_router(habits.router)
-app.include_router(sleep.router)
-app.include_router(gym.router)
-app.include_router(goals.router)
+app.include_router(dashboard.router)
 app.include_router(analytics.router)
+app.include_router(calendar.router)
+app.include_router(settings_route.router)
+app.include_router(study.router)
+app.include_router(auth.router)
 
-# Health & Status Endpoint
+# Root redirect & health
 @app.get("/api/health")
 def health_check():
-    from backend.database.supabase import is_supabase_configured
-    return {
-        "status": "healthy",
-        "app": settings.APP_NAME,
-        "version": settings.APP_VERSION,
-        "supabase_connected": is_supabase_configured()
-    }
+    return {"status": "ok", "app": "AIRA", "version": "2.1.0"}
 
-# Mount Frontend static files
-frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
-if frontend_dir.exists():
-    css_dir = frontend_dir / "css"
-    js_dir = frontend_dir / "js"
-    if css_dir.exists():
-        app.mount("/css", StaticFiles(directory=str(css_dir)), name="css")
-    if js_dir.exists():
-        app.mount("/js", StaticFiles(directory=str(js_dir)), name="js")
+# Mount frontend directory for direct serving
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+if FRONTEND_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
-    app.mount("/static", StaticFiles(directory=str(frontend_dir)), name="static")
-
-    # Serve dashboard.html directly at root without login
     @app.get("/")
     def serve_index():
-        return FileResponse(str(frontend_dir / "dashboard.html"))
-
-    @app.get("/index.html")
-    def serve_index_html():
-        return FileResponse(str(frontend_dir / "dashboard.html"))
-
-    @app.get("/{page_name}.html")
-    def serve_html_page(page_name: str):
-        if page_name in ("index", "login"):
-            return FileResponse(str(frontend_dir / "dashboard.html"))
-        target = frontend_dir / f"{page_name}.html"
-        if target.exists():
-            return FileResponse(str(target))
-        return FileResponse(str(frontend_dir / "dashboard.html"))
+        return RedirectResponse(url="/static/index.html")
 
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("backend.main:app", host=settings.HOST, port=settings.PORT, reload=True)
-

@@ -1,0 +1,196 @@
+/* ==============================================================================
+   AIRA — ARISE CALENDAR VIEW STYLES
+   ============================================================================== */
+
+.calendar-layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 24px;
+}
+
+.calendar-card {
+  background: rgba(12, 10, 24, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+}
+
+.calendar-nav-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.calendar-month-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.calendar-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Legend */
+.calendar-legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+}
+
+.legend-dot.high { background: #A855F7; box-shadow: 0 0 6px rgba(168, 85, 247, 0.5); }
+.legend-dot.medium { background: #7C3AED; }
+.legend-dot.low { background: #5B21B6; }
+.legend-dot.none { background: #11101C; }
+
+/* Calendar Grid */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 8px 0;
+}
+
+.calendar-day-cell {
+  background: rgba(14, 11, 28, 0.6);
+  border: 1px solid rgba(139, 92, 246, 0.12);
+  border-radius: var(--radius-sm);
+  min-height: 80px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+}
+
+.calendar-day-cell:hover {
+  background: var(--surface-hover);
+  border-color: rgba(168, 85, 247, 0.4);
+  transform: translateY(-2px);
+}
+
+.calendar-day-cell.selected {
+  border-color: var(--purple-400);
+  box-shadow: 0 0 15px rgba(139, 92, 246, 0.25);
+  background: rgba(22, 17, 44, 0.8);
+}
+
+.calendar-day-cell.today {
+  border-color: var(--cyan-400);
+}
+
+.calendar-day-cell.empty {
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
+}
+
+.cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cell-number {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.calendar-day-cell.today .cell-number {
+  color: var(--cyan-400);
+}
+
+.cell-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+}
+
+.cell-indicator.high { background: #A855F7; box-shadow: 0 0 6px rgba(168, 85, 247, 0.6); }
+.cell-indicator.medium { background: #7C3AED; }
+.cell-indicator.low { background: #5B21B6; }
+.cell-indicator.none { background: #11101C; }
+
+.cell-bottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+.cell-completion-pct {
+  font-weight: 700;
+  color: var(--purple-300);
+}
+
+/* Day Inspector Drawer/Card */
+.day-inspector-card {
+  background: rgba(12, 10, 24, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+}
+
+.inspector-header {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.inspector-date {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.inspector-stats {
+  font-size: 0.775rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}

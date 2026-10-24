@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Streaks — AIRA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="brand">
+          <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+          <div class="brand-info">
+            <span class="brand-title">AIRA</span>
+            <span class="brand-subtitle">Personal Productivity System</span>
+          </div>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="index.html" class="nav-link">
+          <i class="fa-solid fa-house"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="tasks.html" class="nav-link">
+          <i class="fa-solid fa-list-check"></i>
+          <span>Tasks</span>
+        </a>
+        <a href="calendar.html" class="nav-link">
+          <i class="fa-regular fa-calendar-days"></i>
+          <span>Calendar</span>
+        </a>
+        <a href="study.html" class="nav-link">
+          <i class="fa-solid fa-book-open"></i>
+          <span>Study Mode</span>
+        </a>
+        <a href="analytics.html" class="nav-link">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Analytics</span>
+        </a>
+        <a href="streaks.html" class="nav-link active">
+          <i class="fa-solid fa-fire"></i>
+          <span>Streaks</span>
+        </a>
+        <a href="history.html" class="nav-link">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>History</span>
+        </a>
+        <a href="settings.html" class="nav-link">
+          <i class="fa-solid fa-gear"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-mini">
+          <div class="avatar">S</div>
+          <div class="user-info">
+            <span class="user-name">Shivam</span>
+            <span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="greeting-container">
+            <h2><i class="fa-solid fa-fire" style="color: var(--warning);"></i> Daily Streaks & Consistency</h2>
+            <div class="greeting-date">Separate tracking for Task Completion & Study Focus</div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <a href="study.html" class="btn btn-primary">
+            <i class="fa-solid fa-stopwatch"></i>
+            <span class="btn-text">Start Study Session</span>
+          </a>
+          <button class="btn-icon-btn" id="theme-toggle-btn" title="Toggle theme">
+            <i class="fa-solid fa-sun"></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div style="max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px;">
+
+          <!-- Side-by-Side Streak Heroes -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+            <!-- Task Streak Hero -->
+            <div class="dashboard-card" style="border-top: 4px solid var(--warning); text-align: center; padding: 32px 24px;">
+              <div style="font-size: 3rem; margin-bottom: 8px;">🔥</div>
+              <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Task Streak</span>
+              <div style="font-size: 3.5rem; font-weight: 900; color: var(--warning); line-height: 1.1; margin: 8px 0;" id="task-streak-big">0 Days</div>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 16px;">
+                Requires at least 1 completed task per day.
+              </p>
+              <div style="display: flex; justify-content: center; gap: 20px; font-size: 0.85rem; padding-top: 14px; border-top: 1px solid var(--border-color);">
+                <span>Best: <strong id="task-streak-best" style="color: var(--text-primary);">0 Days</strong></span>
+                <span>Active Days: <strong id="task-active-days" style="color: var(--text-primary);">0</strong></span>
+              </div>
+            </div>
+
+            <!-- Study Streak Hero -->
+            <div class="dashboard-card" style="border-top: 4px solid var(--primary); text-align: center; padding: 32px 24px;">
+              <div style="font-size: 3rem; margin-bottom: 8px;">📚</div>
+              <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Study Streak</span>
+              <div style="font-size: 3.5rem; font-weight: 900; color: var(--primary); line-height: 1.1; margin: 8px 0;" id="study-streak-big">0 Days</div>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 16px;">
+                Requires at least 30 minutes of study per day.
+              </p>
+              <div style="display: flex; justify-content: center; gap: 20px; font-size: 0.85rem; padding-top: 14px; border-top: 1px solid var(--border-color);">
+                <span>Best: <strong id="study-streak-best" style="color: var(--text-primary);">0 Days</strong></span>
+                <span>Active Days: <strong id="study-active-days" style="color: var(--text-primary);">0</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Milestones & Badges -->
+          <div class="dashboard-card">
+            <div class="card-title-row">
+              <h3 class="card-title"><i class="fa-solid fa-medal" style="color: var(--warning);"></i> Consistency Milestones</h3>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px;">
+              <div class="kpi-card" style="align-items: center; text-align: center; padding: 20px;">
+                <div style="font-size: 2rem; margin-bottom: 6px;">🥉</div>
+                <strong style="font-size: 1rem;">7 Days</strong>
+                <span style="font-size: 0.75rem; color: var(--success); margin-top: 4px;"><i class="fa-solid fa-check"></i> Unlocked</span>
+              </div>
+
+              <div class="kpi-card" style="align-items: center; text-align: center; padding: 20px;">
+                <div style="font-size: 2rem; margin-bottom: 6px;">🥈</div>
+                <strong style="font-size: 1rem;">14 Days</strong>
+                <span style="font-size: 0.75rem; color: var(--warning); margin-top: 4px;" id="badge-14-status">Almost there</span>
+              </div>
+
+              <div class="kpi-card" style="align-items: center; text-align: center; padding: 20px;">
+                <div style="font-size: 2rem; margin-bottom: 6px;">🥇</div>
+                <strong style="font-size: 1rem;">30 Days</strong>
+                <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Locked</span>
+              </div>
+
+              <div class="kpi-card" style="align-items: center; text-align: center; padding: 20px;">
+                <div style="font-size: 2rem; margin-bottom: 6px;">💎</div>
+                <strong style="font-size: 1rem;">50 Days</strong>
+                <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Locked</span>
+              </div>
+
+              <div class="kpi-card" style="align-items: center; text-align: center; padding: 20px;">
+                <div style="font-size: 2rem; margin-bottom: 6px;">👑</div>
+                <strong style="font-size: 1rem;">100 Days</strong>
+                <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Mastery</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Streak Mechanics Explanation Card -->
+          <div class="dashboard-card">
+            <div class="card-title-row">
+              <h3 class="card-title"><i class="fa-solid fa-circle-question" style="color: var(--info);"></i> How Streaks Work</h3>
+            </div>
+            <div style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.6; display: flex; flex-direction: column; gap: 12px;">
+              <p>
+                <strong>Strict Date-Based Calculations:</strong> Streaks are computed directly from database timestamps. If a day passes without completing the minimum required tasks or study time, the active streak resets cleanly to 0.
+              </p>
+              <p>
+                <strong>Separation of Concerns:</strong> Your Todo list task streak and your Study Mode streak are completely independent. Editing or duplicating tasks does not artificially increase streaks.
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const [taskStreak, studyStreak] = await Promise.all([
+          api.get('/api/dashboard/streaks'),
+          api.get('/api/study/streak')
+        ]);
+
+        document.getElementById('task-streak-big').textContent = `${taskStreak.current_streak} Days`;
+        document.getElementById('task-streak-best').textContent = `${taskStreak.best_streak} Days`;
+        document.getElementById('task-active-days').textContent = taskStreak.total_active_days;
+
+        document.getElementById('study-streak-big').textContent = `${studyStreak.current_streak} Days`;
+        document.getElementById('study-streak-best').textContent = `${studyStreak.best_streak} Days`;
+        document.getElementById('study-active-days').textContent = studyStreak.total_active_days;
+
+        if (studyStreak.current_streak >= 14 || taskStreak.current_streak >= 14) {
+          const b14 = document.getElementById('badge-14-status');
+          if (b14) {
+            b14.innerHTML = '<i class="fa-solid fa-check"></i> Unlocked';
+            b14.style.color = 'var(--success)';
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load streaks page:', err);
+      }
+    });
+  </script>
+</body>
+</html>
+

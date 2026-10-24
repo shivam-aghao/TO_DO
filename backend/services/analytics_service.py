@@ -1,0 +1,309 @@
+from datetime import date, datetime, timedelta
+from typing import Dict, Any, List
+import calendar
+from backend.database import db
+from backend.services.streak_service import calculate_streaks
+from backend.config import settings
+
+def calculate_productivity_score(completed: int, total: int, high_prio_comp: int, high_prio_tot: int, current_streak: int) -> float:
+    """
+    Dynamic productivity score formula:
+    Completion Rate * 0.7 + Priority Completion * 0.2 + Consistency * 0.1
+    """
+    if total == 0:
+        return 100.0 if completed > 0 else 0.0
+
+    comp_rate = (completed / total) * 100.0
+    
+    if high_prio_tot > 0:
+        prio_rate = (high_prio_comp / high_prio_tot) * 100.0
+    else:
+        prio_rate = comp_rate
+
+    consistency_rate = min(100.0, current_streak * 12.5)
+
+    score = (comp_rate * 0.70) + (prio_rate * 0.20) + (consistency_rate * 0.10)
+    return round(score, 1)
+
+def get_dashboard_summary() -> Dict[str, Any]:
+    today_str = date.today().isoformat()
+    conn = db.get_connection()
+    cursor = conn.cursor()
+
+    # Today's tasks
+    cursor.execute("""
+        SELECT 
+            COUNT(*) as total,
+            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as completed,
+            SUM(CASE WHEN LOWER(priority) IN ('high', 'urgent') THEN 1 ELSE 0 END) as high_tot,
+            SUM(CASE WHEN LOWER(priority) IN ('high', 'urgent') AND completed = 1 THEN 1 ELSE 0 END) as high_comp
+        FROM tasks
+        WHERE task_date = ?
+    """, (today_str,))
+    today_row = cursor.fetchone()
+
+    today_total = today_row["total"] or 0
+    today_comp = today_row["completed"] or 0
+    high_tot = today_row["high_tot"] or 0
+    high_comp = today_row["high_comp"] or 0
+    today_progress = round((today_comp / today_total * 100.0), 1) if today_total > 0 else 0.0
+
+    # All-time completed tasks
+    cursor.execute("SELECT COUNT(*) FROM tasks WHERE completed = 1")
+    total_completed = cursor.fetchone()[0]
+
+    conn.close()
+
+    streak_data = calculate_streaks()
+    curr_streak = streak_data["current_streak"]
+
+    prod_score = calculate_productivity_score(today_comp, today_total, high_comp, high_tot, curr_streak)
+
+    return {
+        "today_completed": today_comp,
+        "today_total": today_total,
+        "today_progress_percent": today_progress,
+        "current_streak": curr_streak,
+        "best_streak": streak_data["best_streak"],
+        "total_completed": total_completed,
+        "productivity_score": prod_score,
+        "active_days": streak_data["total_active_days"]
+    }
+
+def get_analytics(days: int = 30) -> Dict[str, Any]:
+    end_date = date.today()
+    start_date = end_date - timedelta(days=days - 1)
+    start_str = start_date.isoformat()
+    end_str = end_date.isoformat()
+
+    conn = db.get_connection()
+    cursor = conn.cursor()
+
+    # 1. Daily trends
+    cursor.execute("""
+        SELECT 
+            task_date,
+            COUNT(*) as total,
+            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as completed
+        FROM tasks
+        WHERE task_date BETWEEN ? AND ?
+        GROUP BY task_date
+        ORDER BY task_date ASC
+    """, (start_str, end_str))
+    trend_rows = {r["task_date"]: {"total": r["total"], "completed": r["completed"]} for r in cursor.fetchall()}
+
+    # Fill full date range
+    daily_trends = []
+    curr = start_date
+    while curr <= end_date:
+        d_str = curr.isoformat()
+        row = trend_rows.get(d_str, {"total": 0, "completed": 0})
+        t = row["total"]
+        c = row["completed"]
+        rate = round((c / t * 100.0), 1) if t > 0 else 0.0
+        daily_trends.append({
+            "date": d_str,
+            "display_date": curr.strftime("%b %d"),
+            "total": t,
+            "completed": c,
+            "completion_rate": rate
+        })
+        curr += timedelta(days=1)
+
+    # 2. Category distribution
+    cursor.execute("""
+        SELECT 
+            category,
+            COUNT(*) as total,
+            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as completed
+        FROM tasks
+        GROUP BY category
+        ORDER BY total DESC
+    """)
+    cat_rows = cursor.fetchall()
+    category_stats = []
+    for r in cat_rows:
+        tot = r["total"]
+        comp = r["completed"]
+        category_stats.append({
+            "category": r["category"] or "Personal",
+            "total": tot,
+            "completed": comp,
+            "completion_rate": round((comp / tot * 100.0), 1) if tot > 0 else 0.0
+        })
+
+    # 3. Priority distribution
+    cursor.execute("""
+        SELECT 
+            priority,
+            COUNT(*) as total,
+            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as completed
+        FROM tasks
+        GROUP BY priority
+    """)
+    prio_rows = cursor.fetchall()
+    priority_stats = []
+    prio_order = {"urgent": 1, "high": 2, "medium": 3, "low": 4}
+    for r in sorted(prio_rows, key=lambda x: prio_order.get((x["priority"] or "").lower(), 5)):
+        tot = r["total"]
+        comp = r["completed"]
+        priority_stats.append({
+            "priority": (r["priority"] or "Medium").capitalize(),
+            "total": tot,
+            "completed": comp,
+            "completion_rate": round((comp / tot * 100.0), 1) if tot > 0 else 0.0
+        })
+
+    # Summary metrics
+    cursor.execute("""
+        SELECT 
+            COUNT(*) as grand_total,
+            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as grand_completed
+        FROM tasks
+    """)
+    overall = cursor.fetchone()
+    grand_tot = overall["grand_total"] or 0
+    grand_comp = overall["grand_completed"] or 0
+    overall_rate = round((grand_comp / grand_tot * 100.0), 1) if grand_tot > 0 else 0.0
+
+    # Most productive day of week
+    cursor.execute("""
+        SELECT strftime('%w', task_date) as dow, COUNT(*) as cnt
+        FROM tasks
+        WHERE completed = 1
+        GROUP BY dow
+        ORDER BY cnt DESC
+        LIMIT 1
+    """)
+    dow_row = cursor.fetchone()
+    dow_names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    most_prod_day = dow_names[int(dow_row["dow"])] if dow_row and dow_row["dow"] is not None else "Thursday"
+
+    top_cat = category_stats[0]["category"] if category_stats else "Personal"
+
+    conn.close()
+
+    return {
+        "daily_trends": daily_trends,
+        "category_stats": category_stats,
+        "priority_stats": priority_stats,
+        "overall_completion_rate": overall_rate,
+        "grand_total": grand_tot,
+        "grand_completed": grand_comp,
+        "top_category": top_cat,
+        "most_productive_day": most_prod_day
+    }
+
+def get_heatmap_matrix(days: int = 365) -> Dict[str, Any]:
+    """Generates GitHub-style heatmap data for the past 365 days."""
+    end_date = date.today()
+    start_date = end_date - timedelta(days=days - 1)
+    
+    conn = db.get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT task_date, COUNT(*) as count
+        FROM tasks
+        WHERE completed = 1 AND task_date >= ?
+        GROUP BY task_date
+    """, (start_date.isoformat(),))
+    rows = {r["task_date"]: r["count"] for r in cursor.fetchall()}
+    conn.close()
+
+    # Build full matrix
+    matrix = []
+    curr = start_date
+    total_contributions = 0
+
+    while curr <= end_date:
+        d_str = curr.isoformat()
+        cnt = rows.get(d_str, 0)
+        total_contributions += cnt
+        
+        # Determine intensity level 0-4
+        if cnt == 0:
+            level = 0
+        elif cnt <= 2:
+            level = 1
+        elif cnt <= 4:
+            level = 2
+        elif cnt <= 7:
+            level = 3
+        else:
+            level = 4
+
+        matrix.append({
+            "date": d_str,
+            "count": cnt,
+            "level": level,
+            "day_of_week": curr.weekday(), # 0=Monday, 6=Sunday
+            "formatted": curr.strftime("%b %d, %Y")
+        })
+        curr += timedelta(days=1)
+
+    return {
+        "start_date": start_date.isoformat(),
+        "end_date": end_date.isoformat(),
+        "total_contributions": total_contributions,
+        "data": matrix
+    }
+
+def get_calendar_month(year: int, month: int) -> Dict[str, Any]:
+    """Fetches calendar days for a specific month with productivity status."""
+    num_days = calendar.monthrange(year, month)[1]
+    start_str = f"{year:04d}-{month:02d}-01"
+    end_str = f"{year:04d}-{month:02d}-{num_days:02d}"
+
+    conn = db.get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT 
+            task_date,
+            COUNT(*) as total,
+            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as completed
+        FROM tasks
+        WHERE task_date BETWEEN ? AND ?
+        GROUP BY task_date
+    """, (start_str, end_str))
+    
+    day_map = {r["task_date"]: {"total": r["total"], "completed": r["completed"]} for r in cursor.fetchall()}
+    conn.close()
+
+    days_data = []
+    for day in range(1, num_days + 1):
+        d_str = f"{year:04d}-{month:02d}-{day:02d}"
+        d_info = day_map.get(d_str, {"total": 0, "completed": 0})
+        t = d_info["total"]
+        c = d_info["completed"]
+        rate = round((c / t * 100.0), 1) if t > 0 else 0.0
+
+        if t == 0:
+            indicator = "none" # ⚪
+        elif rate >= 80:
+            indicator = "high" # 🟢
+        elif rate >= 50:
+            indicator = "medium" # 🟡
+        else:
+            indicator = "low" # 🔴
+
+        days_data.append({
+            "date": d_str,
+            "day": day,
+            "total_tasks": t,
+            "completed_tasks": c,
+            "completion_rate": rate,
+            "indicator": indicator
+        })
+
+    month_name = calendar.month_name[month]
+    first_weekday = calendar.weekday(year, month, 1) # 0=Mon, 6=Sun
+
+    return {
+        "year": year,
+        "month": month,
+        "month_name": month_name,
+        "first_weekday": first_weekday,
+        "days_in_month": num_days,
+        "days": days_data
+    }
+

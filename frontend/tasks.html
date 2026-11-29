@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/tasks.css">
+  <link rel="stylesheet" href="css/ai-assistant.css">
   <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
@@ -17,7 +18,7 @@
     <!-- Sidebar -->
     <aside class="sidebar" id="app-sidebar">
       <div class="sidebar-header">
-        <a href="index.html" class="brand">
+        <a href="dashboard.html" class="brand">
           <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
           <div class="brand-info">
             <span class="brand-title">AIRA</span>
@@ -27,7 +28,7 @@
       </div>
 
       <nav class="sidebar-nav">
-        <a href="index.html" class="nav-link">
+        <a href="dashboard.html" class="nav-link">
           <i class="fa-solid fa-house"></i>
           <span>Dashboard</span>
         </a>
@@ -43,7 +44,11 @@
           <i class="fa-solid fa-book-open"></i>
           <span>Study Mode</span>
         </a>
-        <a href="analytics.html" class="nav-link">
+                        <a href="exams.html" class="nav-link">
+          <i class="fa-solid fa-graduation-cap"></i>
+          <span>Sem Exams</span>
+        </a>
+<a href="analytics.html" class="nav-link">
           <i class="fa-solid fa-chart-line"></i>
           <span>Analytics</span>
         </a>
@@ -65,9 +70,12 @@
         <div class="user-profile-mini">
           <div class="avatar">S</div>
           <div class="user-info">
-            <span class="user-name">Shivam</span>
+            <span class="user-name" id="sidebar-user-name">Shivam</span>
             <span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span>
           </div>
+          <button class="btn-logout" id="logout-btn" title="Sign Out" aria-label="Sign Out" style="background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 6px; margin-left: auto; transition: var(--transition);">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
         </div>
       </div>
     </aside>
@@ -283,8 +291,10 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/ai-assistant.js"></script>
   <script src="js/tasks.js"></script>
 </body>
 </html>

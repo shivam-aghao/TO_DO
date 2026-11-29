@@ -195,9 +195,6 @@ function applyMissionFilter() {
         </div>
 
         <div class="mission-task-actions">
-          <button class="btn-quick-play" title="Start Focus Session" onclick="quickLaunchFocus('${escapeHtml(cat)}')">
-            <i class="fa-solid fa-play"></i>
-          </button>
           <button class="action-btn" title="Edit" onclick="openTaskModal(null, ${escapeJsonAttr(t)})">
             <i class="fa-solid fa-pen-to-square"></i>
           </button>
@@ -494,4 +491,26 @@ function escapeHtml(text) {
 
 function escapeJsonAttr(obj) {
   return JSON.stringify(obj).replace(/"/g, '&quot;');
+}
+
+async function renderLeetCodeDashboardCard() {
+  try {
+    const res = await fetch('/api/leetcode/stats');
+    if (!res.ok) return;
+    const data = await res.json();
+    const totalEl = document.getElementById('dash-lc-total');
+    const streakEl = document.getElementById('dash-lc-streak');
+    const todayEl = document.getElementById('dash-lc-today');
+    const barEl = document.getElementById('dash-lc-bar');
+
+    if (totalEl) totalEl.textContent = data.total_solved;
+    if (streakEl) streakEl.innerHTML = `🔥 ${data.current_streak} Days`;
+    if (todayEl) todayEl.textContent = `${data.today_solved} / ${data.daily_goal} Solved`;
+    if (barEl) {
+      const pct = Math.min(Math.round((data.today_solved / Math.max(data.daily_goal, 1)) * 100), 100);
+      barEl.style.width = `${pct}%`;
+    }
+  } catch (e) {
+    console.debug('LeetCode card load skipped:', e);
+  }
 }

@@ -2,6 +2,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   setupGreeting();
   setupSidebar();
+  setupMobilePillNav();
   setupGlobalModals();
   populateCategorySelects();
 });
@@ -29,19 +30,82 @@ function setupGreeting() {
   }
 }
 
-// Mobile Sidebar Drawer
+// Mobile Sidebar Drawer with Backdrop & Scroll Lock + Mobile Topbar Enhancements
 function setupSidebar() {
   const menuBtn = document.getElementById('menu-toggle-btn');
   const sidebar = document.getElementById('app-sidebar');
   if (menuBtn && sidebar) {
+    let backdrop = document.getElementById('mobile-drawer-backdrop');
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.id = 'mobile-drawer-backdrop';
+      backdrop.className = 'mobile-drawer-backdrop';
+      document.body.appendChild(backdrop);
+    }
+
+    const closeDrawer = () => {
+      sidebar.classList.remove('open');
+      backdrop.classList.remove('active');
+      document.body.style.overflow = '';
+    };
+
     menuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      sidebar.classList.toggle('open');
+      const willOpen = !sidebar.classList.contains('open');
+      sidebar.classList.toggle('open', willOpen);
+      backdrop.classList.toggle('active', willOpen);
+      document.body.style.overflow = willOpen ? 'hidden' : '';
+    });
+
+    backdrop.addEventListener('click', closeDrawer);
+
+    // Close drawer when selecting any nav link
+    sidebar.querySelectorAll('.nav-link').forEach(link => {
+      link.addEventListener('click', closeDrawer);
     });
 
     document.addEventListener('click', (e) => {
       if (window.innerWidth <= 768 && !sidebar.contains(e.target) && !menuBtn.contains(e.target)) {
-        sidebar.classList.remove('open');
+        closeDrawer();
+      }
+    });
+  }
+
+  // Mobile Topbar Branding & Expandable AI Search Button
+  const topbarLeft = document.querySelector('.topbar-left');
+  if (topbarLeft && !document.getElementById('mobile-brand-chip')) {
+    const brandChip = document.createElement('a');
+    brandChip.id = 'mobile-brand-chip';
+    brandChip.href = 'dashboard.html';
+    brandChip.className = 'mobile-brand-chip';
+    brandChip.innerHTML = `<span class="mobile-brand-icon"><i class="fa-solid fa-bolt"></i></span><span>AIRA</span>`;
+    topbarLeft.appendChild(brandChip);
+  }
+
+  const topbarRight = document.querySelector('.topbar-right');
+  const aiOmnibox = document.querySelector('.topbar-ai-omnibox') || document.querySelector('.ai-quick-bar');
+  if (topbarRight && aiOmnibox && !document.getElementById('mobile-ai-expand-btn')) {
+    const aiToggleBtn = document.createElement('button');
+    aiToggleBtn.id = 'mobile-ai-expand-btn';
+    aiToggleBtn.type = 'button';
+    aiToggleBtn.className = 'btn-icon-btn mobile-ai-toggle-btn';
+    aiToggleBtn.title = 'Quick AI Search';
+    aiToggleBtn.setAttribute('aria-label', 'Toggle AI Search');
+    aiToggleBtn.innerHTML = `<i class="fa-solid fa-sparkles"></i>`;
+    topbarRight.prepend(aiToggleBtn);
+
+    aiToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const expanded = aiOmnibox.classList.toggle('mobile-expanded');
+      if (expanded) {
+        const inp = aiOmnibox.querySelector('input');
+        if (inp) setTimeout(() => inp.focus(), 60);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (window.innerWidth <= 768 && aiOmnibox.classList.contains('mobile-expanded') && !aiOmnibox.contains(e.target) && !aiToggleBtn.contains(e.target)) {
+        aiOmnibox.classList.remove('mobile-expanded');
       }
     });
   }
@@ -283,6 +347,62 @@ async function populateCategorySelects() {
     }
   } catch (e) {
     // defaults already in HTML
+  }
+}
+
+// Floating Bottom Pill Navigation Bar (Desktop & Mobile)
+function setupMobilePillNav() {
+  const path = window.location.pathname.toLowerCase();
+  if (path.endsWith('/index.html') || path === '/' || path.endsWith('/login.html')) return;
+  if (document.getElementById('mobile-pill-nav')) return;
+
+  const isActive = (page) => path.includes(page) ? 'active' : '';
+
+  const nav = document.createElement('nav');
+  nav.id = 'mobile-pill-nav';
+  nav.className = 'mobile-pill-nav';
+  nav.setAttribute('aria-label', 'Bottom Navigation');
+  nav.innerHTML = `
+    <a href="dashboard.html" class="mobile-pill-item ${isActive('dashboard.html')}" data-label="Home" title="Home">
+      <i class="fa-solid fa-house"></i>
+      <span class="pill-tooltip">Home</span>
+    </a>
+    <a href="tasks.html" class="mobile-pill-item ${isActive('tasks.html')}" data-label="Tasks" title="Tasks">
+      <i class="fa-solid fa-list-check"></i>
+      <span class="pill-tooltip">Tasks</span>
+    </a>
+    <button type="button" id="mobile-pill-add-btn" class="mobile-pill-item mobile-pill-center" data-label="Create Mission" title="Create Mission">
+      <i class="fa-solid fa-circle-plus"></i>
+      <span class="pill-tooltip">Create Mission</span>
+    </button>
+    <a href="exams.html" class="mobile-pill-item ${isActive('exams.html')}" data-label="Sem Exams" title="Sem Exams">
+      <i class="fa-solid fa-graduation-cap"></i>
+      <span class="pill-tooltip">Sem Exams</span>
+    </a>
+    <a href="settings.html" class="mobile-pill-item ${isActive('settings.html')}" data-label="Settings" title="Settings">
+      <i class="fa-solid fa-gear"></i>
+      <span class="pill-tooltip">Settings</span>
+    </a>
+  `;
+
+  document.body.appendChild(nav);
+
+  const addBtn = document.getElementById('mobile-pill-add-btn');
+  if (addBtn) {
+    addBtn.addEventListener('click', () => {
+      const taskBtn = document.getElementById('open-task-modal-btn');
+      const examBtn = document.getElementById('btn-add-subject');
+      const aiTrigger = document.getElementById('floating-ai-trigger');
+      if (taskBtn) {
+        taskBtn.click();
+      } else if (examBtn) {
+        examBtn.click();
+      } else if (aiTrigger) {
+        aiTrigger.click();
+      } else {
+        window.location.href = 'tasks.html';
+      }
+    });
   }
 }
 

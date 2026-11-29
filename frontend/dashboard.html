@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIRA — Personal Productivity System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/tasks.css">
+  <link rel="stylesheet" href="css/ai-assistant.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- SVG Gradient Def for Circular Ring -->
+  <svg width="0" height="0" style="position: absolute;">
+    <defs>
+      <linearGradient id="cyanPurpleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#22D3EE" />
+        <stop offset="50%" stop-color="#6366F1" />
+        <stop offset="100%" stop-color="#A855F7" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="app-container">
+    <!-- ARISE Sidebar -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <a href="dashboard.html" class="brand">
+          <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+          <div class="brand-info">
+            <span class="brand-title">AIRA</span>
+            <span class="brand-subtitle">Personal Productivity System</span>
+          </div>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="nav-link active">
+          <i class="fa-solid fa-house"></i>
+          <span>Overview</span>
+        </a>
+        <a href="tasks.html" class="nav-link">
+          <i class="fa-solid fa-list-check"></i>
+          <span>Tasks</span>
+        </a>
+        <a href="calendar.html" class="nav-link">
+          <i class="fa-regular fa-calendar-days"></i>
+          <span>Calendar</span>
+        </a>
+        <a href="study.html" class="nav-link">
+          <i class="fa-solid fa-book-open"></i>
+          <span>Study Mode</span>
+        </a>
+                        <a href="exams.html" class="nav-link">
+          <i class="fa-solid fa-graduation-cap"></i>
+          <span>Sem Exams</span>
+        </a>
+<a href="analytics.html" class="nav-link">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Analytics</span>
+        </a>
+        <a href="streaks.html" class="nav-link">
+          <i class="fa-solid fa-fire"></i>
+          <span>Streaks</span>
+        </a>
+        <a href="history.html" class="nav-link">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>History</span>
+        </a>
+        <a href="settings.html" class="nav-link">
+          <i class="fa-solid fa-gear"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-mini">
+          <div class="avatar">S</div>
+          <div class="user-info">
+            <span class="user-name" id="sidebar-user-name">Shivam</span>
+            <span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span>
+          </div>
+          <button class="btn-logout" id="logout-btn" title="Sign Out" aria-label="Sign Out" style="background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 6px; margin-left: auto; transition: var(--transition);">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- ARISE Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+        </div>
+
+        <!-- AI Assistant Command Omnibox -->
+        <div class="topbar-ai-omnibox">
+          <i class="fa-solid fa-sparkles ai-sparkle-icon"></i>
+          <input type="text" id="ai-quick-input" placeholder="✨ Ask AI Assistant or speak command (e.g. 'Study DSA tomorrow 2pm urgent')..." autocomplete="off">
+          <div class="ai-omnibox-actions">
+            <button class="ai-mic-btn" id="ai-mic-btn" title="Voice Input (Speech-to-Text)">
+              <i class="fa-solid fa-microphone"></i>
+            </button>
+            <button class="ai-send-btn" id="ai-send-btn" title="Run command">
+              <i class="fa-solid fa-arrow-turn-down"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="topbar-date">
+            <i class="fa-regular fa-calendar"></i>
+            <span id="current-date-formatted">Thu, 22 Oct 2026</span>
+          </div>
+          
+          <button class="btn-icon-btn" title="Notifications" style="position: relative;">
+            <i class="fa-regular fa-bell"></i>
+            <span style="position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: #F472B6;"></span>
+          </button>
+
+          <button class="btn btn-secondary" data-open-csv-modal title="Import tasks from CSV">
+            <i class="fa-solid fa-file-csv"></i>
+          </button>
+
+          <!-- Primary CTA Button (ARISE Gradient) -->
+          <button class="btn btn-primary" data-open-task-modal>
+            <i class="fa-solid fa-plus"></i>
+            <span>Create Mission</span>
+          </button>
+
+          <div class="avatar" style="width: 34px; height: 34px; font-size: 0.825rem; cursor: pointer;" title="Profile">
+            S
+          </div>
+        </div>
+      </header>
+
+      <!-- Dashboard Root Content -->
+      <main class="page-content">
+        <div class="dashboard-root">
+          
+          <!-- 1. ARISE Hero Section -->
+          <section class="hero-section">
+            <div class="hero-content">
+              <div class="hero-eyebrow">
+                <i class="fa-solid fa-sparkles"></i> Personal Productivity System
+              </div>
+              <h1 class="hero-title" id="dynamic-greeting">Good Evening, Shivam</h1>
+              <p class="hero-subtitle">Build consistency. One task at a time.</p>
+            </div>
+
+            <div class="hero-quote-box">
+              "Discipline today creates the freedom tomorrow."
+            </div>
+          </section>
+
+          <!-- 2. Horizontal Stats Bar (Monochromatic & Clean) -->
+          <section class="stats-bar">
+            <!-- Stat 1: Today's Tasks -->
+            <div class="stat-item">
+              <div class="stat-icon-wrap">
+                <i class="fa-solid fa-circle-dot"></i>
+              </div>
+              <div class="stat-meta">
+                <span class="stat-label">Today</span>
+                <span class="stat-value" id="bar-today-tasks">0 / 0</span>
+                <span class="stat-subtext">Tasks Completed</span>
+              </div>
+            </div>
+
+            <!-- Stat 2: Focus Time -->
+            <div class="stat-item">
+              <div class="stat-icon-wrap">
+                <i class="fa-regular fa-clock"></i>
+              </div>
+              <div class="stat-meta">
+                <span class="stat-label">Focus</span>
+                <span class="stat-value" id="bar-focus-time">00h 00m</span>
+                <span class="stat-subtext">Study Time</span>
+              </div>
+            </div>
+
+            <!-- Stat 3: Streak -->
+            <div class="stat-item">
+              <div class="stat-icon-wrap">
+                <i class="fa-solid fa-fire"></i>
+              </div>
+              <div class="stat-meta">
+                <span class="stat-label">Streak</span>
+                <span class="stat-value" id="bar-streak-days">0 Days</span>
+                <span class="stat-subtext">Keep going!</span>
+              </div>
+            </div>
+
+            <!-- Stat 4: Productivity Score -->
+            <div class="stat-item">
+              <div class="stat-icon-wrap">
+                <i class="fa-solid fa-chart-simple"></i>
+              </div>
+              <div class="stat-meta">
+                <span class="stat-label">Productivity</span>
+                <span class="stat-value" id="bar-productivity-score">0%</span>
+                <span class="stat-subtext" style="color: var(--cyan-400);">Current Score</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Main 3-Column Grid -->
+          <section class="dashboard-columns-grid">
+            
+            <!-- Column 1: TODAY'S PROGRESS Card -->
+            <div class="glass-panel progress-panel">
+              <div class="panel-header">
+                <h3 class="panel-title">
+                  <i class="fa-solid fa-chart-pie" style="color: var(--purple-400);"></i>
+                  Today's Progress
+                </h3>
+                <a href="analytics.html" class="panel-action-link">View Details →</a>
+              </div>
+
+              <div class="progress-content-wrap">
+                <!-- Circular Ring -->
+                <div class="circular-ring-container">
+                  <svg class="circular-svg" viewBox="0 0 160 160">
+                    <circle class="ring-bg" cx="80" cy="80" r="70"></circle>
+                    <circle class="ring-fill" id="ring-fill-element" cx="80" cy="80" r="70" style="stroke-dashoffset: 440;"></circle>
+                  </svg>
+                  <div class="ring-inner-text">
+                    <div class="ring-percentage" id="ring-progress-pct">0%</div>
+                    <div class="ring-subtext" id="ring-progress-sub">0 tasks completed</div>
+                  </div>
+                </div>
+
+                <!-- Metrics List -->
+                <div class="progress-metrics-list">
+                  <div class="progress-metric-row">
+                    <div class="metric-label-group">
+                      <div class="metric-icon-dot" style="color: var(--cyan-400);"><i class="fa-solid fa-check"></i></div>
+                      <span>Tasks</span>
+                    </div>
+                    <span class="progress-metric-val" id="metric-tasks-val">0 / 0</span>
+                  </div>
+
+                  <div class="progress-metric-row">
+                    <div class="metric-label-group">
+                      <div class="metric-icon-dot" style="color: var(--purple-400);"><i class="fa-regular fa-clock"></i></div>
+                      <span>Focus Time</span>
+                    </div>
+                    <span class="progress-metric-val" id="metric-focus-val">00h 00m</span>
+                  </div>
+
+                  <div class="progress-metric-row">
+                    <div class="metric-label-group">
+                      <div class="metric-icon-dot" style="color: #60A5FA;"><i class="fa-solid fa-book-open"></i></div>
+                      <span>Study Sessions</span>
+                    </div>
+                    <span class="progress-metric-val" id="metric-sessions-val">0</span>
+                  </div>
+
+                  <div class="progress-metric-row">
+                    <div class="metric-label-group">
+                      <div class="metric-icon-dot" style="color: var(--purple-300);"><i class="fa-solid fa-chart-line"></i></div>
+                      <span>Productivity Score</span>
+                    </div>
+                    <span class="progress-metric-val" id="metric-score-val">0%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Column 2: TODAY'S MISSION (Center) -->
+            <div class="glass-panel mission-panel">
+              <div class="panel-header">
+                <h3 class="panel-title">
+                  <i class="fa-solid fa-crosshairs" style="color: var(--purple-400);"></i>
+                  Today's Mission
+                </h3>
+                <a href="tasks.html" class="panel-action-link">View All →</a>
+              </div>
+
+              <!-- Filter Tabs -->
+              <div class="mission-filter-tabs">
+                <button class="mission-tab active" data-mission-filter="all">All (<span id="mission-all-count">0</span>)</button>
+                <button class="mission-tab" data-mission-filter="pending">Pending (<span id="mission-pending-count">0</span>)</button>
+                <button class="mission-tab" data-mission-filter="completed">Completed (<span id="mission-comp-count">0</span>)</button>
+              </div>
+
+              <!-- Mission Task List -->
+              <div class="mission-tasks-list" id="mission-tasks-container">
+                <!-- Dynamically loaded via dashboard.js -->
+              </div>
+            </div>
+
+            <!-- Column 3: Right Side (Study Focus + Consistency Engine) -->
+            <div class="right-column-wrap">
+              <!-- Card A: Study Focus -->
+              <div class="glass-panel study-focus-panel">
+                <div class="panel-header" style="margin-bottom: 0;">
+                  <h3 class="panel-title">
+                    <i class="fa-solid fa-book-bookmark" style="color: var(--purple-400);"></i>
+                    Study Focus
+                  </h3>
+                  <a href="study.html" class="panel-action-link">View Details →</a>
+                </div>
+
+                <div class="study-focus-hero">
+                  <div>
+                    <div class="study-hero-hours" id="study-focus-hours">00h 00m</div>
+                    <span style="font-size: 0.75rem; color: var(--text-dim);">Today's Study</span>
+                  </div>
+                  <span class="study-hero-tag" id="study-hero-tag-wrap" style="display: none;">
+                    <i class="fa-solid fa-arrow-trend-up"></i> <span id="study-hero-tag-val">0%</span>
+                  </span>
+                </div>
+
+                <!-- Subject Breakdown List -->
+                <div class="subject-breakdown-list" id="study-subject-list">
+                  <!-- Dynamically loaded -->
+                </div>
+
+
+              </div>
+
+              <!-- Card B: Consistency Engine -->
+              <div class="glass-panel consistency-panel">
+                <div class="panel-header" style="margin-bottom: 0;">
+                  <h3 class="panel-title">
+                    <i class="fa-solid fa-atom" style="color: var(--purple-400);"></i>
+                    Consistency Engine
+                  </h3>
+                  <a href="streaks.html" class="panel-action-link">View Details →</a>
+                </div>
+
+                <div class="consistency-streak-row">
+                  <div class="streak-flame-bubble">🔥</div>
+                  <div class="streak-details">
+                    <h3 id="engine-current-streak">0 Days</h3>
+                    <p>Current Streak &nbsp;•&nbsp; Best: <span id="engine-best-streak" style="color: var(--text-primary);">0 Days</span></p>
+                  </div>
+                </div>
+
+                <!-- Mon Tue Wed Thu Fri Sat Sun nodes -->
+                <div class="consistency-week-row" id="engine-week-nodes">
+                  <!-- Dynamically populated -->
+                </div>
+              </div>
+            </div>
+
+          </section>
+
+          <!-- 4. Bottom 3-Column Grid -->
+          <section class="bottom-columns-grid">
+            
+            <!-- Bottom 1: PRODUCTIVITY TREND -->
+            <div class="glass-panel trend-panel">
+              <div class="panel-header">
+                <h3 class="panel-title">
+                  <i class="fa-solid fa-chart-line" style="color: var(--purple-400);"></i>
+                  Productivity Trend
+                </h3>
+                <div class="trend-range-pills">
+                  <button class="range-pill-btn" data-trend-days="7">7D</button>
+                  <button class="range-pill-btn active" data-trend-days="30">30D</button>
+                  <button class="range-pill-btn" data-trend-days="90">90D</button>
+                  <button class="range-pill-btn" data-trend-days="365">1Y</button>
+                </div>
+              </div>
+
+              <div class="trend-chart-wrap">
+                <canvas id="productivityTrendCanvas"></canvas>
+              </div>
+            </div>
+
+            <!-- Bottom 2: ACTIVITY HEATMAP (Purple) -->
+            <div class="glass-panel activity-heatmap-panel">
+              <div class="panel-header">
+                <h3 class="panel-title">
+                  <i class="fa-brands fa-github" style="color: var(--purple-400);"></i>
+                  Activity Heatmap
+                </h3>
+                <div class="heatmap-year-selector">
+                  <button class="heatmap-year-btn"><i class="fa-solid fa-chevron-left"></i></button>
+                  <span>2026</span>
+                  <button class="heatmap-year-btn"><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+              </div>
+
+              <div class="arise-heatmap-scroll">
+                <div class="arise-heatmap-grid" id="dashboard-heatmap-grid">
+                  <!-- Dynamically populated in purple levels -->
+                </div>
+              </div>
+
+              <div class="heatmap-legend-row">
+                <span>Less Activity</span>
+                <span class="heatmap-cell" data-level="0"></span>
+                <span class="heatmap-cell" data-level="1"></span>
+                <span class="heatmap-cell" data-level="2"></span>
+                <span class="heatmap-cell" data-level="3"></span>
+                <span class="heatmap-cell" data-level="4"></span>
+                <span>More Activity</span>
+              </div>
+            </div>
+
+            <!-- Bottom 3: UPCOMING SCHEDULE -->
+            <div class="glass-panel schedule-panel">
+              <div class="panel-header">
+                <h3 class="panel-title">
+                  <i class="fa-regular fa-calendar-check" style="color: var(--purple-400);"></i>
+                  Upcoming Schedule
+                </h3>
+                <a href="calendar.html" class="panel-action-link">View All →</a>
+              </div>
+
+              <div class="timeline-list" id="upcoming-timeline-list">
+                <!-- Dynamically loaded -->
+              </div>
+            </div>
+
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Create Task Modal -->
+  <div class="modal-overlay" id="task-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title"><i class="fa-solid fa-bolt" style="color: var(--cyan-400);"></i> Create Mission</h3>
+        <button class="modal-close" id="modal-close-btn">&times;</button>
+      </div>
+      <form id="task-form">
+        <div class="modal-body">
+          <input type="hidden" id="task-id-input">
+          
+          <div class="form-group">
+            <label class="form-label" for="task-title">Mission Title *</label>
+            <input type="text" id="task-title" class="form-input" placeholder="e.g., Complete DSA Linked List Assignment" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="task-desc">Description</label>
+            <textarea id="task-desc" class="form-textarea" placeholder="Subtasks or context..."></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="task-date">Date</label>
+              <input type="date" id="task-date" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="task-priority">Priority</label>
+              <select id="task-priority" class="form-select">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+                <option value="Urgent">Urgent</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="task-start-time">Start Time</label>
+              <input type="time" id="task-start-time" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="task-end-time">End Time</label>
+              <input type="time" id="task-end-time" class="form-input">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="task-category">Subject / Category</label>
+            <select id="task-category" class="form-select">
+              <option value="DSA">DSA</option>
+              <option value="Java">Java</option>
+              <option value="DBMS">DBMS</option>
+              <option value="Coding">Coding</option>
+              <option value="Project">Project</option>
+              <option value="College">College</option>
+              <option value="Gym">Gym</option>
+              <option value="Personal">Personal</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="task-notes">Notes</label>
+            <input type="text" id="task-notes" class="form-input" placeholder="Optional notes">
+          </div>
+
+          <label class="checkbox-label">
+            <input type="checkbox" id="task-is-focus">
+            <span>Pin as Today's Focus item</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="modal-cancel-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="modal-submit-btn">Save Mission</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CSV Upload Modal -->
+  <div class="modal-overlay" id="csv-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-file-csv" style="color: var(--cyan-400);"></i> Import Tasks from CSV</h3>
+        <button class="modal-close" id="csv-modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.825rem; color: var(--text-muted); line-height: 1.5;">
+          Upload a CSV file containing your tasks. Columns like <strong>title</strong>, <strong>date</strong>, <strong>start_time</strong>, <strong>priority</strong>, and <strong>category</strong> are automatically recognized.
+        </p>
+
+        <div class="csv-dropzone" id="csv-dropzone">
+          <i class="fa-solid fa-cloud-arrow-up csv-icon"></i>
+          <h4 style="color: var(--text-primary); font-size: 0.95rem;">Click to browse or drag & drop CSV file here</h4>
+          <p style="color: var(--text-dim); font-size: 0.8rem;">Supports .csv files</p>
+          <input type="file" id="csv-file-input" accept=".csv,text/csv" style="display: none;">
+        </div>
+
+        <div id="csv-selected-info" style="display: none; font-size: 0.825rem; color: var(--cyan-400); padding: 8px 12px; background: rgba(6, 182, 212, 0.1); border-radius: var(--radius-sm);"></div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--text-dim);">
+          <span>Need a template?</span>
+          <a href="/api/tasks/sample-csv" download="sample_tasks.csv" style="color: var(--purple-400); text-decoration: none;">
+            <i class="fa-solid fa-download"></i> Download Sample CSV
+          </a>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="csv-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="csv-submit-btn" disabled>Import Tasks</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ai-assistant.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

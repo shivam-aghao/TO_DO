@@ -12,13 +12,14 @@
   <link rel="stylesheet" href="css/dashboard.css">
   <link rel="stylesheet" href="css/tasks.css">
   <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/ai-assistant.css">
 </head>
 <body>
   <div class="app-container">
     <!-- Sidebar -->
     <aside class="sidebar" id="app-sidebar">
       <div class="sidebar-header">
-        <a href="index.html" class="brand">
+        <a href="dashboard.html" class="brand">
           <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
           <div class="brand-info">
             <span class="brand-title">AIRA</span>
@@ -28,7 +29,7 @@
       </div>
 
       <nav class="sidebar-nav">
-        <a href="index.html" class="nav-link">
+        <a href="dashboard.html" class="nav-link">
           <i class="fa-solid fa-house"></i>
           <span>Dashboard</span>
         </a>
@@ -44,7 +45,11 @@
           <i class="fa-solid fa-book-open"></i>
           <span>Study Mode</span>
         </a>
-        <a href="analytics.html" class="nav-link">
+                        <a href="exams.html" class="nav-link">
+          <i class="fa-solid fa-graduation-cap"></i>
+          <span>Sem Exams</span>
+        </a>
+<a href="analytics.html" class="nav-link">
           <i class="fa-solid fa-chart-line"></i>
           <span>Analytics</span>
         </a>
@@ -66,9 +71,12 @@
         <div class="user-profile-mini">
           <div class="avatar">S</div>
           <div class="user-info">
-            <span class="user-name">Shivam</span>
+            <span class="user-name" id="sidebar-user-name">Shivam</span>
             <span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span>
           </div>
+          <button class="btn-logout" id="logout-btn" title="Sign Out" aria-label="Sign Out" style="background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 6px; margin-left: auto; transition: var(--transition);">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
         </div>
       </div>
     </aside>
@@ -189,7 +197,7 @@
             <!-- Sync & Diagnostic Action Bar -->
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding: 12px 16px; background: rgba(139, 92, 246, 0.06); border: 1px solid rgba(139, 92, 246, 0.15); border-radius: var(--radius-sm);">
               <div>
-                <strong style="font-size: 0.85rem; color: #FFFFFF;">Synchronize Data</strong>
+                <strong style="font-size: 0.85rem; color: var(--text-primary);">Synchronize Data</strong>
                 <p style="font-size: 0.775rem; color: var(--text-dim); margin-top: 2px;">Push all local tasks, subjects, and study sessions up to Supabase.</p>
               </div>
               <button class="btn btn-primary" id="btn-sync-supabase" onclick="syncToSupabaseNow()" style="padding: 7px 16px; font-size: 0.8rem;">
@@ -200,7 +208,7 @@
             <!-- Service Role Key or SQL Setup Guidance -->
             <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 16px; display: flex; flex-direction: column; gap: 14px;">
               <div>
-                <h4 style="font-size: 0.85rem; font-weight: 700; color: #FFFFFF; display: flex; align-items: center; gap: 6px;">
+                <h4 style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
                   <i class="fa-solid fa-key" style="color: #f59e0b;"></i> Connect with Service Role Key (Bypasses RLS)
                 </h4>
                 <p style="font-size: 0.775rem; color: var(--text-secondary); margin-top: 4px; line-height: 1.4;">
@@ -374,9 +382,11 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/common.js"></script>
   <script src="js/settings.js"></script>
+  <script src="js/ai-assistant.js"></script>
 </body>
 </html>
 

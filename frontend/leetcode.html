@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LeetCode // Problem Solving — AIRA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/leetcode.css">
+  <link rel="stylesheet" href="css/ai-assistant.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- SVG Gradient Def for Circular Progress Ring -->
+  <svg width="0" height="0" style="position: absolute;">
+    <defs>
+      <linearGradient id="cyanPurpleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#22D3EE" />
+        <stop offset="50%" stop-color="#6366F1" />
+        <stop offset="100%" stop-color="#A855F7" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="app-container">
+    <!-- ARISE Sidebar -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <a href="dashboard.html" class="brand">
+          <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+          <div class="brand-info">
+            <span class="brand-title">AIRA</span>
+            <span class="brand-subtitle">Personal Productivity System</span>
+          </div>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="nav-link">
+          <i class="fa-solid fa-house"></i>
+          <span>Overview</span>
+        </a>
+        <a href="tasks.html" class="nav-link">
+          <i class="fa-solid fa-list-check"></i>
+          <span>Tasks</span>
+        </a>
+        <a href="calendar.html" class="nav-link">
+          <i class="fa-regular fa-calendar-days"></i>
+          <span>Calendar</span>
+        </a>
+        <a href="study.html" class="nav-link">
+          <i class="fa-solid fa-book-open"></i>
+          <span>Study Mode</span>
+        </a>
+                <a href="exams.html" class="nav-link">
+          <i class="fa-solid fa-graduation-cap"></i>
+          <span>Sem Exams</span>
+        </a>
+<a href="leetcode.html" class="nav-link active">
+          <i class="fa-solid fa-code"></i>
+          <span>LeetCode</span>
+        </a>
+        <a href="analytics.html" class="nav-link">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Analytics</span>
+        </a>
+        <a href="streaks.html" class="nav-link">
+          <i class="fa-solid fa-fire"></i>
+          <span>Streaks</span>
+        </a>
+        <a href="history.html" class="nav-link">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>History</span>
+        </a>
+        <a href="settings.html" class="nav-link">
+          <i class="fa-solid fa-gear"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-mini">
+          <div class="avatar">S</div>
+          <div class="user-info">
+            <span class="user-name" id="sidebar-user-name">Shivam</span>
+            <span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span>
+          </div>
+          <button class="btn-logout" id="logout-btn" title="Sign Out" aria-label="Sign Out" style="background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 6px; margin-left: auto; transition: var(--transition);">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="greeting-container">
+            <h2 class="page-title" style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #FFFFFF;">
+              LeetCode DSA Engine
+            </h2>
+            <span class="page-subtitle" style="font-size: 0.8rem; color: var(--text-muted);">
+              Data Structures & Algorithms Track
+            </span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Omnibox quick command -->
+          <div class="ai-quick-bar" style="max-width: 380px;">
+            <i class="fa-solid fa-sparkles ai-quick-icon"></i>
+            <input type="text" id="ai-quick-input" class="ai-quick-input" placeholder="Add task or LeetCode problem via AI...">
+            <button class="ai-quick-btn" id="ai-mic-btn" title="Voice Input"><i class="fa-solid fa-microphone"></i></button>
+            <button class="ai-quick-btn" id="ai-send-btn" title="Send"><i class="fa-solid fa-arrow-right"></i></button>
+          </div>
+        </div>
+      </header>
+
+      <!-- LeetCode Viewport -->
+      <main class="content-area">
+        <div class="leetcode-container">
+
+          <!-- 1. Section Header -->
+          <div class="lc-header">
+            <div class="lc-title-group">
+              <h1><i class="fa-solid fa-terminal" style="color: var(--cyan-400); font-size: 1.8rem;"></i> LEETCODE</h1>
+              <div class="lc-subtitle">Problem Solving // DSA</div>
+              <div class="lc-tagline">Solve. Practice. Improve.</div>
+            </div>
+            <div class="lc-header-actions">
+              <button class="btn-lc-add" id="btn-add-problem">
+                <i class="fa-solid fa-plus"></i> Add Solved Problem
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Main Statistics Row -->
+          <div class="lc-stats-grid">
+            <!-- Total Solved -->
+            <div class="lc-stat-card">
+              <div class="lc-stat-label">
+                <span>Total Solved</span>
+                <i class="fa-solid fa-trophy" style="color: var(--purple-400);"></i>
+              </div>
+              <div class="lc-stat-value" id="stat-total-solved">127</div>
+              <div class="lc-stat-desc">DSA Problems Conquered</div>
+            </div>
+
+            <!-- Easy -->
+            <div class="lc-stat-card stat-easy">
+              <div class="lc-stat-label">
+                <span>Easy</span>
+                <span class="lc-badge lc-badge-easy">Tier 1</span>
+              </div>
+              <div class="lc-stat-value" id="stat-easy" style="color: #34D399;">58</div>
+              <div class="lc-stat-desc">Foundational Patterns</div>
+            </div>
+
+            <!-- Medium -->
+            <div class="lc-stat-card stat-medium">
+              <div class="lc-stat-label">
+                <span>Medium</span>
+                <span class="lc-badge lc-badge-medium">Tier 2</span>
+              </div>
+              <div class="lc-stat-value" id="stat-medium" style="color: #FBBF24;">54</div>
+              <div class="lc-stat-desc">Interview Core Standard</div>
+            </div>
+
+            <!-- Hard -->
+            <div class="lc-stat-card stat-hard">
+              <div class="lc-stat-label">
+                <span>Hard</span>
+                <span class="lc-badge lc-badge-hard">Tier 3</span>
+              </div>
+              <div class="lc-stat-value" id="stat-hard" style="color: #F472B6;">15</div>
+              <div class="lc-stat-desc">Advanced Optimization</div>
+            </div>
+
+            <!-- Current Streak -->
+            <div class="lc-stat-card stat-streak">
+              <div class="lc-stat-label">
+                <span>Current Streak</span>
+                <i class="fa-solid fa-fire" style="color: #F59E0B;"></i>
+              </div>
+              <div class="lc-stat-value" id="stat-streak-val" style="color: var(--cyan-400);">12 DAYS</div>
+              <div class="lc-stat-desc">Daily Coding Cadence</div>
+            </div>
+          </div>
+
+          <!-- 3 & 4 & 5. Streak + Progress & Daily Goal Grid -->
+          <div class="lc-middle-grid">
+            <!-- Daily LeetCode Streak (Section 3) -->
+            <div class="lc-streak-card">
+              <div class="lc-streak-top">
+                <div class="lc-streak-badge">
+                  <div class="lc-streak-flame">🔥</div>
+                  <div>
+                    <div class="lc-streak-digits" id="streak-main-val">12 DAYS</div>
+                    <div class="lc-streak-subtitle">Current Streak</div>
+                  </div>
+                </div>
+                <div class="lc-best-streak-box">
+                  <div class="lc-best-label">Best Streak</div>
+                  <div class="lc-best-value" id="best-streak-val">27 DAYS</div>
+                </div>
+              </div>
+
+              <!-- 7-day activity indicator -->
+              <div>
+                <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">
+                  Weekly Activity (Active ≥ 1 Problem / Day)
+                </div>
+                <div class="lc-week-tracker" id="week-tracker-row">
+                  <!-- Injected via leetcode.js -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Total Progress & Daily Goal (Section 4 & 5) -->
+            <div class="lc-progress-card">
+              <div class="lc-card-header">
+                <div class="lc-card-title">
+                  <i class="fa-solid fa-chart-pie"></i>
+                  <span>Total Progress</span>
+                </div>
+                <div id="progress-fraction" style="font-size: 0.95rem; font-weight: 800; color: var(--cyan-400);">
+                  127 / 500
+                </div>
+              </div>
+
+              <div class="lc-progress-content">
+                <!-- Circular Ring -->
+                <div class="lc-ring-wrap">
+                  <svg class="lc-ring-svg" viewBox="0 0 100 100">
+                    <circle class="lc-ring-bg" cx="50" cy="50" r="42" />
+                    <circle class="lc-ring-bar" id="progress-ring-fill" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="197" />
+                  </svg>
+                  <div class="lc-ring-center">
+                    <div class="lc-ring-pct" id="progress-pct-label">25.4%</div>
+                    <div class="lc-ring-sub">Done</div>
+                  </div>
+                </div>
+
+                <!-- Difficulty Bars -->
+                <div class="lc-bars-list">
+                  <!-- Easy -->
+                  <div class="lc-bar-row">
+                    <div class="lc-bar-meta">
+                      <span style="color: #34D399;">Easy</span>
+                      <span id="bar-easy-count" style="color: var(--text-muted);">58</span>
+                    </div>
+                    <div class="lc-bar-track">
+                      <div class="lc-bar-fill fill-easy" id="bar-easy-fill" style="width: 45.6%;"></div>
+                    </div>
+                  </div>
+
+                  <!-- Medium -->
+                  <div class="lc-bar-row">
+                    <div class="lc-bar-meta">
+                      <span style="color: #FBBF24;">Medium</span>
+                      <span id="bar-med-count" style="color: var(--text-muted);">54</span>
+                    </div>
+                    <div class="lc-bar-track">
+                      <div class="lc-bar-fill fill-medium" id="bar-med-fill" style="width: 42.5%;"></div>
+                    </div>
+                  </div>
+
+                  <!-- Hard -->
+                  <div class="lc-bar-row">
+                    <div class="lc-bar-meta">
+                      <span style="color: #F472B6;">Hard</span>
+                      <span id="bar-hard-count" style="color: var(--text-muted);">15</span>
+                    </div>
+                    <div class="lc-bar-track">
+                      <div class="lc-bar-fill fill-hard" id="bar-hard-fill" style="width: 11.8%;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section 5: Daily Goal -->
+              <div class="lc-daily-goal-box">
+                <div class="lc-goal-info">
+                  <div class="lc-goal-digit"><i class="fa-solid fa-bullseye" style="font-size: 1.4rem;"></i></div>
+                  <div>
+                    <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase;">Daily Goal</div>
+                    <div style="font-size: 0.95rem; font-weight: 800; color: #FFFFFF;">
+                      [ <span id="goal-target-val">3</span> ] Problems / Day
+                    </div>
+                  </div>
+                </div>
+
+                <div class="lc-goal-progress-wrap">
+                  <div style="display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700;">
+                    <span style="color: var(--cyan-400);">TODAY: <span id="goal-today-solved">2</span> / <span id="goal-target-val-sub">3</span> SOLVED</span>
+                    <span id="goal-pct-label" style="color: var(--purple-300);">67%</span>
+                  </div>
+                  <div class="lc-goal-track">
+                    <div class="lc-goal-fill" id="goal-fill-bar" style="width: 66.6%;"></div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- 8. LeetCode Heatmap (Section 8) -->
+          <div class="lc-heatmap-card">
+            <div class="lc-heatmap-header">
+              <div class="lc-card-title">
+                <i class="fa-solid fa-calendar-days"></i>
+                <span>LeetCode Solved Contribution Heatmap</span>
+              </div>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">Last 6 Months Activity</span>
+            </div>
+
+            <div class="lc-heatmap-grid-scroll">
+              <div class="lc-heatmap-grid" id="heatmap-grid">
+                <!-- Injected via leetcode.js -->
+              </div>
+            </div>
+
+            <div class="lc-heat-legend">
+              <span>Less</span>
+              <div class="lc-legend-box" style="background: #0D0B1A;"></div>
+              <div class="lc-legend-box" style="background: #2E1065;"></div>
+              <div class="lc-legend-box" style="background: #5B21B6;"></div>
+              <div class="lc-legend-box" style="background: #7C3AED;"></div>
+              <div class="lc-legend-box" style="background: #A855F7;"></div>
+              <span>More</span>
+            </div>
+          </div>
+
+          <!-- 9. Progress Graph (Section 9) -->
+          <div class="lc-chart-card">
+            <div class="lc-card-header">
+              <div class="lc-card-title">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>LeetCode Progress Over Time</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 16px;">
+                <div style="font-size: 0.8rem; color: var(--text-muted);">
+                  <strong id="chart-period-total" style="color: var(--cyan-400);">--</strong> • <span id="chart-daily-avg">--</span>
+                </div>
+                <div class="lc-range-tabs">
+                  <button class="lc-range-btn" data-range="7D">7D</button>
+                  <button class="lc-range-btn active" data-range="30D">30D</button>
+                  <button class="lc-range-btn" data-range="90D">90D</button>
+                  <button class="lc-range-btn" data-range="1Y">1Y</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lc-chart-wrapper">
+              <canvas id="leetcode-progress-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- 10, 11, 12. Topics Progress & Goals + AIRA Insight (Section 10, 11, 12) -->
+          <div class="lc-bottom-grid">
+            <!-- Topics Progress (Section 10) -->
+            <div class="lc-topics-card">
+              <div class="lc-card-header">
+                <div class="lc-card-title">
+                  <i class="fa-solid fa-layer-group"></i>
+                  <span>DSA Topics Progress</span>
+                </div>
+                <span style="font-size: 0.78rem; color: var(--text-dim);">Target-Wise Roadmap</span>
+              </div>
+              <div class="lc-topics-list" id="lc-topics-list">
+                <!-- Injected via leetcode.js -->
+              </div>
+            </div>
+
+            <!-- Right Column: Goals (Section 11) & AIRA Insight (Section 12) -->
+            <div class="lc-side-col">
+              <!-- AIRA Insight (Section 12) -->
+              <div class="lc-insight-card">
+                <div class="lc-insight-badge">
+                  <i class="fa-solid fa-sparkles"></i> ✦ AIRA INSIGHT
+                </div>
+                <div class="lc-insight-body" id="lc-insight-body">
+                  <p>Analyzing problem history...</p>
+                </div>
+              </div>
+
+              <!-- LeetCode Goals (Section 11) -->
+              <div class="lc-goals-card">
+                <div class="lc-card-header">
+                  <div class="lc-card-title">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>My LeetCode Goals</span>
+                  </div>
+                </div>
+
+                <div class="lc-goals-list" id="lc-goals-list">
+                  <!-- Injected via leetcode.js -->
+                </div>
+
+                <form id="add-goal-form" class="lc-add-goal-form">
+                  <input type="text" id="new-goal-title" class="lc-goal-input" placeholder="Create a new goal (e.g. 'Solve 30 DP problems')..." required>
+                  <button type="submit" class="btn btn-secondary btn-sm" style="flex-shrink: 0;">
+                    <i class="fa-solid fa-plus"></i> Add Goal
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7. Recently Solved Problems History (Section 7) -->
+          <div class="lc-history-card">
+            <div class="lc-card-header">
+              <div class="lc-card-title">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>Recently Solved Problems</span>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="window.loadProblemsPage(1)">
+                <i class="fa-solid fa-rotate"></i> Refresh
+              </button>
+            </div>
+
+            <!-- Filter & Search Bar -->
+            <div class="lc-filter-bar">
+              <div class="lc-search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="lc-search-input" class="lc-search-input" placeholder="Search problem name or notes...">
+              </div>
+
+              <select id="lc-filter-difficulty" class="lc-select">
+                <option value="all">All Difficulties</option>
+                <option value="Easy">Easy</option>
+                <option value="Medium">Medium</option>
+                <option value="Hard">Hard</option>
+              </select>
+
+              <select id="lc-filter-topic" class="lc-select">
+                <option value="all">All Topics</option>
+                <option value="Arrays">Arrays</option>
+                <option value="Strings">Strings</option>
+                <option value="Linked List">Linked List</option>
+                <option value="Stack">Stack</option>
+                <option value="Queue">Queue</option>
+                <option value="Trees">Trees</option>
+                <option value="Graph">Graph</option>
+                <option value="Dynamic Programming">Dynamic Programming</option>
+                <option value="Binary Search">Binary Search</option>
+                <option value="Two Pointers">Two Pointers</option>
+                <option value="Sliding Window">Sliding Window</option>
+                <option value="Heap / Priority Queue">Heap / Priority Queue</option>
+                <option value="Backtracking">Backtracking</option>
+              </select>
+            </div>
+
+            <!-- Problems Table -->
+            <div class="lc-table-wrap">
+              <table class="lc-table">
+                <thead>
+                  <tr>
+                    <th>Problem Name & Notes</th>
+                    <th>Difficulty</th>
+                    <th>Topic</th>
+                    <th>Language</th>
+                    <th>Solved Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="lc-problems-tbody">
+                  <!-- Injected via leetcode.js -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Pagination -->
+            <div id="lc-pagination-wrap" style="margin-top: 20px;"></div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 6. Add/Edit Solved Question Modal (Section 6) -->
+  <div class="lc-modal-overlay" id="problem-modal-overlay">
+    <div class="lc-modal-card" role="dialog" aria-modal="true">
+      <div class="lc-modal-header">
+        <h3 class="lc-modal-title" id="modal-title-text">ADD LEETCODE PROBLEM</h3>
+        <button class="lc-modal-close" id="modal-close-btn">&times;</button>
+      </div>
+
+      <form id="problem-form">
+        <div class="lc-modal-body">
+          <div class="lc-field-group">
+            <label class="lc-field-label">Problem Name *</label>
+            <input type="text" id="p-name" class="lc-input" placeholder="e.g. Two Sum" required>
+          </div>
+
+          <div class="lc-field-group">
+            <label class="lc-field-label">LeetCode URL</label>
+            <input type="url" id="p-url" class="lc-input" placeholder="https://leetcode.com/problems/...">
+          </div>
+
+          <div class="lc-field-row">
+            <div class="lc-field-group">
+              <label class="lc-field-label">Difficulty</label>
+              <select id="p-diff" class="lc-select">
+                <option value="Easy">Easy</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Hard">Hard</option>
+              </select>
+            </div>
+
+            <div class="lc-field-group">
+              <label class="lc-field-label">Topic</label>
+              <select id="p-topic" class="lc-select">
+                <option value="Arrays" selected>Arrays</option>
+                <option value="Strings">Strings</option>
+                <option value="Linked List">Linked List</option>
+                <option value="Stack">Stack</option>
+                <option value="Queue">Queue</option>
+                <option value="Trees">Trees</option>
+                <option value="Graph">Graph</option>
+                <option value="Dynamic Programming">Dynamic Programming</option>
+                <option value="Greedy">Greedy</option>
+                <option value="Binary Search">Binary Search</option>
+                <option value="Two Pointers">Two Pointers</option>
+                <option value="Sliding Window">Sliding Window</option>
+                <option value="Heap / Priority Queue">Heap / Priority Queue</option>
+                <option value="Backtracking">Backtracking</option>
+                <option value="Math">Math</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="lc-field-row">
+            <div class="lc-field-group">
+              <label class="lc-field-label">Date Solved</label>
+              <input type="date" id="p-date" class="lc-input" required>
+            </div>
+
+            <div class="lc-field-group">
+              <label class="lc-field-label">Language</label>
+              <select id="p-lang" class="lc-select">
+                <option value="Java" selected>Java</option>
+                <option value="Python">Python</option>
+                <option value="C++">C++</option>
+                <option value="JavaScript">JavaScript</option>
+                <option value="TypeScript">TypeScript</option>
+                <option value="Go">Go</option>
+                <option value="Rust">Rust</option>
+                <option value="C">C</option>
+                <option value="Kotlin">Kotlin</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="lc-field-group">
+            <label class="lc-field-label">Notes / Complexity / Key Pattern</label>
+            <textarea id="p-notes" class="lc-textarea" placeholder="e.g. HashMap complement lookup O(N) time and O(N) space..."></textarea>
+          </div>
+        </div>
+
+        <div class="lc-modal-footer">
+          <button type="button" class="btn btn-secondary" id="modal-cancel-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="modal-save-btn">
+            <i class="fa-solid fa-floppy-disk"></i> SAVE PROBLEM
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ai-assistant.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/leetcode.js"></script>
+</body>
+</html>
+

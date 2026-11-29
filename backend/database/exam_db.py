@@ -1,0 +1,647 @@
+import uuid
+import logging
+from datetime import datetime, date, timedelta
+from typing import List, Dict, Any, Optional
+from backend.database.db import get_connection
+from backend.config import settings
+
+logger = logging.getLogger("taskflow.exams")
+
+
+def init_exam_tables():
+    """Initializes Semester Exam SQLite tables and seeds sample data if empty."""
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS exam_subjects (
+        id TEXT PRIMARY KEY,
+        user_id TEXT,
+        subject_name TEXT NOT NULL,
+        subject_code TEXT DEFAULT '',
+        exam_date TEXT NOT NULL,
+        exam_time TEXT DEFAULT '10:00',
+        priority TEXT DEFAULT 'High',
+        target_hours REAL DEFAULT 15.0,
+        studied_hours REAL DEFAULT 0.0,
+        cheat_sheet TEXT DEFAULT '',
+        color TEXT DEFAULT '#8B5CF6',
+        created_at TEXT NOT NULL
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS exam_units (
+        id TEXT PRIMARY KEY,
+        subject_id TEXT NOT NULL,
+        unit_name TEXT NOT NULL,
+        planned_date TEXT,
+        reading_done INTEGER DEFAULT 0,
+        revision_done INTEGER DEFAULT 0,
+        pyq_done INTEGER DEFAULT 0,
+        completed INTEGER DEFAULT 0,
+        created_at TEXT NOT NULL
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS exam_study_logs (
+        id TEXT PRIMARY KEY,
+        user_id TEXT,
+        subject_id TEXT,
+        log_date TEXT NOT NULL,
+        hours REAL NOT NULL,
+        notes TEXT DEFAULT '',
+        created_at TEXT NOT NULL
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS exam_pyqs (
+        id TEXT PRIMARY KEY,
+        subject_id TEXT NOT NULL,
+        paper_label TEXT NOT NULL,
+        solved INTEGER DEFAULT 0,
+        created_at TEXT NOT NULL
+    )
+    """)
+
+    conn.commit()
+    conn.close()
+
+
+def _compute_subject_readiness(units: List[Dict[str, Any]], pyqs: List[Dict[str, Any]]) -> float:
+    if not units and not pyqs:
+        return 0.0
+    total_points = 0.0
+    earned_points = 0.0
+    for u in units:
+        total_points += 3.0
+        earned_points += (1.0 if u["reading_done"] else 0.0)
+        earned_points += (1.0 if u["revision_done"] else 0.0)
+        earned_points += (1.0 if u["pyq_done"] else 0.0)
+    for p in pyqs:
+        total_points += 1.5
+        earned_points += (1.5 if p["solved"] else 0.0)
+    return round((earned_points / total_points) * 100, 1) if total_points > 0 else 0.0
+
+
+def get_subjects() -> List[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM exam_subjects ORDER BY exam_date ASC")
+    subjects = [dict(r) for r in cursor.fetchall()]
+
+    today = date.today()
+    for subj in subjects:
+        sid = subj["id"]
+        cursor.execute("SELECT * FROM exam_units WHERE subject_id = ? ORDER BY created_at ASC", (sid,))
+        units = [dict(u) for u in cursor.fetchall()]
+        cursor.execute("SELECT * FROM exam_pyqs WHERE subject_id = ? ORDER BY created_at ASC", (sid,))
+        pyqs = [dict(p) for p in cursor.fetchall()]
+
+        try:
+            edate = datetime.strptime(subj["exam_date"], "%Y-%m-%d").date()
+            days_left = (edate - today).days
+        except Exception:
+            days_left = 0
+
+        subj["units"] = units
+        subj["pyqs"] = pyqs
+        subj["days_left"] = days_left
+        subj["readiness_pct"] = _compute_subject_readiness(units, pyqs)
+        subj["completed_units"] = sum(1 for u in units if u["reading_done"])
+        subj["total_units"] = len(units)
+
+    conn.close()
+    return subjects
+
+
+def create_subject(data: Dict[str, Any]) -> Dict[str, Any]:
+    sid = str(uuid.uuid4())
+    uid = settings.DEFAULT_USER_ID
+    now_str = datetime.now().isoformat()
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    INSERT INTO exam_subjects (id, user_id, subject_name, subject_code, exam_date, exam_time, priority, target_hours, studied_hours, cheat_sheet, color, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        sid, uid,
+        data["subject_name"].strip(),
+        (data.get("subject_code") or "").strip(),
+        data["exam_date"],
+        data.get("exam_time") or "10:00",
+        data.get("priority") or "High",
+        float(data.get("target_hours") or 15.0),
+        float(data.get("studied_hours") or 0.0),
+        (data.get("cheat_sheet") or "").strip(),
+        data.get("color") or "#8B5CF6",
+        now_str
+    ))
+
+    # Optional auto-create units from unit_names list or num_units
+    unit_names = data.get("unit_names") or []
+    num_units = int(data.get("num_units") or 0)
+    if not unit_names and num_units > 0:
+        unit_names = [f"Unit {i}" for i in range(1, num_units + 1)]
+
+    for uname in unit_names:
+        if uname.strip():
+            cursor.execute("""
+            INSERT INTO exam_units (id, subject_id, unit_name, planned_date, reading_done, revision_done, pyq_done, completed, created_at)
+            VALUES (?, ?, ?, NULL, 0, 0, 0, 0, ?)
+            """, (str(uuid.uuid4()), sid, uname.strip(), now_str))
+
+    conn.commit()
+    conn.close()
+    return next((s for s in get_subjects() if s["id"] == sid), {})
+
+
+def update_subject(subject_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM exam_subjects WHERE id = ?", (subject_id,))
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        return None
+    existing = dict(row)
+
+    cursor.execute("""
+    UPDATE exam_subjects SET
+        subject_name = ?,
+        subject_code = ?,
+        exam_date = ?,
+        exam_time = ?,
+        priority = ?,
+        target_hours = ?,
+        cheat_sheet = ?,
+        color = ?
+    WHERE id = ?
+    """, (
+        data.get("subject_name", existing["subject_name"]).strip(),
+        data.get("subject_code", existing["subject_code"]).strip(),
+        data.get("exam_date", existing["exam_date"]),
+        data.get("exam_time", existing["exam_time"]),
+        data.get("priority", existing["priority"]),
+        float(data.get("target_hours", existing["target_hours"])),
+        data.get("cheat_sheet", existing["cheat_sheet"]),
+        data.get("color", existing["color"]),
+        subject_id
+    ))
+    conn.commit()
+    conn.close()
+    return next((s for s in get_subjects() if s["id"] == subject_id), None)
+
+
+def delete_subject(subject_id: str) -> bool:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM exam_units WHERE subject_id = ?", (subject_id,))
+    cursor.execute("DELETE FROM exam_pyqs WHERE subject_id = ?", (subject_id,))
+    cursor.execute("DELETE FROM exam_study_logs WHERE subject_id = ?", (subject_id,))
+    cursor.execute("DELETE FROM exam_subjects WHERE id = ?", (subject_id,))
+    deleted = cursor.rowcount > 0
+    conn.commit()
+    conn.close()
+    return deleted
+
+
+def add_unit(subject_id: str, unit_name: str, planned_date: Optional[str] = None) -> Dict[str, Any]:
+    uid = str(uuid.uuid4())
+    now_str = datetime.now().isoformat()
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    INSERT INTO exam_units (id, subject_id, unit_name, planned_date, reading_done, revision_done, pyq_done, completed, created_at)
+    VALUES (?, ?, ?, ?, 0, 0, 0, 0, ?)
+    """, (uid, subject_id, unit_name.strip(), planned_date, now_str))
+    conn.commit()
+    cursor.execute("SELECT * FROM exam_units WHERE id = ?", (uid,))
+    created = dict(cursor.fetchone())
+    conn.close()
+    return created
+
+
+def update_unit(unit_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM exam_units WHERE id = ?", (unit_id,))
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        return None
+    existing = dict(row)
+
+    reading = int(data["reading_done"]) if "reading_done" in data else existing["reading_done"]
+    revision = int(data["revision_done"]) if "revision_done" in data else existing["revision_done"]
+    pyq = int(data["pyq_done"]) if "pyq_done" in data else existing["pyq_done"]
+    planned = data["planned_date"] if "planned_date" in data else existing["planned_date"]
+    uname = data.get("unit_name", existing["unit_name"]).strip()
+    completed = 1 if (reading and revision) else 0
+
+    cursor.execute("""
+    UPDATE exam_units SET
+        unit_name = ?,
+        planned_date = ?,
+        reading_done = ?,
+        revision_done = ?,
+        pyq_done = ?,
+        completed = ?
+    WHERE id = ?
+    """, (uname, planned, reading, revision, pyq, completed, unit_id))
+    conn.commit()
+    cursor.execute("SELECT * FROM exam_units WHERE id = ?", (unit_id,))
+    updated = dict(cursor.fetchone())
+    conn.close()
+    return updated
+
+
+def delete_unit(unit_id: str) -> bool:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM exam_units WHERE id = ?", (unit_id,))
+    deleted = cursor.rowcount > 0
+    conn.commit()
+    conn.close()
+    return deleted
+
+
+def add_pyq(subject_id: str, paper_label: str) -> Dict[str, Any]:
+    pid = str(uuid.uuid4())
+    now_str = datetime.now().isoformat()
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    INSERT INTO exam_pyqs (id, subject_id, paper_label, solved, created_at)
+    VALUES (?, ?, ?, 0, ?)
+    """, (pid, subject_id, paper_label.strip(), now_str))
+    conn.commit()
+    cursor.execute("SELECT * FROM exam_pyqs WHERE id = ?", (pid,))
+    created = dict(cursor.fetchone())
+    conn.close()
+    return created
+
+
+def toggle_pyq(pyq_id: str) -> Optional[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM exam_pyqs WHERE id = ?", (pyq_id,))
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        return None
+    new_val = 0 if row["solved"] == 1 else 1
+    cursor.execute("UPDATE exam_pyqs SET solved = ? WHERE id = ?", (new_val, pyq_id))
+    conn.commit()
+    cursor.execute("SELECT * FROM exam_pyqs WHERE id = ?", (pyq_id,))
+    updated = dict(cursor.fetchone())
+    conn.close()
+    return updated
+
+
+def auto_generate_study_plan() -> Dict[str, Any]:
+    """Distributes unfinished units evenly across days between today and exam_date - 1."""
+    subjects = get_subjects()
+    today = date.today()
+    conn = get_connection()
+    cursor = conn.cursor()
+    scheduled_count = 0
+
+    for subj in subjects:
+        try:
+            edate = datetime.strptime(subj["exam_date"], "%Y-%m-%d").date()
+        except Exception:
+            continue
+
+        if edate < today:
+            continue
+
+        # Leave 1 day before exam for revision if possible
+        last_study_day = edate - timedelta(days=1) if (edate - today).days >= 2 else edate
+        available_days = max((last_study_day - today).days + 1, 1)
+
+        pending_units = [u for u in subj["units"] if not u["reading_done"] or not u["revision_done"]]
+        for idx, unit in enumerate(pending_units):
+            day_offset = int((idx / max(len(pending_units), 1)) * available_days)
+            target_dt = (today + timedelta(days=day_offset)).isoformat()
+            cursor.execute("UPDATE exam_units SET planned_date = ? WHERE id = ?", (target_dt, unit["id"]))
+            scheduled_count += 1
+
+    conn.commit()
+    conn.close()
+    return {"scheduled_units": scheduled_count}
+
+
+def shift_missed_units_to_today() -> int:
+    """Moves any overdue unfinished units from past dates to today."""
+    today_str = date.today().isoformat()
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    UPDATE exam_units
+    SET planned_date = ?
+    WHERE planned_date IS NOT NULL
+      AND planned_date < ?
+      AND (reading_done = 0 OR revision_done = 0)
+    """, (today_str, today_str))
+    moved = cursor.rowcount
+    conn.commit()
+    conn.close()
+    return moved
+
+
+def get_planner() -> Dict[str, Any]:
+    """Returns date-wise planned units plus overdue count."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    SELECT u.*, s.subject_name, s.subject_code, s.exam_date, s.color
+    FROM exam_units u
+    JOIN exam_subjects s ON u.subject_id = s.id
+    WHERE u.planned_date IS NOT NULL
+    ORDER BY u.planned_date ASC, s.exam_date ASC
+    """)
+    rows = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+
+    today_str = date.today().isoformat()
+    overdue = []
+    today_items = []
+    upcoming_by_date: Dict[str, List[Dict[str, Any]]] = {}
+
+    for r in rows:
+        is_done = bool(r["reading_done"] and r["revision_done"])
+        pdate = r["planned_date"]
+        if pdate < today_str and not is_done:
+            overdue.append(r)
+        elif pdate == today_str:
+            today_items.append(r)
+        elif pdate > today_str:
+            upcoming_by_date.setdefault(pdate, []).append(r)
+
+    return {
+        "today_date": today_str,
+        "overdue": overdue,
+        "today": today_items,
+        "upcoming": [{"date": d, "units": items} for d, items in sorted(upcoming_by_date.items())]
+    }
+
+
+def log_study_hours(subject_id: str, hours: float, log_date: Optional[str] = None, notes: str = "") -> Dict[str, Any]:
+    lid = str(uuid.uuid4())
+    uid = settings.DEFAULT_USER_ID
+    ldate = log_date or date.today().isoformat()
+    now_str = datetime.now().isoformat()
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    INSERT INTO exam_study_logs (id, user_id, subject_id, log_date, hours, notes, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, (lid, uid, subject_id, ldate, float(hours), notes.strip(), now_str))
+
+    cursor.execute("""
+    UPDATE exam_subjects SET studied_hours = studied_hours + ? WHERE id = ?
+    """, (float(hours), subject_id))
+
+    conn.commit()
+    conn.close()
+    return {"id": lid, "subject_id": subject_id, "log_date": ldate, "hours": float(hours), "notes": notes}
+
+
+def calculate_exam_streak() -> Dict[str, Any]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT DISTINCT log_date FROM exam_study_logs ORDER BY log_date DESC")
+    distinct_dates = set(r[0] for r in cursor.fetchall())
+    conn.close()
+
+    today = date.today()
+    today_str = today.isoformat()
+    yesterday_str = (today - timedelta(days=1)).isoformat()
+
+    current_streak = 0
+    curr = today if today_str in distinct_dates else (today - timedelta(days=1) if yesterday_str in distinct_dates else None)
+    if curr:
+        while curr.isoformat() in distinct_dates:
+            current_streak += 1
+            curr -= timedelta(days=1)
+
+    sorted_dates = sorted([datetime.strptime(d, "%Y-%m-%d").date() for d in distinct_dates])
+    best_streak = 0
+    temp = 0
+    prev = None
+    for d in sorted_dates:
+        temp = temp + 1 if (prev and d == prev + timedelta(days=1)) else 1
+        prev = d
+        best_streak = max(best_streak, temp)
+
+    start_of_week = today - timedelta(days=today.weekday())
+    labels = ["M", "T", "W", "T", "F", "S", "S"]
+    week_activity = []
+    for i in range(7):
+        d_str = (start_of_week + timedelta(days=i)).isoformat()
+        week_activity.append({
+            "day": labels[i],
+            "date": d_str,
+            "active": d_str in distinct_dates,
+            "is_today": d_str == today_str
+        })
+
+    return {
+        "current_streak": current_streak,
+        "best_streak": best_streak,
+        "week_activity": week_activity
+    }
+
+
+def get_exam_heatmap(days_back: int = 90) -> List[Dict[str, Any]]:
+    today = date.today()
+    start_date = today - timedelta(days=days_back)
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    SELECT log_date, SUM(hours) as total_hrs
+    FROM exam_study_logs
+    WHERE log_date >= ?
+    GROUP BY log_date
+    """, (start_date.isoformat(),))
+    hours_map = {r[0]: round(r[1], 1) for r in cursor.fetchall()}
+    conn.close()
+
+    cells = []
+    for i in range(days_back + 1):
+        d = start_date + timedelta(days=i)
+        d_str = d.isoformat()
+        hrs = hours_map.get(d_str, 0.0)
+        if hrs == 0:
+            lvl = 0
+        elif hrs < 1.5:
+            lvl = 1
+        elif hrs < 3.0:
+            lvl = 2
+        elif hrs < 5.0:
+            lvl = 3
+        else:
+            lvl = 4
+        cells.append({
+            "date": d_str,
+            "hours": hrs,
+            "level": lvl,
+            "formatted_date": d.strftime("%b %d, %Y")
+        })
+    return cells
+
+
+def get_exam_overview() -> Dict[str, Any]:
+    subjects = get_subjects()
+    streak = calculate_exam_streak()
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COALESCE(SUM(hours), 0) FROM exam_study_logs")
+    total_hours = round(cursor.fetchone()[0], 1)
+    conn.close()
+
+    upcoming = [s for s in subjects if s["days_left"] >= 0]
+    nearest = upcoming[0] if upcoming else (subjects[0] if subjects else None)
+
+    avg_readiness = round(sum(s["readiness_pct"] for s in subjects) / len(subjects), 1) if subjects else 0.0
+
+    # Dynamic AIRA Exam Insight
+    if nearest:
+        pending_u = [u["unit_name"] for u in nearest["units"] if not u["reading_done"]]
+        focus_unit = pending_u[0] if pending_u else "Full Syllabus Revision & PYQs"
+        if nearest["days_left"] == 0:
+            urgency_msg = f"Your {nearest['subject_name']} exam is TODAY at {nearest['exam_time']}!"
+        elif nearest["days_left"] == 1:
+            urgency_msg = f"Your {nearest['subject_name']} exam is TOMORROW ({nearest['readiness_pct']}% ready)."
+        else:
+            urgency_msg = f"Your nearest exam is {nearest['subject_name']} in {nearest['days_left']} days ({nearest['readiness_pct']}% ready)."
+
+        lowest_subj = min(upcoming, key=lambda x: x["readiness_pct"]) if upcoming else nearest
+        rec_msg = f"Focus on {focus_unit} for {nearest['subject_name']} today, and boost {lowest_subj['subject_name']} ({lowest_subj['readiness_pct']}% ready)."
+    else:
+        urgency_msg = "No exam subjects added yet."
+        rec_msg = "Click '+ Add Subject' to enter your semester exam timetable and units."
+
+    return {
+        "total_subjects": len(subjects),
+        "overall_readiness": avg_readiness,
+        "total_hours_logged": total_hours,
+        "nearest_exam": {
+            "subject_name": nearest["subject_name"],
+            "days_left": nearest["days_left"],
+            "exam_date": nearest["exam_date"],
+            "readiness_pct": nearest["readiness_pct"]
+        } if nearest else None,
+        "streak": streak,
+        "insight": {
+            "summary": urgency_msg,
+            "recommendation": rec_msg
+        }
+    }
+
+
+def seed_default_exam_data_if_empty():
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM exam_subjects")
+    if cursor.fetchone()[0] > 0:
+        conn.close()
+        return
+
+    today = date.today()
+    uid = settings.DEFAULT_USER_ID
+    now_str = datetime.now().isoformat()
+
+    sample_subjects = [
+        {
+            "id": str(uuid.uuid4()), "name": "Operating Systems", "code": "CS-501",
+            "date": (today + timedelta(days=4)).isoformat(), "time": "10:00",
+            "priority": "Critical", "target": 18.0, "studied": 11.5, "color": "#8B5CF6",
+            "cheat": "Banker's Algorithm: Need = Max - Allocation.\nPage Faults: Belady's anomaly occurs in FIFO, not LRU/Optimal.",
+            "units": [
+                ("Unit 1: Process Management & Scheduling", 0, 1, 1, 1),
+                ("Unit 2: CPU Scheduling & Synchronization", 0, 1, 1, 0),
+                ("Unit 3: Deadlocks & Banker's Algorithm", 1, 1, 0, 0),
+                ("Unit 4: Virtual Memory & Paging", 2, 0, 0, 0),
+                ("Unit 5: Disk Scheduling & File Systems", 3, 0, 0, 0),
+            ],
+            "pyqs": [("2024 End-Sem Paper", 1), ("2023 End-Sem Paper", 0)]
+        },
+        {
+            "id": str(uuid.uuid4()), "name": "Database Management Systems", "code": "CS-502",
+            "date": (today + timedelta(days=8)).isoformat(), "time": "10:00",
+            "priority": "High", "target": 16.0, "studied": 8.0, "color": "#22D3EE",
+            "cheat": "BCNF: Every determinant is a superkey.\nACID: Atomicity, Consistency, Isolation, Durability. 2PL guarantees conflict serializability.",
+            "units": [
+                ("Unit 1: ER Model & Relational Algebra", 0, 1, 1, 1),
+                ("Unit 2: SQL Queries & Joins", 1, 1, 0, 0),
+                ("Unit 3: Normalization (1NF to BCNF)", 2, 0, 0, 0),
+                ("Unit 4: Transactions & Concurrency (2PL)", 4, 0, 0, 0),
+                ("Unit 5: B+ Trees & Indexing", 6, 0, 0, 0),
+            ],
+            "pyqs": [("2024 End-Sem Paper", 0), ("2023 End-Sem Paper", 0)]
+        },
+        {
+            "id": str(uuid.uuid4()), "name": "Computer Networks", "code": "CS-503",
+            "date": (today + timedelta(days=12)).isoformat(), "time": "14:00",
+            "priority": "High", "target": 14.0, "studied": 5.5, "color": "#EC4899",
+            "cheat": "OSI 7 Layers: Physical, Data Link, Network, Transport, Session, Presentation, Application.\nTCP 3-Way Handshake: SYN -> SYN-ACK -> ACK.",
+            "units": [
+                ("Unit 1: OSI & TCP/IP Reference Models", 1, 1, 0, 0),
+                ("Unit 2: Data Link Layer & MAC Protocols", 3, 0, 0, 0),
+                ("Unit 3: IP Addressing, Subnetting & Routing", 5, 0, 0, 0),
+                ("Unit 4: TCP Congestion Control & UDP", 8, 0, 0, 0),
+            ],
+            "pyqs": [("2024 End-Sem Paper", 0)]
+        },
+        {
+            "id": str(uuid.uuid4()), "name": "Theory of Computation", "code": "CS-504",
+            "date": (today + timedelta(days=16)).isoformat(), "time": "10:00",
+            "priority": "Medium", "target": 15.0, "studied": 4.0, "color": "#10B981",
+            "cheat": "Pumping Lemma is used to prove a language is NOT regular / NOT context-free.\nHalting Problem is undecidable.",
+            "units": [
+                ("Unit 1: DFA, NFA & Regular Expressions", 2, 1, 0, 0),
+                ("Unit 2: Context-Free Grammars & PDA", 6, 0, 0, 0),
+                ("Unit 3: Turing Machines & Decidability", 10, 0, 0, 0),
+            ],
+            "pyqs": [("2024 End-Sem Paper", 0)]
+        }
+    ]
+
+    for s in sample_subjects:
+        cursor.execute("""
+        INSERT INTO exam_subjects (id, user_id, subject_name, subject_code, exam_date, exam_time, priority, target_hours, studied_hours, cheat_sheet, color, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (s["id"], uid, s["name"], s["code"], s["date"], s["time"], s["priority"], s["target"], s["studied"], s["cheat"], s["color"], now_str))
+
+        for uname, day_off, r_done, rev_done, p_done in s["units"]:
+            pdate = (today + timedelta(days=day_off)).isoformat()
+            cursor.execute("""
+            INSERT INTO exam_units (id, subject_id, unit_name, planned_date, reading_done, revision_done, pyq_done, completed, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (str(uuid.uuid4()), s["id"], uname, pdate, r_done, rev_done, p_done, 1 if (r_done and rev_done) else 0, now_str))
+
+        for plabel, solved in s["pyqs"]:
+            cursor.execute("""
+            INSERT INTO exam_pyqs (id, subject_id, paper_label, solved, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """, (str(uuid.uuid4()), s["id"], plabel, solved, now_str))
+
+    # Seed 6-day recent study streak logs
+    for d_off in range(6):
+        ldate = (today - timedelta(days=d_off)).isoformat()
+        subj_id = sample_subjects[d_off % len(sample_subjects)]["id"]
+        cursor.execute("""
+        INSERT INTO exam_study_logs (id, user_id, subject_id, log_date, hours, notes, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (str(uuid.uuid4()), uid, subj_id, ldate, 2.5 if d_off % 2 == 0 else 3.0, "Exam syllabus & PYQ practice", now_str))
+
+    conn.commit()
+    conn.close()
+    logger.info("Seeded baseline Semester Exam subjects and planner.")

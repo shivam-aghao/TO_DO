@@ -4,7 +4,8 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  const isLoginPage = window.location.pathname.endsWith('login.html') || window.location.pathname.endsWith('/login');
+  const path = window.location.pathname;
+  const isLoginPage = path.endsWith('index.html') || path.endsWith('login.html') || path === '/' || path.endsWith('/static/') || path.endsWith('/static') || document.getElementById('login-form') !== null;
 
   if (isLoginPage) {
     initLoginPage();
@@ -114,7 +115,7 @@ function initLoginPage() {
 
         showAlert('Sign in successful! Redirecting to workspace...', 'success');
         setTimeout(() => {
-          window.location.href = 'index.html';
+          window.location.href = 'dashboard.html';
         }, 800);
 
       } catch (err) {
@@ -200,7 +201,7 @@ function initLoginPage() {
 
         showAlert('Signed in as Shivam! Opening workspace...', 'success');
         setTimeout(() => {
-          window.location.href = 'index.html';
+          window.location.href = 'dashboard.html';
         }, 700);
 
       } catch (err) {
@@ -283,10 +284,11 @@ function logoutUser() {
   localStorage.removeItem('aira_user');
   localStorage.removeItem('aira_token');
   fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-  window.location.href = 'login.html';
+  window.location.href = 'index.html';
 }
 
 window.airaAuth = {
   getStoredUser,
   logoutUser
 };
+

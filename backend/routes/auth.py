@@ -177,3 +177,4 @@ def logout():
         except Exception:
             pass
     return {"success": True, "message": "Logged out successfully"}
+

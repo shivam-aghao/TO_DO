@@ -3,8 +3,11 @@
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.py" },
     { "source": "/static/(.*)", "destination": "/frontend/$1" },
+    { "source": "/css/(.*)", "destination": "/frontend/css/$1" },
+    { "source": "/js/(.*)", "destination": "/frontend/js/$1" },
     { "source": "/exams", "destination": "/frontend/exams.html" },
     { "source": "/dashboard", "destination": "/frontend/dashboard.html" },
+    { "source": "/([^/]+\\.html)", "destination": "/frontend/$1" },
     { "source": "/", "destination": "/frontend/index.html" }
   ]
 }

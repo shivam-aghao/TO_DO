@@ -21,7 +21,7 @@ class Settings:
     STREAK_MIN_TASKS: int = int(os.getenv("STREAK_MIN_TASKS", "1"))
     STUDY_MIN_MINUTES_FOR_STREAK: int = int(os.getenv("STUDY_MIN_MINUTES_FOR_STREAK", "30"))
     WEEKLY_STUDY_TARGET_HOURS: float = float(os.getenv("WEEKLY_STUDY_TARGET_HOURS", "30.0"))
-    DATA_DIR: Path = BASE_DIR / "data"
+    DATA_DIR: Path = Path("/tmp/aira_data") if os.getenv("VERCEL") else (BASE_DIR / "data")
 
 settings = Settings()
 settings.DATA_DIR.mkdir(parents=True, exist_ok=True)

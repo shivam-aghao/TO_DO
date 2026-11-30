@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AIRA — Personal Productivity System</title>
+  <title>AIRA â€” Personal Productivity System</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -11,7 +11,6 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dashboard.css">
   <link rel="stylesheet" href="css/tasks.css">
-  <link rel="stylesheet" href="css/ai-assistant.css">
   <link rel="stylesheet" href="css/responsive.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -113,20 +112,6 @@
           <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu">
             <i class="fa-solid fa-bars"></i>
           </button>
-        </div>
-
-        <!-- AI Assistant Command Omnibox -->
-        <div class="topbar-ai-omnibox">
-          <i class="fa-solid fa-sparkles ai-sparkle-icon"></i>
-          <input type="text" id="ai-quick-input" placeholder="✨ Ask AI Assistant or speak command (e.g. 'Study DSA tomorrow 2pm urgent')..." autocomplete="off">
-          <div class="ai-omnibox-actions">
-            <button class="ai-mic-btn" id="ai-mic-btn" title="Voice Input (Speech-to-Text)">
-              <i class="fa-solid fa-microphone"></i>
-            </button>
-            <button class="ai-send-btn" id="ai-send-btn" title="Run command">
-              <i class="fa-solid fa-arrow-turn-down"></i>
-            </button>
-          </div>
         </div>
 
         <div class="topbar-right">
@@ -236,7 +221,7 @@
                   <i class="fa-solid fa-chart-pie" style="color: var(--purple-400);"></i>
                   Today's Progress
                 </h3>
-                <a href="analytics.html" class="panel-action-link">View Details →</a>
+                <a href="analytics.html" class="panel-action-link">View Details â†’</a>
               </div>
 
               <div class="progress-content-wrap">
@@ -296,8 +281,17 @@
                   <i class="fa-solid fa-crosshairs" style="color: var(--purple-400);"></i>
                   Today's Mission
                 </h3>
-                <a href="tasks.html" class="panel-action-link">View All →</a>
+                <a href="tasks.html" class="panel-action-link">View All â†’</a>
               </div>
+
+              <!-- Quick Add Mission -->
+              <form id="quick-task-form" class="quick-task-form">
+                <input type="text" id="quick-task-input" class="form-input" placeholder="Quick add a mission for today..." autocomplete="off" required>
+                <button type="submit" class="btn btn-primary" title="Add Mission">
+                  <i class="fa-solid fa-plus"></i>
+                  <span>Add</span>
+                </button>
+              </form>
 
               <!-- Filter Tabs -->
               <div class="mission-filter-tabs">
@@ -321,7 +315,7 @@
                     <i class="fa-solid fa-book-bookmark" style="color: var(--purple-400);"></i>
                     Study Focus
                   </h3>
-                  <a href="study.html" class="panel-action-link">View Details →</a>
+                  <a href="study.html" class="panel-action-link">View Details â†’</a>
                 </div>
 
                 <div class="study-focus-hero">
@@ -349,14 +343,14 @@
                     <i class="fa-solid fa-atom" style="color: var(--purple-400);"></i>
                     Consistency Engine
                   </h3>
-                  <a href="streaks.html" class="panel-action-link">View Details →</a>
+                  <a href="streaks.html" class="panel-action-link">View Details â†’</a>
                 </div>
 
                 <div class="consistency-streak-row">
-                  <div class="streak-flame-bubble">🔥</div>
+                  <div class="streak-flame-bubble">ðŸ”¥</div>
                   <div class="streak-details">
                     <h3 id="engine-current-streak">0 Days</h3>
-                    <p>Current Streak &nbsp;•&nbsp; Best: <span id="engine-best-streak" style="color: var(--text-primary);">0 Days</span></p>
+                    <p>Current Streak &nbsp;â€¢&nbsp; Best: <span id="engine-best-streak" style="color: var(--text-primary);">0 Days</span></p>
                   </div>
                 </div>
 
@@ -430,7 +424,7 @@
                   <i class="fa-regular fa-calendar-check" style="color: var(--purple-400);"></i>
                   Upcoming Schedule
                 </h3>
-                <a href="calendar.html" class="panel-action-link">View All →</a>
+                <a href="calendar.html" class="panel-action-link">View All â†’</a>
               </div>
 
               <div class="timeline-list" id="upcoming-timeline-list">
@@ -564,7 +558,6 @@
 
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
-  <script src="js/ai-assistant.js"></script>
   <script src="js/common.js"></script>
   <script src="js/dashboard.js"></script>
 </body>

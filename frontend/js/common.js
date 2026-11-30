@@ -107,34 +107,6 @@ function setupSidebar() {
       topbarLeft.prepend(brandChip);
     }
   }
-
-  const topbarRight = document.querySelector('.topbar-right');
-  const aiOmnibox = document.querySelector('.topbar-ai-omnibox') || document.querySelector('.ai-quick-bar');
-  if (topbarRight && aiOmnibox && !document.getElementById('mobile-ai-expand-btn')) {
-    const aiToggleBtn = document.createElement('button');
-    aiToggleBtn.id = 'mobile-ai-expand-btn';
-    aiToggleBtn.type = 'button';
-    aiToggleBtn.className = 'btn-icon-btn mobile-ai-toggle-btn';
-    aiToggleBtn.title = 'Quick AI Search';
-    aiToggleBtn.setAttribute('aria-label', 'Toggle AI Search');
-    aiToggleBtn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i>`;
-    topbarRight.prepend(aiToggleBtn);
-
-    aiToggleBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const expanded = aiOmnibox.classList.toggle('mobile-expanded');
-      if (expanded) {
-        const inp = aiOmnibox.querySelector('input');
-        if (inp) setTimeout(() => inp.focus(), 60);
-      }
-    });
-
-    document.addEventListener('click', (e) => {
-      if (window.innerWidth <= 768 && aiOmnibox.classList.contains('mobile-expanded') && !aiOmnibox.contains(e.target) && !aiToggleBtn.contains(e.target)) {
-        aiOmnibox.classList.remove('mobile-expanded');
-      }
-    });
-  }
 }
 
 // Toast Notifications
@@ -306,6 +278,40 @@ function setupGlobalModals() {
 
   if (taskForm) {
     taskForm.addEventListener('submit', handleTaskFormSubmit);
+  }
+
+  // Inline Quick Add Mission Form (Dashboard / Tasks)
+  const quickTaskForm = document.getElementById('quick-task-form');
+  if (quickTaskForm) {
+    quickTaskForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('quick-task-input');
+      const title = input ? input.value.trim() : '';
+      if (!title) return;
+
+      const submitBtn = quickTaskForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const todayStr = new Date().toISOString().split('T')[0];
+        await api.post('/api/tasks', {
+          title,
+          task_date: todayStr,
+          priority: 'Medium',
+          category: 'Personal',
+          is_focus: false
+        });
+        if (input) input.value = '';
+        showToast('Mission added for today!', 'success');
+        if (window.loadDashboard) window.loadDashboard();
+        if (window.loadTasks) window.loadTasks();
+        if (window.loadCalendar) window.loadCalendar();
+      } catch (err) {
+        showToast('Failed to add mission. Please try again.', 'error');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
   }
 
   // Upload CSV Modal

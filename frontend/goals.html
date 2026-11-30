@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Goals — AIRA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/ai-assistant.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <style>
+    .goals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; margin-top: 18px; }
+    .goal-card { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .goal-card.done { opacity: 0.72; border-color: var(--cyan-400); }
+    .goal-bar-track { height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+    .goal-bar-fill { height: 100%; background: var(--gradient-primary); border-radius: 4px; transition: width 0.4s ease; }
+    @media (max-width: 768px) { .goals-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <a href="dashboard.html" class="brand">
+          <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+          <div class="brand-info"><span class="brand-title">AIRA</span><span class="brand-subtitle">Personal Productivity OS</span></div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+        <a href="tasks.html" class="nav-link"><i class="fa-solid fa-list-check"></i><span>My Tasks</span></a>
+        <a href="calendar.html" class="nav-link"><i class="fa-regular fa-calendar-days"></i><span>Calendar</span></a>
+        <a href="study.html" class="nav-link"><i class="fa-solid fa-book-open"></i><span>Study Planner</span></a>
+        <a href="exams.html" class="nav-link"><i class="fa-solid fa-graduation-cap"></i><span>Sem Exams</span></a>
+        <a href="habits.html" class="nav-link"><i class="fa-solid fa-repeat"></i><span>Habit Tracker</span></a>
+        <a href="notes.html" class="nav-link"><i class="fa-regular fa-note-sticky"></i><span>Notes</span></a>
+        <a href="goals.html" class="nav-link active"><i class="fa-solid fa-bullseye"></i><span>Goals</span></a>
+        <a href="analytics.html" class="nav-link"><i class="fa-solid fa-chart-line"></i><span>Analytics</span></a>
+        <a href="streaks.html" class="nav-link"><i class="fa-solid fa-fire"></i><span>Streaks</span></a>
+        <a href="history.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>History</span></a>
+        <a href="settings.html" class="nav-link"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-profile-mini">
+          <div class="avatar">S</div>
+          <div class="user-info"><span class="user-name" id="sidebar-user-name">Shivam</span><span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span></div>
+          <button class="btn-logout" id="logout-btn" title="Sign Out"><i class="fa-solid fa-right-from-bracket"></i></button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu"><i class="fa-solid fa-bars"></i></button>
+          <div class="greeting-container">
+            <h2 class="page-title" style="margin:0; font-size:1.25rem;">Goals & Milestones</h2>
+            <span class="page-subtitle" style="font-size:0.8rem; color:var(--text-muted);">Daily, Weekly, Monthly & Long-Term Targets</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary" id="open-goal-modal-btn"><i class="fa-solid fa-plus"></i> <span>New Goal</span></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div class="mission-tabs" id="goal-timeframe-tabs">
+            <button class="mission-tab active" data-tf="all">All Goals</button>
+            <button class="mission-tab" data-tf="Daily">Daily</button>
+            <button class="mission-tab" data-tf="Weekly">Weekly</button>
+            <button class="mission-tab" data-tf="Monthly">Monthly</button>
+            <button class="mission-tab" data-tf="Long-Term">Long-Term</button>
+          </div>
+          <button class="btn btn-primary" id="hero-add-goal-btn"><i class="fa-solid fa-plus"></i> Add Goal</button>
+        </div>
+
+        <div id="goals-grid" class="goals-grid"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Goal Modal -->
+  <div class="modal-overlay" id="goal-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-bullseye" style="color: var(--cyan-400);"></i> Create Goal</h3>
+        <button class="modal-close" id="goal-modal-close">&times;</button>
+      </div>
+      <form id="goal-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Goal Title *</label>
+            <input type="text" id="g-title" class="form-input" placeholder="e.g. Complete OS Syllabus, Build Portfolio" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Timeframe</label>
+              <select id="g-tf" class="form-select">
+                <option value="Daily">Daily</option>
+                <option value="Weekly" selected>Weekly</option>
+                <option value="Monthly">Monthly</option>
+                <option value="Long-Term">Long-Term</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <select id="g-cat" class="form-select">
+                <option value="Study">Study</option>
+                <option value="Coding">Coding</option>
+                <option value="College">College</option>
+                <option value="Personal">Personal</option>
+                <option value="Fitness">Fitness</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Target Value</label>
+              <input type="number" id="g-target" class="form-input" value="100" min="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Deadline</label>
+              <input type="date" id="g-deadline" class="form-input">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="goal-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ai-assistant.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    let activeTimeframe = 'all';
+    async function loadGoals() {
+      const res = await fetch(`/api/goals?timeframe=${encodeURIComponent(activeTimeframe)}`);
+      const goals = await res.json();
+      const grid = document.getElementById('goals-grid');
+      if (!goals.length) {
+        grid.innerHTML = `<div class="glass-panel" style="grid-column:1/-1; text-align:center; padding:42px; color:var(--text-muted);">No goals found for this timeframe. Click <strong>Add Goal</strong> to set a milestone!</div>`;
+        return;
+      }
+      grid.innerHTML = goals.map(g => `
+        <div class="glass-panel goal-card ${g.completed ? 'done' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+            <div>
+              <span class="badge-subject">${g.timeframe} • ${g.category}</span>
+              <h3 style="margin-top:8px; font-size:1.05rem;">${g.title}</h3>
+              ${g.deadline ? `<div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Due: ${g.deadline}</div>` : ''}
+            </div>
+            <button class="action-btn" onclick="deleteGoal('${g.id}')" title="Delete"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:6px;">
+              <span style="color:var(--text-muted);">${g.current_value} / ${g.target_value}</span>
+              <strong style="color:var(--cyan-400);">${g.percentage}%</strong>
+            </div>
+            <div class="goal-bar-track"><div class="goal-bar-fill" style="width:${g.percentage}%"></div></div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-secondary" style="flex:1;" onclick="bumpGoal('${g.id}', ${g.current_value}, ${g.target_value})">+25% Progress</button>
+            <button class="btn ${g.completed ? 'btn-secondary' : 'btn-primary'}" onclick="toggleGoal('${g.id}', ${g.completed})">${g.completed ? 'Reopen' : 'Complete'}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    window.bumpGoal = async (id, curr, target) => {
+      const next = Math.min(curr + Math.max(Math.round(target * 0.25), 1), target);
+      await fetch(`/api/goals/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ current_value: next }) });
+      loadGoals();
+    };
+    window.toggleGoal = async (id, comp) => {
+      await fetch(`/api/goals/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ completed: comp ? 0 : 1 }) });
+      loadGoals();
+    };
+    window.deleteGoal = async (id) => {
+      if (!confirm('Delete this goal?')) return;
+      await fetch(`/api/goals/${id}`, { method:'DELETE' });
+      loadGoals();
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      const modal = document.getElementById('goal-modal');
+      const openM = () => modal.classList.add('active');
+      const closeM = () => modal.classList.remove('active');
+      document.getElementById('open-goal-modal-btn')?.addEventListener('click', openM);
+      document.getElementById('hero-add-goal-btn')?.addEventListener('click', openM);
+      document.getElementById('goal-modal-close')?.addEventListener('click', closeM);
+      document.getElementById('goal-modal-cancel')?.addEventListener('click', closeM);
+      document.querySelectorAll('#goal-timeframe-tabs .mission-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#goal-timeframe-tabs .mission-tab').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeTimeframe = btn.getAttribute('data-tf');
+          loadGoals();
+        });
+      });
+      document.getElementById('goal-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await fetch('/api/goals', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: document.getElementById('g-title').value,
+            timeframe: document.getElementById('g-tf').value,
+            category: document.getElementById('g-cat').value,
+            target_value: parseFloat(document.getElementById('g-target').value || '100'),
+            deadline: document.getElementById('g-deadline').value || null
+          })
+        });
+        e.target.reset();
+        closeM();
+        loadGoals();
+      });
+      loadGoals();
+    });
+  </script>
+</body>
+</html>

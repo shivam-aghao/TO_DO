@@ -1,8 +1,10 @@
 // AIRA Common Logic
 document.addEventListener('DOMContentLoaded', () => {
+  applySavedAppearance();
   setupGreeting();
   setupSidebar();
   setupMobilePillNav();
+  setupNotifications();
   setupGlobalModals();
   populateCategorySelects();
 });
@@ -79,7 +81,11 @@ function setupSidebar() {
     brandChip.href = 'dashboard.html';
     brandChip.className = 'mobile-brand-chip';
     brandChip.innerHTML = `<span class="mobile-brand-icon"><i class="fa-solid fa-bolt"></i></span><span>AIRA</span>`;
-    topbarLeft.appendChild(brandChip);
+    if (menuBtn) {
+      menuBtn.after(brandChip);
+    } else {
+      topbarLeft.prepend(brandChip);
+    }
   }
 
   const topbarRight = document.querySelector('.topbar-right');
@@ -91,7 +97,7 @@ function setupSidebar() {
     aiToggleBtn.className = 'btn-icon-btn mobile-ai-toggle-btn';
     aiToggleBtn.title = 'Quick AI Search';
     aiToggleBtn.setAttribute('aria-label', 'Toggle AI Search');
-    aiToggleBtn.innerHTML = `<i class="fa-solid fa-sparkles"></i>`;
+    aiToggleBtn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i>`;
     topbarRight.prepend(aiToggleBtn);
 
     aiToggleBtn.addEventListener('click', (e) => {
@@ -350,7 +356,7 @@ async function populateCategorySelects() {
   }
 }
 
-// Floating Bottom Pill Navigation Bar (Desktop & Mobile)
+// Floating Bottom Pill Navigation Bar (Mobile View with Smooth Sliding Spotlight)
 function setupMobilePillNav() {
   const path = window.location.pathname.toLowerCase();
   if (path.endsWith('/index.html') || path === '/' || path.endsWith('/login.html')) return;
@@ -363,29 +369,74 @@ function setupMobilePillNav() {
   nav.className = 'mobile-pill-nav';
   nav.setAttribute('aria-label', 'Bottom Navigation');
   nav.innerHTML = `
-    <a href="dashboard.html" class="mobile-pill-item ${isActive('dashboard.html')}" data-label="Home" title="Home">
+    <div class="mobile-pill-spotlight" id="mobile-pill-spotlight"></div>
+    <a href="dashboard.html" class="mobile-pill-item ${isActive('dashboard.html')}" data-idx="0" data-label="Home" title="Home">
       <i class="fa-solid fa-house"></i>
       <span class="pill-tooltip">Home</span>
     </a>
-    <a href="tasks.html" class="mobile-pill-item ${isActive('tasks.html')}" data-label="Tasks" title="Tasks">
+    <a href="tasks.html" class="mobile-pill-item ${isActive('tasks.html')}" data-idx="1" data-label="Tasks" title="Tasks">
       <i class="fa-solid fa-list-check"></i>
       <span class="pill-tooltip">Tasks</span>
     </a>
-    <button type="button" id="mobile-pill-add-btn" class="mobile-pill-item mobile-pill-center" data-label="Create Mission" title="Create Mission">
+    <button type="button" id="mobile-pill-add-btn" class="mobile-pill-item mobile-pill-center" data-idx="2" data-label="Create Mission" title="Create Mission">
       <i class="fa-solid fa-circle-plus"></i>
       <span class="pill-tooltip">Create Mission</span>
     </button>
-    <a href="exams.html" class="mobile-pill-item ${isActive('exams.html')}" data-label="Sem Exams" title="Sem Exams">
+    <a href="exams.html" class="mobile-pill-item ${isActive('exams.html')}" data-idx="3" data-label="Sem Exams" title="Sem Exams">
       <i class="fa-solid fa-graduation-cap"></i>
       <span class="pill-tooltip">Sem Exams</span>
     </a>
-    <a href="settings.html" class="mobile-pill-item ${isActive('settings.html')}" data-label="Settings" title="Settings">
+    <a href="settings.html" class="mobile-pill-item ${isActive('settings.html')}" data-idx="4" data-label="Settings" title="Settings">
       <i class="fa-solid fa-gear"></i>
       <span class="pill-tooltip">Settings</span>
     </a>
   `;
 
   document.body.appendChild(nav);
+
+  const spotlight = document.getElementById('mobile-pill-spotlight');
+  const items = nav.querySelectorAll('.mobile-pill-item');
+  let activeIdx = 0;
+  items.forEach((el, idx) => {
+    if (el.classList.contains('active')) activeIdx = idx;
+  });
+  if (!nav.querySelector('.mobile-pill-item.active')) {
+    activeIdx = 2; // Center fallback on sub-pages
+  }
+
+  const prevIdxRaw = sessionStorage.getItem('aira_pill_idx');
+  const prevIdx = prevIdxRaw !== null ? parseInt(prevIdxRaw, 10) : activeIdx;
+
+  if (spotlight) {
+    spotlight.style.transition = 'none';
+    spotlight.style.left = `${prevIdx * 20}%`;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        spotlight.style.transition = 'left 0.38s cubic-bezier(0.34, 1.56, 0.64, 1)';
+        spotlight.style.left = `${activeIdx * 20}%`;
+        sessionStorage.setItem('aira_pill_idx', String(activeIdx));
+      });
+    });
+  }
+
+  items.forEach((el, idx) => {
+    el.addEventListener('click', (e) => {
+      if (spotlight) {
+        spotlight.style.left = `${idx * 20}%`;
+        sessionStorage.setItem('aira_pill_idx', String(idx));
+      }
+      items.forEach(i => i.classList.remove('active'));
+      el.classList.add('active');
+
+      if (el.tagName === 'A') {
+        const href = el.getAttribute('href');
+        if (href && !path.includes(href)) {
+          e.preventDefault();
+          setTimeout(() => { window.location.href = href; }, 160);
+        }
+      }
+    });
+  });
 
   const addBtn = document.getElementById('mobile-pill-add-btn');
   if (addBtn) {
@@ -404,5 +455,131 @@ function setupMobilePillNav() {
       }
     });
   }
+}
+
+// In-App Notification Center
+async function setupNotifications() {
+  const bellBtn = document.querySelector('button[title="Notifications"]');
+  if (!bellBtn) return;
+
+  let popover = document.getElementById('aira-notif-popover');
+  if (!popover) {
+    popover = document.createElement('div');
+    popover.id = 'aira-notif-popover';
+    popover.style.cssText = 'display:none; position:fixed; top:68px; right:16px; width:min(340px, calc(100vw - 32px)); max-height:420px; overflow-y:auto; background:var(--bg-secondary); border:1px solid var(--border-purple); border-radius:16px; box-shadow:var(--shadow-lg); z-index:200; padding:16px;';
+    document.body.appendChild(popover);
+  }
+
+  let notifications = [];
+  const renderPopover = () => {
+    const readIds = JSON.parse(localStorage.getItem('aira_read_notifs') || '[]');
+    const unread = notifications.filter(n => !readIds.includes(n.id));
+    const dot = bellBtn.querySelector('span');
+    if (dot) dot.style.display = unread.length > 0 ? 'block' : 'none';
+
+    popover.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border);">
+        <strong style="font-size:0.9rem; color:var(--text-primary);">Notifications (${unread.length})</strong>
+        <button type="button" id="aira-mark-read-btn" style="background:none; border:none; color:var(--cyan-400); font-size:0.78rem; font-weight:600; cursor:pointer;">Mark all read</button>
+      </div>
+      ${notifications.length === 0 ? '<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.85rem;">All caught up! No upcoming alerts.</div>' : notifications.map(n => `
+        <a href="${n.link}" style="display:block; padding:10px 12px; border-radius:10px; text-decoration:none; margin-bottom:6px; background:${readIds.includes(n.id) ? 'transparent' : 'rgba(108,99,255,0.12)'}; border:1px solid var(--border);">
+          <div style="font-size:0.84rem; font-weight:600; color:var(--text-primary);">${n.title}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${n.subtitle}</div>
+        </a>
+      `).join('')}
+    `;
+
+    document.getElementById('aira-mark-read-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      localStorage.setItem('aira_read_notifs', JSON.stringify(notifications.map(n => n.id)));
+      renderPopover();
+    });
+  };
+
+  try {
+    const res = await fetch('/api/notifications');
+    if (res.ok) notifications = await res.json();
+  } catch (e) {}
+  renderPopover();
+
+  bellBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    popover.style.display = popover.style.display === 'none' ? 'block' : 'none';
+  });
+  document.addEventListener('click', (e) => {
+    if (!popover.contains(e.target) && !bellBtn.contains(e.target)) {
+      popover.style.display = 'none';
+    }
+  });
+}
+
+// Global Appearance Applier (Theme, Accent Color, Density, Font Size)
+window.applyAppearancePreferences = function (app) {
+  if (!app) return;
+  localStorage.setItem('aira_appearance', JSON.stringify(app));
+  const root = document.documentElement;
+
+  let effectiveTheme = app.theme || 'dark';
+  if (effectiveTheme === 'system') {
+    effectiveTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+
+  if (effectiveTheme === 'light') {
+    root.style.setProperty('--bg-primary', '#F5F8FA');
+    root.style.setProperty('--bg-secondary', '#FFFFFF');
+    root.style.setProperty('--bg-tertiary', '#EDF2F5');
+    root.style.setProperty('--surface', '#FFFFFF');
+    root.style.setProperty('--surface-card', '#FFFFFF');
+    root.style.setProperty('--surface-hover', '#EDF3F6');
+    root.style.setProperty('--surface-input', '#FFFFFF');
+    root.style.setProperty('--text-primary', '#101C25');
+    root.style.setProperty('--text-secondary', '#354956');
+    root.style.setProperty('--text-muted', '#526574');
+    root.style.setProperty('--border', '#DFE7EC');
+    document.body.style.backgroundColor = '#F5F8FA';
+    document.body.style.color = '#101C25';
+  } else {
+    root.style.setProperty('--bg-primary', '#090D18');
+    root.style.setProperty('--bg-secondary', '#141B2D');
+    root.style.setProperty('--bg-tertiary', '#171F33');
+    root.style.setProperty('--surface', 'rgba(20, 27, 45, 0.78)');
+    root.style.setProperty('--surface-card', 'rgba(23, 31, 51, 0.85)');
+    root.style.setProperty('--surface-hover', 'rgba(34, 45, 74, 0.9)');
+    root.style.setProperty('--surface-input', 'rgba(9, 13, 24, 0.85)');
+    root.style.setProperty('--text-primary', '#F5F7FF');
+    root.style.setProperty('--text-secondary', '#D4DCF0');
+    root.style.setProperty('--text-muted', '#A0A8BD');
+    root.style.setProperty('--border', 'rgba(255, 255, 255, 0.08)');
+    document.body.style.backgroundColor = '#090D18';
+    document.body.style.color = '#F5F7FF';
+  }
+
+  if (app.accent) {
+    root.style.setProperty('--purple-500', app.accent);
+    root.style.setProperty('--purple-600', app.accent);
+    root.style.setProperty('--border-purple', app.accent);
+  }
+
+  // Font Size
+  const fsMap = { small: '14px', medium: '16px', large: '18px' };
+  root.style.fontSize = fsMap[app.font_size] || '16px';
+
+  // Layout Density
+  document.body.classList.toggle('layout-compact', app.layout_density === 'compact');
+};
+
+async function applySavedAppearance() {
+  try {
+    const cached = localStorage.getItem('aira_appearance');
+    if (cached) window.applyAppearancePreferences(JSON.parse(cached));
+    const user = window.getCurrentUser ? window.getCurrentUser() : null;
+    const uid = user && user.id ? `?user_id=${encodeURIComponent(user.id)}` : '';
+    const res = await fetch(`/api/settings/preferences${uid}`);
+    if (res.ok) {
+      const prefs = await res.json();
+      if (prefs.appearance) window.applyAppearancePreferences(prefs.appearance);
+    }
+  } catch (e) {}
 }
 

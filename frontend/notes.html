@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notes — AIRA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/ai-assistant.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <style>
+    .notes-toolbar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; align-items: center; }
+    .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+    .note-card { padding: 20px; display: flex; flex-direction: column; gap: 12px; position: relative; }
+    .note-card.pinned { border-color: var(--cyan-400); }
+    .note-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .note-title { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }
+    .note-content { font-size: 0.875rem; color: var(--text-secondary); white-space: pre-wrap; line-height: 1.55; flex: 1; }
+    .note-foot { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 10px; }
+    @media (max-width: 768px) { .notes-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <a href="dashboard.html" class="brand">
+          <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+          <div class="brand-info"><span class="brand-title">AIRA</span><span class="brand-subtitle">Personal Productivity OS</span></div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+        <a href="tasks.html" class="nav-link"><i class="fa-solid fa-list-check"></i><span>My Tasks</span></a>
+        <a href="calendar.html" class="nav-link"><i class="fa-regular fa-calendar-days"></i><span>Calendar</span></a>
+        <a href="study.html" class="nav-link"><i class="fa-solid fa-book-open"></i><span>Study Planner</span></a>
+        <a href="exams.html" class="nav-link"><i class="fa-solid fa-graduation-cap"></i><span>Sem Exams</span></a>
+        <a href="habits.html" class="nav-link"><i class="fa-solid fa-repeat"></i><span>Habit Tracker</span></a>
+        <a href="notes.html" class="nav-link active"><i class="fa-regular fa-note-sticky"></i><span>Notes</span></a>
+        <a href="goals.html" class="nav-link"><i class="fa-solid fa-bullseye"></i><span>Goals</span></a>
+        <a href="analytics.html" class="nav-link"><i class="fa-solid fa-chart-line"></i><span>Analytics</span></a>
+        <a href="streaks.html" class="nav-link"><i class="fa-solid fa-fire"></i><span>Streaks</span></a>
+        <a href="history.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>History</span></a>
+        <a href="settings.html" class="nav-link"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-profile-mini">
+          <div class="avatar">S</div>
+          <div class="user-info"><span class="user-name" id="sidebar-user-name">Shivam</span><span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span></div>
+          <button class="btn-logout" id="logout-btn" title="Sign Out"><i class="fa-solid fa-right-from-bracket"></i></button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu"><i class="fa-solid fa-bars"></i></button>
+          <div class="greeting-container">
+            <h2 class="page-title" style="margin:0; font-size:1.25rem;">Notes & Knowledge</h2>
+            <span class="page-subtitle" style="font-size:0.8rem; color:var(--text-muted);">Quick capture & study snippets</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary" id="open-note-modal-btn"><i class="fa-solid fa-plus"></i> <span>New Note</span></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="notes-toolbar">
+          <input type="text" id="note-search" class="form-input" placeholder="Search notes..." style="flex:1; min-width:200px;">
+          <select id="note-filter-cat" class="form-select" style="width:auto; min-width:140px;">
+            <option value="all">All Categories</option>
+            <option value="General">General</option>
+            <option value="Study">Study</option>
+            <option value="Coding">Coding</option>
+            <option value="College">College</option>
+            <option value="Personal">Personal</option>
+          </select>
+          <button class="btn btn-primary" id="hero-add-note-btn"><i class="fa-solid fa-plus"></i> Add Note</button>
+        </div>
+        <div id="notes-grid" class="notes-grid"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Note Modal -->
+  <div class="modal-overlay" id="note-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="note-modal-title"><i class="fa-regular fa-note-sticky" style="color: var(--cyan-400);"></i> New Note</h3>
+        <button class="modal-close" id="note-modal-close">&times;</button>
+      </div>
+      <form id="note-form">
+        <div class="modal-body">
+          <input type="hidden" id="note-id">
+          <div class="form-group">
+            <label class="form-label">Title *</label>
+            <input type="text" id="note-title" class="form-input" placeholder="Note title..." required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <select id="note-cat" class="form-select">
+                <option value="General">General</option>
+                <option value="Study">Study</option>
+                <option value="Coding">Coding</option>
+                <option value="College">College</option>
+                <option value="Personal">Personal</option>
+              </select>
+            </div>
+            <div class="form-group" style="justify-content: flex-end;">
+              <label class="checkbox-label"><input type="checkbox" id="note-pinned"> Pin this note</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Content</label>
+            <textarea id="note-content" class="form-textarea" style="min-height:140px;" placeholder="Write formulas, ideas, or reminders..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="note-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Note</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ai-assistant.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    let allNotes = [];
+    async function loadNotes() {
+      const q = document.getElementById('note-search').value.trim();
+      const cat = document.getElementById('note-filter-cat').value;
+      const res = await fetch(`/api/notes?search=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}`);
+      allNotes = await res.json();
+      const grid = document.getElementById('notes-grid');
+      if (!allNotes.length) {
+        grid.innerHTML = `<div class="glass-panel" style="grid-column:1/-1; text-align:center; padding:42px; color:var(--text-muted);">No notes found. Click <strong>Add Note</strong> to create one!</div>`;
+        return;
+      }
+      grid.innerHTML = allNotes.map(n => `
+        <div class="glass-panel note-card ${n.is_pinned ? 'pinned' : ''}">
+          <div class="note-head">
+            <div class="note-title">${n.is_pinned ? '<i class="fa-solid fa-thumbtack" style="color:var(--cyan-400); margin-right:6px;"></i>' : ''}${n.title}</div>
+            <div style="display:flex; gap:6px;">
+              <button class="action-btn" onclick="togglePin('${n.id}', ${n.is_pinned})" title="Pin"><i class="fa-solid fa-thumbtack"></i></button>
+              <button class="action-btn" onclick="editNote('${n.id}')" title="Edit"><i class="fa-solid fa-pen"></i></button>
+              <button class="action-btn" onclick="deleteNote('${n.id}')" title="Delete"><i class="fa-solid fa-trash-can"></i></button>
+            </div>
+          </div>
+          <div class="note-content">${n.content || '<em style="color:var(--text-dim);">Empty note</em>'}</div>
+          <div class="note-foot">
+            <span class="badge-subject">${n.category}</span>
+            <span>${(n.updated_at || '').slice(0, 10)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+    window.togglePin = async (id, cur) => {
+      await fetch(`/api/notes/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ is_pinned: cur ? 0 : 1 }) });
+      loadNotes();
+    };
+    window.editNote = (id) => {
+      const n = allNotes.find(x => x.id === id);
+      if (!n) return;
+      document.getElementById('note-id').value = n.id;
+      document.getElementById('note-title').value = n.title;
+      document.getElementById('note-cat').value = n.category;
+      document.getElementById('note-pinned').checked = !!n.is_pinned;
+      document.getElementById('note-content').value = n.content || '';
+      document.getElementById('note-modal-title').innerHTML = '<i class="fa-solid fa-pen" style="color: var(--cyan-400);"></i> Edit Note';
+      document.getElementById('note-modal').classList.add('active');
+    };
+    window.deleteNote = async (id) => {
+      if (!confirm('Delete this note?')) return;
+      await fetch(`/api/notes/${id}`, { method: 'DELETE' });
+      loadNotes();
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      const modal = document.getElementById('note-modal');
+      const openNew = () => {
+        document.getElementById('note-form').reset();
+        document.getElementById('note-id').value = '';
+        document.getElementById('note-modal-title').innerHTML = '<i class="fa-regular fa-note-sticky" style="color: var(--cyan-400);"></i> New Note';
+        modal.classList.add('active');
+      };
+      const closeModal = () => modal.classList.remove('active');
+      document.getElementById('open-note-modal-btn')?.addEventListener('click', openNew);
+      document.getElementById('hero-add-note-btn')?.addEventListener('click', openNew);
+      document.getElementById('note-modal-close')?.addEventListener('click', closeModal);
+      document.getElementById('note-modal-cancel')?.addEventListener('click', closeModal);
+      document.getElementById('note-search')?.addEventListener('input', loadNotes);
+      document.getElementById('note-filter-cat')?.addEventListener('change', loadNotes);
+      document.getElementById('note-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('note-id').value;
+        const payload = {
+          title: document.getElementById('note-title').value,
+          category: document.getElementById('note-cat').value,
+          is_pinned: document.getElementById('note-pinned').checked ? 1 : 0,
+          content: document.getElementById('note-content').value
+        };
+        await fetch(id ? `/api/notes/${id}` : '/api/notes', {
+          method: id ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        closeModal();
+        loadNotes();
+      });
+      loadNotes();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Habit Tracker — AIRA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/ai-assistant.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <style>
+    .habits-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; margin-top: 20px; }
+    .habit-card { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .habit-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .habit-title-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .habit-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(108, 99, 255, 0.16); color: var(--purple-400); display: flex; align-items: center; justify-content: center; font-size: 1.05rem; flex-shrink: 0; }
+    .habit-title { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+    .habit-meta { font-size: 0.78rem; color: var(--text-muted); }
+    .habit-week-row { display: flex; justify-content: space-between; gap: 6px; padding: 10px 12px; background: rgba(0, 0, 0, 0.22); border-radius: 12px; border: 1px solid var(--border); }
+    .habit-day-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: none; color: var(--text-muted); font-size: 0.7rem; font-weight: 700; cursor: pointer; padding: 4px 0; }
+    .habit-day-dot { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border-light); background: rgba(255,255,255,0.04); display: flex; align-items: center; justify-content: center; color: transparent; transition: all 0.2s; }
+    .habit-day-btn.done .habit-day-dot { background: var(--cyan-400); border-color: var(--cyan-400); color: #090D18; }
+    @media (max-width: 768px) { .habits-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <a href="dashboard.html" class="brand">
+          <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+          <div class="brand-info">
+            <span class="brand-title">AIRA</span>
+            <span class="brand-subtitle">Personal Productivity OS</span>
+          </div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+        <a href="tasks.html" class="nav-link"><i class="fa-solid fa-list-check"></i><span>My Tasks</span></a>
+        <a href="calendar.html" class="nav-link"><i class="fa-regular fa-calendar-days"></i><span>Calendar</span></a>
+        <a href="study.html" class="nav-link"><i class="fa-solid fa-book-open"></i><span>Study Planner</span></a>
+        <a href="exams.html" class="nav-link"><i class="fa-solid fa-graduation-cap"></i><span>Sem Exams</span></a>
+        <a href="habits.html" class="nav-link active"><i class="fa-solid fa-repeat"></i><span>Habit Tracker</span></a>
+        <a href="notes.html" class="nav-link"><i class="fa-regular fa-note-sticky"></i><span>Notes</span></a>
+        <a href="goals.html" class="nav-link"><i class="fa-solid fa-bullseye"></i><span>Goals</span></a>
+        <a href="analytics.html" class="nav-link"><i class="fa-solid fa-chart-line"></i><span>Analytics</span></a>
+        <a href="streaks.html" class="nav-link"><i class="fa-solid fa-fire"></i><span>Streaks</span></a>
+        <a href="history.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>History</span></a>
+        <a href="settings.html" class="nav-link"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-profile-mini">
+          <div class="avatar">S</div>
+          <div class="user-info">
+            <span class="user-name" id="sidebar-user-name">Shivam</span>
+            <span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span>
+          </div>
+          <button class="btn-logout" id="logout-btn" title="Sign Out"><i class="fa-solid fa-right-from-bracket"></i></button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu"><i class="fa-solid fa-bars"></i></button>
+          <div class="greeting-container">
+            <h2 class="page-title" style="margin:0; font-size:1.25rem;">Habit Tracker</h2>
+            <span class="page-subtitle" style="font-size:0.8rem; color:var(--text-muted);">Build daily discipline & streaks</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary" id="open-habit-modal-btn"><i class="fa-solid fa-plus"></i> <span>Add Habit</span></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="hero-section" style="margin-bottom: 18px;">
+          <div class="hero-content">
+            <h1 class="hero-title" style="font-size: 1.85rem;">Daily Habit Engine</h1>
+            <p class="hero-subtitle">Check off your daily habits and track weekly consistency.</p>
+          </div>
+          <button class="btn btn-primary" id="hero-add-habit-btn"><i class="fa-solid fa-plus"></i> New Habit</button>
+        </div>
+
+        <div id="habits-grid" class="habits-grid"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Habit Modal -->
+  <div class="modal-overlay" id="habit-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-repeat" style="color: var(--cyan-400);"></i> Create Habit</h3>
+        <button class="modal-close" id="habit-modal-close">&times;</button>
+      </div>
+      <form id="habit-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Habit Title *</label>
+            <input type="text" id="habit-title" class="form-input" placeholder="e.g. Wake up at 6 AM, Workout, Read 20 pages" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <select id="habit-category" class="form-select">
+                <option value="Personal">Personal</option>
+                <option value="Fitness">Fitness</option>
+                <option value="Study">Study</option>
+                <option value="Coding">Coding</option>
+                <option value="Health">Health</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Weekly Target (Days)</label>
+              <input type="number" id="habit-target" class="form-input" value="7" min="1" max="7">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="habit-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Habit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ai-assistant.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    async function loadHabits() {
+      const res = await fetch('/api/habits');
+      const habits = await res.json();
+      const grid = document.getElementById('habits-grid');
+      if (!habits.length) {
+        grid.innerHTML = `<div class="glass-panel" style="grid-column:1/-1; text-align:center; padding:42px; color:var(--text-muted);">No habits created yet. Click <strong>New Habit</strong> to build your daily routine!</div>`;
+        return;
+      }
+      grid.innerHTML = habits.map(h => `
+        <div class="glass-panel habit-card">
+          <div class="habit-top">
+            <div class="habit-title-wrap">
+              <div class="habit-icon"><i class="fa-solid ${h.icon || 'fa-check-double'}"></i></div>
+              <div>
+                <div class="habit-title">${h.title}</div>
+                <div class="habit-meta">${h.category} • 🔥 ${h.streak} day streak • ${h.completion_rate}% this week</div>
+              </div>
+            </div>
+            <button class="action-btn" onclick="deleteHabit('${h.id}')" title="Delete"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+          <div class="habit-week-row">
+            ${h.week_status.map((w, i) => `
+              <button type="button" class="habit-day-btn ${w.done ? 'done' : ''}" onclick="toggleHabit('${h.id}', '${w.date}')">
+                <span>${DAY_LABELS[i]}</span>
+                <span class="habit-day-dot"><i class="fa-solid fa-check"></i></span>
+              </button>
+            `).join('')}
+          </div>
+          <button type="button" class="btn ${h.completed_today ? 'btn-secondary' : 'btn-primary'}" style="width:100%;" onclick="toggleHabit('${h.id}')">
+            <i class="fa-solid ${h.completed_today ? 'fa-check' : 'fa-bolt'}"></i>
+            ${h.completed_today ? 'Completed Today' : 'Mark Done Today'}
+          </button>
+        </div>
+      `).join('');
+    }
+    window.toggleHabit = async (id, logDate = null) => {
+      await fetch(`/api/habits/${id}/toggle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(logDate ? { log_date: logDate } : {})
+      });
+      loadHabits();
+    };
+    window.deleteHabit = async (id) => {
+      if (!confirm('Delete this habit?')) return;
+      await fetch(`/api/habits/${id}`, { method: 'DELETE' });
+      loadHabits();
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      const modal = document.getElementById('habit-modal');
+      const openModal = () => modal.classList.add('active');
+      const closeModal = () => modal.classList.remove('active');
+      document.getElementById('open-habit-modal-btn')?.addEventListener('click', openModal);
+      document.getElementById('hero-add-habit-btn')?.addEventListener('click', openModal);
+      document.getElementById('habit-modal-close')?.addEventListener('click', closeModal);
+      document.getElementById('habit-modal-cancel')?.addEventListener('click', closeModal);
+      document.getElementById('habit-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await fetch('/api/habits', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: document.getElementById('habit-title').value,
+            category: document.getElementById('habit-category').value,
+            target_per_week: parseInt(document.getElementById('habit-target').value || '7', 10)
+          })
+        });
+        e.target.reset();
+        closeModal();
+        loadHabits();
+      });
+      loadHabits();
+    });
+  </script>
+</body>
+</html>

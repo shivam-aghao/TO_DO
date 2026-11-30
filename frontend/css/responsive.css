@@ -6,7 +6,7 @@
 html,
 body {
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   scroll-behavior: smooth;
 }
 
@@ -54,8 +54,8 @@ body {
 }
 
 .mobile-pill-center:hover {
-  color: #6EE7B7;
-  background: rgba(110, 231, 183, 0.12);
+  color: #22D3EE;
+  background: rgba(34, 211, 238, 0.14);
 }
 
 .mobile-pill-item:active {
@@ -91,23 +91,34 @@ body {
   transform: translateX(-50%) translateY(0);
 }
 
-/* Top Glowing Mint/Cyan Bar */
-.mobile-pill-item.active::before {
+/* Sliding Spotlight Container (Smooth Animation Between Buttons) */
+.mobile-pill-spotlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Top Glowing Cyan-Purple Bar */
+.mobile-pill-spotlight::before {
   content: '';
   position: absolute;
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: 28px;
+  width: 30px;
   height: 4px;
   border-radius: 0 0 4px 4px;
-  background: #6EE7B7;
-  box-shadow: 0 0 12px #6EE7B7, 0 2px 10px rgba(110, 231, 183, 0.7);
+  background: linear-gradient(90deg, #22D3EE, #A855F7);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.8), 0 2px 12px rgba(168, 85, 247, 0.65);
   z-index: 2;
 }
 
-/* Downward Spotlight Cone Beam */
-.mobile-pill-item.active::after {
+/* Downward Cyan-Purple Spotlight Cone Beam */
+.mobile-pill-spotlight::after {
   content: '';
   position: absolute;
   top: 2px;
@@ -118,24 +129,23 @@ body {
   clip-path: polygon(28% 0%, 72% 0%, 100% 100%, 0% 100%);
   background: linear-gradient(
     180deg,
-    rgba(110, 231, 183, 0.32) 0%,
-    rgba(110, 231, 183, 0.1) 55%,
-    rgba(110, 231, 183, 0) 100%
+    rgba(34, 211, 238, 0.34) 0%,
+    rgba(139, 92, 246, 0.14) 55%,
+    rgba(139, 92, 246, 0) 100%
   );
   pointer-events: none;
   z-index: 1;
-  border-bottom-left-radius: 16px;
-  border-bottom-right-radius: 16px;
 }
 
 .mobile-pill-item i {
   position: relative;
   z-index: 3;
-  transition: transform 0.2s ease;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
 }
 
 .mobile-pill-item.active i {
-  filter: drop-shadow(0 0 8px rgba(110, 231, 183, 0.45));
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.55));
 }
 
 /* ==========================================================================
@@ -208,22 +218,33 @@ body {
     margin-left: 0 !important;
     width: 100%;
     max-width: 100vw;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
-  /* Sticky Glass Mobile Topbar */
+  /* Pinned Non-Scrolling Mobile Header (Same on All Pages) */
   .topbar {
-    height: 60px;
-    padding: 0 12px;
-    gap: 8px;
-    background: rgba(5, 5, 15, 0.88);
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 60 !important;
+    height: 60px !important;
+    min-height: 60px !important;
+    padding: 0 14px !important;
+    gap: 10px;
+    background: rgba(9, 13, 24, 0.95);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
   }
 
   .topbar-left {
-    gap: 10px;
+    gap: 12px;
     min-width: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .topbar-left .greeting-container {
+    display: none !important;
   }
 
   .menu-toggle {
@@ -232,6 +253,7 @@ body {
     justify-content: center;
     min-width: 44px;
     min-height: 44px;
+    flex-shrink: 0;
     border-radius: var(--radius-sm);
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid var(--border);
@@ -244,7 +266,8 @@ body {
   .mobile-brand-chip {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    flex-shrink: 0;
     text-decoration: none;
     color: #FFFFFF;
     font-weight: 800;
@@ -280,8 +303,8 @@ body {
   .topbar-ai-omnibox.mobile-expanded,
   .ai-quick-bar.mobile-expanded {
     display: flex !important;
-    position: fixed;
-    top: 66px;
+    position: absolute;
+    top: 64px;
     left: 12px;
     right: 12px;
     width: auto !important;
@@ -291,8 +314,9 @@ body {
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
   }
 
-  /* Keep Topbar Clean: Hide Desktop Date & Redundant Desktop Buttons */
+  /* Keep Topbar Clean & Uniform: Hide Desktop Date & Desktop Text Buttons */
   .topbar-date,
+  .topbar-right .btn-secondary,
   .topbar-right [data-open-csv-modal],
   .topbar-right .btn-primary {
     display: none !important;
@@ -463,10 +487,85 @@ body {
     gap: 10px;
   }
 
+  /* All Pages: Tasks, Calendar, Study, Analytics, Streaks, History, Settings */
+  .tasks-container,
+  .analytics-container,
+  .history-timeline-container {
+    padding: 0 !important;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .category-pills-row {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+
+  .category-pills-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .calendar-layout,
+  .charts-grid,
+  .goals-grid,
+  .streaks-two-col-grid,
+  .settings-cat-form-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .calendar-card,
+  .day-inspector-card,
+  .chart-card,
+  .heatmap-card,
+  .dashboard-card {
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+    min-width: 0;
+  }
+
+  .calendar-grid {
+    gap: 4px !important;
+  }
+
+  .calendar-day-cell {
+    min-height: 54px !important;
+    padding: 4px !important;
+  }
+
+  .analytics-header-row,
+  .history-filter-top-row,
+  .history-filter-bottom-row,
+  .card-title-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .history-summary-bar {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  .history-search-input-wrap,
+  .history-date-picker-wrap {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .timer-display {
+    font-size: clamp(2.4rem, 11vw, 3.6rem) !important;
+  }
+
   /* Bounded Charts, Heatmaps, and Tables */
   .trend-chart-wrap,
   .chart-wrapper,
+  .chart-canvas-wrap,
   .arise-heatmap-scroll,
+  .heatmap-scroll-container,
   .ex-heatmap-grid,
   .table-responsive {
     max-width: 100%;
@@ -515,7 +614,7 @@ body {
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
     z-index: 95;
-    overflow: visible;
+    overflow: hidden;
   }
 }
 
@@ -542,7 +641,8 @@ body {
 @media (max-width: 359px) {
   .stats-bar,
   .summary-cards-grid,
-  .ex-kpi-grid {
+  .ex-kpi-grid,
+  .history-summary-bar {
     grid-template-columns: 1fr !important;
   }
 

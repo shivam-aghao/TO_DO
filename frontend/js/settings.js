@@ -1,247 +1,309 @@
-// Settings & Database Manager Logic
-document.addEventListener('DOMContentLoaded', () => {
-  loadProfile();
-  loadCategoriesManager();
-  checkDatabaseStatus();
-  setupSettingsForms();
-});
+/**
+ * AIRA — Enterprise Settings Controller
+ * Loads & persists per-user Profile, Appearance, Notifications, Productivity, Security & Data.
+ */
+(function () {
+  let currentPrefs = {};
+  let selectedTheme = 'dark';
+  let selectedAccent = '#6C63FF';
 
-async function loadProfile() {
-  try {
-    const prof = await api.get('/api/settings/profile');
-    document.getElementById('setting-name').value = prof.name || 'Shivam';
-    document.getElementById('setting-email').value = prof.email || '';
-    document.getElementById('setting-target').value = prof.daily_target || 5;
-    document.getElementById('setting-min-streak').value = prof.streak_min_tasks || 1;
-  } catch (err) {
-    console.error('Failed to load profile:', err);
+  function getUserIdParam() {
+    const u = window.getCurrentUser ? window.getCurrentUser() : null;
+    return u && u.id ? `?user_id=${encodeURIComponent(u.id)}` : '';
   }
-}
 
-function setupSettingsForms() {
-  const profForm = document.getElementById('profile-form');
-  if (profForm) {
-    profForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const payload = {
-        name: document.getElementById('setting-name').value.trim(),
-        email: document.getElementById('setting-email').value.trim(),
-        daily_target: parseInt(document.getElementById('setting-target').value, 10),
-        streak_min_tasks: parseInt(document.getElementById('setting-min-streak').value, 10)
-      };
+  document.addEventListener('DOMContentLoaded', () => {
+    bindTabNavigation();
+    bindFormsAndActions();
+    loadAllSettings();
+  });
 
-      try {
-        await api.put('/api/settings/profile', payload);
-        localStorage.setItem('aira_user_name', payload.name);
-        localStorage.setItem('taskflow_user_name', payload.name);
-        showToast('Settings saved successfully!', 'success');
-        setupGreeting();
-      } catch (err) {
-        showToast('Failed to save settings', 'error');
-      }
+  function bindTabNavigation() {
+    const btns = document.querySelectorAll('.settings-tab-btn');
+    const panels = document.querySelectorAll('.settings-panel');
+    btns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        btns.forEach(b => b.classList.remove('active'));
+        panels.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const target = document.getElementById(btn.getAttribute('data-sec'));
+        if (target) target.classList.add('active');
+      });
     });
   }
 
-  const catForm = document.getElementById('add-category-form');
-  if (catForm) {
-    catForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const nameInput = document.getElementById('new-cat-name');
-      const iconInput = document.getElementById('new-cat-icon');
-      const colorInput = document.getElementById('new-cat-color');
-
-      try {
-        await api.post('/api/settings/categories', {
-          name: nameInput.value.trim(),
-          icon: iconInput.value.trim() || 'tag',
-          color: colorInput.value
-        });
-        showToast('Category created!', 'success');
-        nameInput.value = '';
-        loadCategoriesManager();
-        populateCategorySelects();
-      } catch (err) {
-        showToast('Failed to create category', 'error');
-      }
-    });
+  async function loadAllSettings() {
+    try {
+      const res = await fetch(`/api/settings/preferences${getUserIdParam()}`);
+      if (!res.ok) throw new Error('Failed to load preferences');
+      currentPrefs = await res.json();
+      populateUI(currentPrefs);
+      loadCategories();
+    } catch (e) {
+      if (window.showToast) window.showToast('Failed to load settings', 'error');
+    }
   }
 
-  const clearDataBtn = document.getElementById('clear-data-btn');
-  if (clearDataBtn) {
-    clearDataBtn.addEventListener('click', async () => {
-      if (confirm('Are you sure you want to delete all tasks? This action cannot be undone.')) {
-        try {
-          await api.post('/api/settings/clear-data');
-          showToast('All tasks cleared successfully', 'info');
-          checkDatabaseStatus();
-        } catch (err) {
-          showToast('Failed to clear data', 'error');
+  function populateUI(prefs) {
+    const p = prefs.profile || {};
+    setVal('prof-name', p.full_name || 'Shivam');
+    setVal('prof-email', p.email || '');
+    setVal('prof-bio', p.bio || '');
+    setVal('prof-avatar-url', p.avatar_url || '');
+    const badge = document.getElementById('prof-created-badge');
+    if (badge) badge.textContent = `Member since ${p.created_at || '2026-10-01'}`;
+    updateAvatarPreview(p.full_name, p.avatar_url);
+
+    const a = prefs.appearance || {};
+    selectedTheme = a.theme || 'dark';
+    selectedAccent = a.accent || '#6C63FF';
+    document.querySelectorAll('.theme-choice-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-theme-val') === selectedTheme));
+    document.querySelectorAll('.accent-swatch').forEach(s => s.classList.toggle('active', s.getAttribute('data-color').toLowerCase() === selectedAccent.toLowerCase()));
+    setVal('app-density', a.layout_density || 'comfortable');
+    setVal('app-fontsize', a.font_size || 'medium');
+
+    const n = prefs.notifications || {};
+    setCheck('n-task', n.task_reminders);
+    setCheck('n-deadline', n.deadline_alerts);
+    setCheck('n-study', n.study_reminders);
+    setCheck('n-habit', n.habit_reminders);
+    setCheck('n-goal', n.goal_notifications);
+    setCheck('n-email', n.email_notifications);
+    setCheck('n-push', n.browser_push);
+
+    const pr = prefs.productivity || {};
+    setVal('prod-priority', pr.default_priority || 'Medium');
+    setVal('prod-view', pr.default_view || 'all');
+    setVal('prod-week-start', pr.week_start || 'Monday');
+    setVal('prod-task-target', pr.daily_task_target || 5);
+    setVal('prod-study-target', pr.daily_study_target_hours || 4);
+    setVal('prod-pomo-focus', pr.pomodoro_focus_min || 25);
+    setVal('prod-short-break', pr.short_break_min || 5);
+    setVal('prod-long-break', pr.long_break_min || 15);
+    setCheck('prod-autobreak', pr.auto_start_break);
+  }
+
+  function updateAvatarPreview(name, url) {
+    const el = document.getElementById('prof-avatar-preview');
+    if (!el) return;
+    if (url && url.trim()) {
+      el.innerHTML = `<img src="${url.trim()}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+    } else {
+      el.textContent = (name || 'S').trim().charAt(0).toUpperCase();
+    }
+  }
+
+  function bindFormsAndActions() {
+    document.getElementById('settings-profile-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const full_name = document.getElementById('prof-name').value.trim();
+      const email = document.getElementById('prof-email').value.trim();
+      const bio = document.getElementById('prof-bio').value.trim();
+      const avatar_url = document.getElementById('prof-avatar-url').value.trim();
+      if (!full_name || !email.includes('@')) {
+        return showMsg('Please enter a valid name and email.', 'error');
+      }
+      await savePreferences({ profile: { full_name, email, bio, avatar_url } }, 'Profile updated!');
+      localStorage.setItem('aira_user_name', full_name);
+      updateAvatarPreview(full_name, avatar_url);
+      const sideName = document.getElementById('sidebar-user-name');
+      if (sideName) sideName.textContent = full_name;
+    });
+
+    document.querySelectorAll('.theme-choice-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedTheme = btn.getAttribute('data-theme-val');
+        document.querySelectorAll('.theme-choice-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyCurrentAppearance();
+      });
+    });
+
+    document.querySelectorAll('.accent-swatch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        selectedAccent = sw.getAttribute('data-color');
+        document.querySelectorAll('.accent-swatch').forEach(s => s.classList.remove('active'));
+        sw.classList.add('active');
+        applyCurrentAppearance();
+      });
+    });
+
+    document.getElementById('app-density')?.addEventListener('change', applyCurrentAppearance);
+    document.getElementById('app-fontsize')?.addEventListener('change', applyCurrentAppearance);
+
+    document.getElementById('save-appearance-btn')?.addEventListener('click', async () => {
+      const appearance = getAppearancePayload();
+      if (window.applyAppearancePreferences) window.applyAppearancePreferences(appearance);
+      await savePreferences({ appearance }, 'Appearance preferences saved!');
+    });
+
+    document.getElementById('n-push')?.addEventListener('change', async (e) => {
+      if (e.target.checked && 'Notification' in window) {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          e.target.checked = false;
+          showMsg('Browser notification permission was denied.', 'error');
         }
       }
     });
+
+    document.getElementById('save-notifs-btn')?.addEventListener('click', async () => {
+      await savePreferences({
+        notifications: {
+          task_reminders: isChecked('n-task'),
+          deadline_alerts: isChecked('n-deadline'),
+          study_reminders: isChecked('n-study'),
+          habit_reminders: isChecked('n-habit'),
+          goal_notifications: isChecked('n-goal'),
+          email_notifications: isChecked('n-email'),
+          browser_push: isChecked('n-push')
+        }
+      }, 'Notification settings saved!');
+    });
+
+    document.getElementById('settings-prod-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await savePreferences({
+        productivity: {
+          default_priority: document.getElementById('prod-priority').value,
+          default_view: document.getElementById('prod-view').value,
+          week_start: document.getElementById('prod-week-start').value,
+          daily_task_target: parseInt(document.getElementById('prod-task-target').value || '5', 10),
+          daily_study_target_hours: parseInt(document.getElementById('prod-study-target').value || '4', 10),
+          pomodoro_focus_min: parseInt(document.getElementById('prod-pomo-focus').value || '25', 10),
+          short_break_min: parseInt(document.getElementById('prod-short-break').value || '5', 10),
+          long_break_min: parseInt(document.getElementById('prod-long-break').value || '15', 10),
+          auto_start_break: isChecked('prod-autobreak')
+        }
+      }, 'Productivity defaults saved!');
+    });
+
+    document.getElementById('change-password-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const p1 = document.getElementById('sec-new-pwd').value;
+      const p2 = document.getElementById('sec-confirm-pwd').value;
+      if (p1.length < 6) return showMsg('Password must be at least 6 characters.', 'error');
+      if (p1 !== p2) return showMsg('Passwords do not match.', 'error');
+      const res = await fetch('/api/settings/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_password: p1 })
+      });
+      const data = await res.json();
+      if (!res.ok) return showMsg(data.detail || 'Password update failed.', 'error');
+      e.target.reset();
+      showMsg(data.message || 'Password updated!', 'success');
+    });
+
+    document.getElementById('btn-signout-all')?.addEventListener('click', async () => {
+      await fetch('/api/settings/sign-out-all', { method: 'POST' });
+      localStorage.removeItem('aira_user');
+      localStorage.removeItem('aira_token');
+      showMsg('Signed out from all devices. Redirecting...', 'info');
+      setTimeout(() => { window.location.href = 'index.html'; }, 900);
+    });
+
+    document.getElementById('btn-delete-account')?.addEventListener('click', async () => {
+      const typed = prompt('WARNING: This permanently deletes all your tasks, notes, habits, and preferences.\nType DELETE to confirm:');
+      if (typed !== 'DELETE') {
+        if (typed !== null) showMsg('Account deletion cancelled (must type DELETE).', 'info');
+        return;
+      }
+      const res = await fetch('/api/settings/delete-account', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmation: 'DELETE' })
+      });
+      if (res.ok) {
+        localStorage.clear();
+        window.location.href = 'index.html';
+      }
+    });
+
+    document.getElementById('btn-clear-completed')?.addEventListener('click', async () => {
+      if (!confirm('Clear all completed tasks?')) return;
+      const res = await fetch('/api/settings/clear-completed', { method: 'DELETE' });
+      const data = await res.json();
+      showMsg(data.message || 'Completed tasks cleared!', 'success');
+    });
+
+    document.getElementById('btn-reset-prefs')?.addEventListener('click', async () => {
+      if (!confirm('Reset all appearance, notification, and productivity preferences to default?')) return;
+      const res = await fetch(`/api/settings/reset-preferences${getUserIdParam()}`, { method: 'POST' });
+      const data = await res.json();
+      if (data.preferences) {
+        populateUI(data.preferences);
+        if (window.applyAppearancePreferences) window.applyAppearancePreferences(data.preferences.appearance);
+      }
+      showMsg('Preferences reset to defaults.', 'info');
+    });
+
+    document.getElementById('add-category-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/settings/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('new-cat-name').value.trim(),
+          icon: document.getElementById('new-cat-icon').value.trim() || 'tag',
+          color: document.getElementById('new-cat-color').value
+        })
+      });
+      e.target.reset();
+      loadCategories();
+      showMsg('Category added!', 'success');
+    });
   }
-}
 
-async function loadCategoriesManager() {
-  const container = document.getElementById('categories-list-manage');
-  if (!container) return;
+  function getAppearancePayload() {
+    return {
+      theme: selectedTheme,
+      accent: selectedAccent,
+      layout_density: document.getElementById('app-density')?.value || 'comfortable',
+      font_size: document.getElementById('app-fontsize')?.value || 'medium'
+    };
+  }
 
-  try {
-    const categories = await api.get('/api/settings/categories');
-    container.innerHTML = categories.map(c => `
-      <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="width: 12px; height: 12px; border-radius: 50%; background: ${c.color};"></span>
-          <i class="fa-solid fa-${c.icon}" style="color: ${c.color}; width: 16px;"></i>
-          <span style="font-weight: 600; font-size: 0.9rem;">${escapeHtml(c.name)}</span>
-          ${c.is_default ? '<span style="font-size: 0.7rem; color: var(--text-muted); background: var(--bg-secondary); padding: 2px 6px; border-radius: 4px;">Default</span>' : ''}
-        </div>
-        ${!c.is_default ? `
-          <button class="action-btn delete-btn" title="Delete Category" onclick="deleteCategory('${c.id}')">
-            <i class="fa-solid fa-trash-can"></i>
-          </button>
-        ` : ''}
-      </div>
+  function applyCurrentAppearance() {
+    if (window.applyAppearancePreferences) window.applyAppearancePreferences(getAppearancePayload());
+  }
+
+  async function savePreferences(partial, successMsg) {
+    const res = await fetch(`/api/settings/preferences${getUserIdParam()}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(partial)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showMsg(data.detail || 'Could not save settings.', 'error');
+      return;
+    }
+    currentPrefs = data.preferences;
+    showMsg(successMsg, 'success');
+  }
+
+  async function loadCategories() {
+    const res = await fetch('/api/settings/categories');
+    const cats = await res.json();
+    const wrap = document.getElementById('categories-list');
+    if (!wrap) return;
+    wrap.innerHTML = cats.map(c => `
+      <span style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(108,99,255,0.12);border:1px solid var(--border);font-size:0.8rem;">
+        <span style="width:10px;height:10px;border-radius:50%;background:${c.color || '#6C63FF'};"></span>
+        ${c.name}
+        ${!c.is_default ? `<button type="button" onclick="window.removeCat('${c.id}')" style="background:none;border:none;color:var(--text-muted);cursor:pointer;">&times;</button>` : ''}
+      </span>
     `).join('');
-  } catch (err) {
-    console.error('Failed to load categories:', err);
-  }
-}
-
-async function deleteCategory(catId) {
-  if (confirm('Delete this custom category?')) {
-    try {
-      await api.delete(`/api/settings/categories/${catId}`);
-      showToast('Category deleted', 'info');
-      loadCategoriesManager();
-      populateCategorySelects();
-    } catch (err) {
-      showToast('Failed to delete category', 'error');
-    }
-  }
-}
-
-async function checkDatabaseStatus() {
-  const supaStatusEl = document.getElementById('supabase-status-badge');
-  const supaDetailsEl = document.getElementById('supabase-status-details');
-  const localTasksCountEl = document.getElementById('local-tasks-count');
-
-  try {
-    const res = await api.get('/api/settings/database-status');
-    
-    if (localTasksCountEl) {
-      localTasksCountEl.textContent = `${res.local_storage.total_tasks_stored} tasks`;
-    }
-
-    if (supaStatusEl) {
-      const s = res.supabase.status;
-      if (s === 'fully_operational') {
-        supaStatusEl.className = 'badge';
-        supaStatusEl.style.background = 'rgba(6, 182, 212, 0.15)';
-        supaStatusEl.style.color = 'var(--cyan-400)';
-        supaStatusEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> Connected & Operational';
-      } else if (s === 'rls_restricted') {
-        supaStatusEl.className = 'badge';
-        supaStatusEl.style.background = 'rgba(245, 158, 11, 0.15)';
-        supaStatusEl.style.color = '#f59e0b';
-        supaStatusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> RLS Restricted (Writes Blocked)';
-      } else if (s === 'connected') {
-        supaStatusEl.className = 'badge';
-        supaStatusEl.style.background = 'rgba(168, 85, 247, 0.15)';
-        supaStatusEl.style.color = 'var(--purple-300)';
-        supaStatusEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> Connected';
-      } else {
-        supaStatusEl.className = 'badge';
-        supaStatusEl.style.background = 'rgba(239, 68, 68, 0.15)';
-        supaStatusEl.style.color = '#ef4444';
-        supaStatusEl.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Connection Error';
-      }
-    }
-
-    if (supaDetailsEl) {
-      const s = res.supabase.status;
-      if (s === 'fully_operational') {
-        supaDetailsEl.innerHTML = '<strong style="color: var(--cyan-400);">Fully Connected</strong> — Read and write permissions verified on Supabase PostgreSQL.';
-      } else if (s === 'rls_restricted') {
-        supaDetailsEl.innerHTML = '<strong style="color: #f59e0b;">Connected (RLS Enabled)</strong> — Supabase is reachable, but Row-Level Security is blocking inserts. Disable RLS in SQL Editor or provide the service_role key below.';
-      } else if (s === 'connected') {
-        supaDetailsEl.textContent = 'Connected to Supabase PostgreSQL.';
-      } else {
-        supaDetailsEl.textContent = res.supabase.message || 'Supabase PostgreSQL';
-      }
-    }
-  } catch (err) {
-    console.error('Failed to fetch DB status:', err);
-  }
-}
-
-async function syncToSupabaseNow() {
-  const btn = document.getElementById('btn-sync-supabase');
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Syncing...';
   }
 
-  try {
-    const res = await api.post('/api/settings/supabase/sync', {});
-    if (res.total_synced > 0) {
-      showToast(`Successfully synced ${res.total_synced} items to Supabase! 🚀`, 'success');
-    } else if (res.total_failed > 0) {
-      showToast(`Sync encountered errors: ${res.details.tasks.errors[0] || 'Check RLS or service key'}`, 'error');
-    } else {
-      showToast('All data already in sync with Supabase.', 'info');
-    }
-    loadDatabaseStatus();
-  } catch (err) {
-    showToast('Failed to sync to Supabase. Check RLS or keys.', 'error');
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Sync Now to Supabase';
-    }
-  }
-}
+  window.removeCat = async (id) => {
+    await fetch(`/api/settings/categories/${id}`, { method: 'DELETE' });
+    loadCategories();
+  };
 
-async function saveServiceRoleKey() {
-  const input = document.getElementById('input-service-key');
-  const keyVal = input ? input.value.trim() : '';
-  if (!keyVal) {
-    showToast('Please enter your service_role key first', 'error');
-    return;
-  }
-
-  try {
-    const res = await api.post('/api/settings/supabase/save-service-key', { service_role_key: keyVal });
-    showToast('Service role key saved! Reconnected to Supabase 🎉', 'success');
-    if (input) input.value = '';
-    loadDatabaseStatus();
-  } catch (err) {
-    showToast('Failed to save service key. Check format.', 'error');
-  }
-}
-
-async function copySupabaseSql() {
-  try {
-    const res = await api.get('/api/settings/supabase/schema-sql');
-    if (res.sql) {
-      navigator.clipboard.writeText(res.sql);
-      showToast('Full Supabase Schema SQL copied to clipboard! Paste in SQL Editor.', 'success');
-    } else {
-      const fallback = `ALTER TABLE public.tasks DISABLE ROW LEVEL SECURITY;\nALTER TABLE public.categories DISABLE ROW LEVEL SECURITY;\nALTER TABLE public.daily_productivity DISABLE ROW LEVEL SECURITY;\nALTER TABLE public.subjects DISABLE ROW LEVEL SECURITY;\nALTER TABLE public.study_sessions DISABLE ROW LEVEL SECURITY;\nALTER TABLE public.study_goals DISABLE ROW LEVEL SECURITY;`;
-      navigator.clipboard.writeText(fallback);
-      showToast('Supabase SQL copied to clipboard!', 'success');
-    }
-  } catch (e) {
-    const fallback = `ALTER TABLE public.tasks DISABLE ROW LEVEL SECURITY;\nALTER TABLE public.categories DISABLE ROW LEVEL SECURITY;\nALTER TABLE public.daily_productivity DISABLE ROW LEVEL SECURITY;\nALTER TABLE public.subjects DISABLE ROW LEVEL SECURITY;\nALTER TABLE public.study_sessions DISABLE ROW LEVEL SECURITY;\nALTER TABLE public.study_goals DISABLE ROW LEVEL SECURITY;`;
-    navigator.clipboard.writeText(fallback);
-    showToast('Supabase SQL copied to clipboard!', 'success');
-  }
-}
-
-function escapeHtml(text) {
-  if (!text) return '';
-  return text.replace(/[&<>"']/g, function(m) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
-  });
-}
-
+  function setVal(id, v) { const el = document.getElementById(id); if (el) el.value = v; }
+  function setCheck(id, v) { const el = document.getElementById(id); if (el) el.checked = !!v; }
+  function isChecked(id) { return !!document.getElementById(id)?.checked; }
+  function showMsg(msg, type) { if (window.showToast) window.showToast(msg, type); else alert(msg); }
+})();

@@ -6,387 +6,385 @@
   <title>Settings — AIRA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/tasks.css">
-  <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/ai-assistant.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <style>
+    .settings-shell { display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: start; }
+    .settings-nav-card { padding: 14px; position: sticky; top: 92px; display: flex; flex-direction: column; gap: 4px; }
+    .settings-tab-btn { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; color: var(--text-secondary); padding: 11px 14px; border-radius: var(--radius-sm); font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: var(--transition); }
+    .settings-tab-btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+    .settings-tab-btn.active { background: rgba(108, 99, 255, 0.16); color: var(--text-primary); border-color: var(--border-purple); }
+    .settings-tab-btn i { width: 18px; text-align: center; color: var(--purple-400); }
+    .settings-panel { display: none; flex-direction: column; gap: 20px; }
+    .settings-panel.active { display: flex; }
+    .settings-card { padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+    .settings-card-head { border-bottom: 1px solid var(--border); padding-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .settings-card-title { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 10px; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; background: rgba(0, 0, 0, 0.18); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    .toggle-info strong { display: block; font-size: 0.875rem; color: var(--text-primary); }
+    .toggle-info span { font-size: 0.78rem; color: var(--text-muted); }
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: rgba(255,255,255,0.14); border-radius: 999px; transition: 0.2s; }
+    .slider:before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+    .switch input:checked + .slider { background: var(--purple-500); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+    .accent-swatch-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .accent-swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s; }
+    .accent-swatch.active { border-color: #FFFFFF; transform: scale(1.12); box-shadow: 0 0 12px rgba(255,255,255,0.4); }
+    .theme-choice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .theme-choice-btn { padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border); background: rgba(0,0,0,0.18); color: var(--text-secondary); cursor: pointer; font-weight: 600; font-size: 0.85rem; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: var(--transition); }
+    .theme-choice-btn.active { border-color: var(--purple-500); background: rgba(108,99,255,0.16); color: var(--text-primary); }
+    @media (max-width: 860px) {
+      .settings-shell { grid-template-columns: 1fr; }
+      .settings-nav-card { position: static; flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 8px; padding: 10px; }
+      .settings-nav-card::-webkit-scrollbar { display: none; }
+      .settings-tab-btn { width: auto; flex-shrink: 0; white-space: nowrap; min-height: 44px; }
+      .theme-choice-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
   <div class="app-container">
-    <!-- Sidebar -->
     <aside class="sidebar" id="app-sidebar">
       <div class="sidebar-header">
         <a href="dashboard.html" class="brand">
           <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
-          <div class="brand-info">
-            <span class="brand-title">AIRA</span>
-            <span class="brand-subtitle">Personal Productivity System</span>
-          </div>
+          <div class="brand-info"><span class="brand-title">AIRA</span><span class="brand-subtitle">Personal Productivity OS</span></div>
         </a>
       </div>
-
       <nav class="sidebar-nav">
-        <a href="dashboard.html" class="nav-link">
-          <i class="fa-solid fa-house"></i>
-          <span>Dashboard</span>
-        </a>
-        <a href="tasks.html" class="nav-link">
-          <i class="fa-solid fa-list-check"></i>
-          <span>Tasks</span>
-        </a>
-        <a href="calendar.html" class="nav-link">
-          <i class="fa-regular fa-calendar-days"></i>
-          <span>Calendar</span>
-        </a>
-        <a href="study.html" class="nav-link">
-          <i class="fa-solid fa-book-open"></i>
-          <span>Study Mode</span>
-        </a>
-                        <a href="exams.html" class="nav-link">
-          <i class="fa-solid fa-graduation-cap"></i>
-          <span>Sem Exams</span>
-        </a>
-<a href="analytics.html" class="nav-link">
-          <i class="fa-solid fa-chart-line"></i>
-          <span>Analytics</span>
-        </a>
-        <a href="streaks.html" class="nav-link">
-          <i class="fa-solid fa-fire"></i>
-          <span>Streaks</span>
-        </a>
-        <a href="history.html" class="nav-link">
-          <i class="fa-solid fa-clock-rotate-left"></i>
-          <span>History</span>
-        </a>
-        <a href="settings.html" class="nav-link active">
-          <i class="fa-solid fa-gear"></i>
-          <span>Settings</span>
-        </a>
+        <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+        <a href="tasks.html" class="nav-link"><i class="fa-solid fa-list-check"></i><span>My Tasks</span></a>
+        <a href="calendar.html" class="nav-link"><i class="fa-regular fa-calendar-days"></i><span>Calendar</span></a>
+        <a href="study.html" class="nav-link"><i class="fa-solid fa-book-open"></i><span>Study Planner</span></a>
+        <a href="exams.html" class="nav-link"><i class="fa-solid fa-graduation-cap"></i><span>Sem Exams</span></a>
+        <a href="habits.html" class="nav-link"><i class="fa-solid fa-repeat"></i><span>Habit Tracker</span></a>
+        <a href="notes.html" class="nav-link"><i class="fa-regular fa-note-sticky"></i><span>Notes</span></a>
+        <a href="goals.html" class="nav-link"><i class="fa-solid fa-bullseye"></i><span>Goals</span></a>
+        <a href="analytics.html" class="nav-link"><i class="fa-solid fa-chart-line"></i><span>Analytics</span></a>
+        <a href="streaks.html" class="nav-link"><i class="fa-solid fa-fire"></i><span>Streaks</span></a>
+        <a href="history.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>History</span></a>
+        <a href="settings.html" class="nav-link active"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
       </nav>
-
       <div class="sidebar-footer">
         <div class="user-profile-mini">
           <div class="avatar">S</div>
-          <div class="user-info">
-            <span class="user-name" id="sidebar-user-name">Shivam</span>
-            <span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span>
-          </div>
-          <button class="btn-logout" id="logout-btn" title="Sign Out" aria-label="Sign Out" style="background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 6px; margin-left: auto; transition: var(--transition);">
-            <i class="fa-solid fa-right-from-bracket"></i>
-          </button>
+          <div class="user-info"><span class="user-name" id="sidebar-user-name">Shivam</span><span class="user-status"><i class="fa-solid fa-crown" style="font-size:0.7rem;"></i> Stay Consistent</span></div>
+          <button class="btn-logout" id="logout-btn" title="Sign Out"><i class="fa-solid fa-right-from-bracket"></i></button>
         </div>
       </div>
     </aside>
 
-    <!-- Main Content -->
     <div class="main-wrapper">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu">
-            <i class="fa-solid fa-bars"></i>
-          </button>
+          <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu"><i class="fa-solid fa-bars"></i></button>
           <div class="greeting-container">
-            <h2><i class="fa-solid fa-gear" style="color: var(--primary);"></i> Application Settings</h2>
-            <div class="greeting-date">Profile, categories & database preferences</div>
+            <h2 class="page-title" style="margin:0; font-size:1.25rem;">Settings</h2>
+            <span class="page-subtitle" style="font-size:0.8rem; color:var(--text-muted);">Customize your AIRA OS workspace & security</span>
           </div>
         </div>
-
         <div class="topbar-right">
-          <button class="btn btn-secondary" data-open-csv-modal>
-            <i class="fa-solid fa-file-csv"></i>
-            <span class="btn-text">Upload CSV</span>
-          </button>
-          <button class="btn btn-primary" data-open-task-modal>
-            <i class="fa-solid fa-plus"></i>
-            <span class="btn-text">Add Task</span>
-          </button>
-          <button class="btn-icon-btn" id="theme-toggle-btn" title="Toggle theme">
-            <i class="fa-solid fa-sun"></i>
-          </button>
+          <button class="btn-icon-btn" title="Notifications" style="position:relative;"><i class="fa-regular fa-bell"></i><span style="position:absolute;top:8px;right:8px;width:6px;height:6px;border-radius:50%;background:#F43F5E;"></span></button>
         </div>
       </header>
 
       <main class="page-content">
-        <div style="max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px;">
-          
-          <!-- Profile & Productivity Target Card -->
-          <div class="dashboard-card">
-            <div class="card-title-row">
-              <h3 class="card-title"><i class="fa-solid fa-user" style="color: var(--primary);"></i> User Profile & Targets</h3>
-            </div>
-            <form id="profile-form">
-              <div class="modal-body" style="padding: 0; gap: 16px;">
-                <div class="form-row">
-                  <div class="form-group">
-                    <label class="form-label" for="setting-name">Your Name</label>
-                    <input type="text" id="setting-name" class="form-input" value="Shivam" required>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label" for="setting-email">Email Address</label>
-                    <input type="email" id="setting-email" class="form-input" value="shivamaghao0426@gmail.com">
-                  </div>
-                </div>
-
-                <div class="form-row">
-                  <div class="form-group">
-                    <label class="form-label" for="setting-target">Daily Task Target</label>
-                    <input type="number" id="setting-target" class="form-input" min="1" max="50" value="5">
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label" for="setting-min-streak">Minimum Completed Tasks for Streak</label>
-                    <input type="number" id="setting-min-streak" class="form-input" min="1" max="10" value="1">
-                  </div>
-                </div>
-
-                <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
-                  <button type="submit" class="btn btn-primary">Save Profile Preferences</button>
-                </div>
-              </div>
-            </form>
+        <div class="settings-shell">
+          <!-- Left Settings Navigation -->
+          <div class="glass-panel settings-nav-card" id="settings-tabs-nav">
+            <button class="settings-tab-btn active" data-sec="sec-profile"><i class="fa-regular fa-user"></i> Profile</button>
+            <button class="settings-tab-btn" data-sec="sec-appearance"><i class="fa-solid fa-palette"></i> Appearance</button>
+            <button class="settings-tab-btn" data-sec="sec-notifications"><i class="fa-regular fa-bell"></i> Notifications</button>
+            <button class="settings-tab-btn" data-sec="sec-productivity"><i class="fa-solid fa-sliders"></i> Productivity</button>
+            <button class="settings-tab-btn" data-sec="sec-security"><i class="fa-solid fa-shield-halved"></i> Privacy & Security</button>
+            <button class="settings-tab-btn" data-sec="sec-data"><i class="fa-solid fa-database"></i> Data & Categories</button>
+            <button class="settings-tab-btn" data-sec="sec-about"><i class="fa-solid fa-circle-info"></i> About AIRA</button>
           </div>
 
-          <!-- Category Management Card -->
-          <div class="dashboard-card">
-            <div class="card-title-row">
-              <h3 class="card-title"><i class="fa-solid fa-tags" style="color: var(--success);"></i> Category Manager</h3>
-            </div>
-            
-            <form id="add-category-form" style="margin-bottom: 20px;">
-              <div style="display: grid; grid-template-columns: 2fr 1fr 60px auto; gap: 10px; align-items: end;">
-                <div class="form-group">
-                  <label class="form-label">Category Name</label>
-                  <input type="text" id="new-cat-name" class="form-input" placeholder="e.g., Reading" required>
+          <!-- Right Content Panel -->
+          <div>
+            <!-- 1. PROFILE SETTINGS -->
+            <section class="settings-panel active" id="sec-profile">
+              <div class="glass-panel settings-card">
+                <div class="settings-card-head">
+                  <div class="settings-card-title"><i class="fa-regular fa-user" style="color:var(--cyan-400);"></i> Profile Settings</div>
+                  <span id="prof-created-badge" style="font-size:0.75rem; color:var(--text-muted);">Member since 2026-10-01</span>
                 </div>
-                <div class="form-group">
-                  <label class="form-label">Icon (FontAwesome)</label>
-                  <input type="text" id="new-cat-icon" class="form-input" placeholder="book" value="tag">
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Color</label>
-                  <input type="color" id="new-cat-color" value="#3b82f6" style="height: 40px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-input); width: 100%; cursor: pointer;">
-                </div>
-                <button type="submit" class="btn btn-secondary" style="height: 40px;">
-                  <i class="fa-solid fa-plus"></i> Add
-                </button>
+                <form id="settings-profile-form" style="display:flex; flex-direction:column; gap:14px;">
+                  <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+                    <div id="prof-avatar-preview" class="avatar" style="width:56px; height:56px; font-size:1.3rem;">S</div>
+                    <div style="flex:1; min-width:200px;">
+                      <label class="form-label">Avatar Image URL (Optional)</label>
+                      <input type="url" id="prof-avatar-url" class="form-input" placeholder="https://example.com/avatar.png">
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">Full Name *</label>
+                      <input type="text" id="prof-name" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Email Address *</label>
+                      <input type="email" id="prof-email" class="form-input" required>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Bio & Personal Goals</label>
+                    <textarea id="prof-bio" class="form-textarea" placeholder="Tell AIRA about your study or career focus..."></textarea>
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Profile</button>
+                  </div>
+                </form>
               </div>
-            </form>
+            </section>
 
-            <div style="display: flex; flex-direction: column; gap: 8px;" id="categories-list-manage">
-              <!-- Dynamically populated -->
-            </div>
-          </div>
-
-          <!-- Supabase & Database Status Card -->
-          <div class="dashboard-card">
-            <div class="card-title-row">
-              <h3 class="card-title"><i class="fa-solid fa-database" style="color: #0ea5e9;"></i> Supabase Database Integration</h3>
-              <span id="supabase-status-badge" class="badge" style="background: rgba(6, 182, 212, 0.15); color: var(--cyan-400);">
-                <i class="fa-solid fa-spinner fa-spin"></i> Checking...
-              </span>
-            </div>
-
-            <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 16px;">
-              Project URL: <code style="background: var(--bg-card); padding: 2px 6px; border-radius: 4px; color: var(--primary);">https://nbuicmpyqhfjcsxfndhf.supabase.co</code><br>
-              Status: <span id="supabase-status-details" style="color: var(--text-primary); font-weight: 500;">Connecting...</span><br>
-              Local persistent storage: <span id="local-tasks-count" style="font-weight: 600; color: var(--success);">0 tasks</span> (in <code style="background: var(--bg-card); padding: 2px 6px; border-radius: 4px;">backend/data/taskflow.db</code>)
-            </p>
-
-            <!-- Sync & Diagnostic Action Bar -->
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding: 12px 16px; background: rgba(139, 92, 246, 0.06); border: 1px solid rgba(139, 92, 246, 0.15); border-radius: var(--radius-sm);">
-              <div>
-                <strong style="font-size: 0.85rem; color: var(--text-primary);">Synchronize Data</strong>
-                <p style="font-size: 0.775rem; color: var(--text-dim); margin-top: 2px;">Push all local tasks, subjects, and study sessions up to Supabase.</p>
-              </div>
-              <button class="btn btn-primary" id="btn-sync-supabase" onclick="syncToSupabaseNow()" style="padding: 7px 16px; font-size: 0.8rem;">
-                <i class="fa-solid fa-cloud-arrow-up"></i> Sync Now to Supabase
-              </button>
-            </div>
-
-            <!-- Service Role Key or SQL Setup Guidance -->
-            <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 16px; display: flex; flex-direction: column; gap: 14px;">
-              <div>
-                <h4 style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
-                  <i class="fa-solid fa-key" style="color: #f59e0b;"></i> Connect with Service Role Key (Bypasses RLS)
-                </h4>
-                <p style="font-size: 0.775rem; color: var(--text-secondary); margin-top: 4px; line-height: 1.4;">
-                  In your Supabase Dashboard (<a href="https://supabase.com/dashboard/project/nbuicmpyqhfjcsxfndhf/settings/api" target="_blank" style="color: var(--cyan-400); text-decoration: underline;">Project Settings &rarr; API</a>), copy the <strong>service_role</strong> (secret) key and paste it below:
-                </p>
-                <div style="display: flex; gap: 8px; margin-top: 8px;">
-                  <input type="password" id="input-service-key" class="form-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." style="font-size: 0.8rem;">
-                  <button class="btn btn-secondary" onclick="saveServiceRoleKey()" style="white-space: nowrap; font-size: 0.8rem;">
-                    Save & Connect
-                  </button>
+            <!-- 2. APPEARANCE SETTINGS -->
+            <section class="settings-panel" id="sec-appearance">
+              <div class="glass-panel settings-card">
+                <div class="settings-card-head">
+                  <div class="settings-card-title"><i class="fa-solid fa-palette" style="color:var(--cyan-400);"></i> Appearance & Theme</div>
                 </div>
-              </div>
-
-              <div style="border-top: 1px solid var(--border); padding-top: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                <div class="form-group">
+                  <label class="form-label">Theme Mode</label>
+                  <div class="theme-choice-grid" id="theme-choice-grid">
+                    <button type="button" class="theme-choice-btn active" data-theme-val="dark"><i class="fa-solid fa-moon"></i> Dark Futuristic</button>
+                    <button type="button" class="theme-choice-btn" data-theme-val="light"><i class="fa-solid fa-sun"></i> Arctic Light</button>
+                    <button type="button" class="theme-choice-btn" data-theme-val="system"><i class="fa-solid fa-desktop"></i> System Default</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Accent Color</label>
+                  <div class="accent-swatch-row" id="accent-swatch-row">
+                    <button type="button" class="accent-swatch active" data-color="#6C63FF" style="background:#6C63FF;" title="AIRA Indigo"></button>
+                    <button type="button" class="accent-swatch" data-color="#00C9A7" style="background:#00C9A7;" title="Emerald Teal"></button>
+                    <button type="button" class="accent-swatch" data-color="#3B82F6" style="background:#3B82F6;" title="Electric Blue"></button>
+                    <button type="button" class="accent-swatch" data-color="#F43F5E" style="background:#F43F5E;" title="Crimson Rose"></button>
+                    <button type="button" class="accent-swatch" data-color="#F59E0B" style="background:#F59E0B;" title="Amber Gold"></button>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Layout Density</label>
+                    <select id="app-density" class="form-select">
+                      <option value="comfortable">Comfortable</option>
+                      <option value="compact">Compact</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Font Size</label>
+                    <select id="app-fontsize" class="form-select">
+                      <option value="small">Small (14px)</option>
+                      <option value="medium">Medium (16px)</option>
+                      <option value="large">Large (18px)</option>
+                    </select>
+                  </div>
+                </div>
                 <div>
-                  <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);">Or run the Schema SQL in Supabase SQL Editor:</span>
-                  <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 2px;">Creates all tables (tasks, categories, subjects, study sessions) and disables RLS for anon key.</p>
-                </div>
-                <div style="display: flex; gap: 8px;">
-                  <button class="btn btn-secondary" onclick="copySupabaseSql()" style="padding: 6px 12px; font-size: 0.775rem;">
-                    <i class="fa-regular fa-copy"></i> Copy Full SQL
-                  </button>
-                  <a href="https://supabase.com/dashboard/project/nbuicmpyqhfjcsxfndhf/sql/new" target="_blank" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.775rem; text-decoration: none;">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Open SQL Editor
-                  </a>
+                  <button type="button" class="btn btn-primary" id="save-appearance-btn"><i class="fa-solid fa-check"></i> Save Appearance</button>
                 </div>
               </div>
-            </div>
-          </div>
+            </section>
 
-          <!-- Data Maintenance & Export Card -->
-          <div class="dashboard-card">
-            <div class="card-title-row">
-              <h3 class="card-title"><i class="fa-solid fa-file-export" style="color: var(--warning);"></i> Data Maintenance</h3>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
-              <div>
-                <h4 style="font-size: 0.95rem; font-weight: 600;">Export or Reset Data</h4>
-                <p style="font-size: 0.8rem; color: var(--text-secondary);">Download an offline CSV backup of your tasks or clear all records.</p>
+            <!-- 3. NOTIFICATION SETTINGS -->
+            <section class="settings-panel" id="sec-notifications">
+              <div class="glass-panel settings-card">
+                <div class="settings-card-head">
+                  <div class="settings-card-title"><i class="fa-regular fa-bell" style="color:var(--cyan-400);"></i> Notification Preferences</div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:10px;" id="notif-toggles-list">
+                  <div class="toggle-row"><div class="toggle-info"><strong>Task Reminders</strong><span>Remind me before scheduled tasks</span></div><label class="switch"><input type="checkbox" id="n-task" checked><span class="slider"></span></label></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Deadline Alerts</strong><span>Urgent alerts for due dates & exams</span></div><label class="switch"><input type="checkbox" id="n-deadline" checked><span class="slider"></span></label></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Study Reminders</strong><span>Daily study target check-ins</span></div><label class="switch"><input type="checkbox" id="n-study" checked><span class="slider"></span></label></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Habit Reminders</strong><span>Keep your daily habit streak alive</span></div><label class="switch"><input type="checkbox" id="n-habit" checked><span class="slider"></span></label></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Goal Notifications</strong><span>Milestone & deadline updates</span></div><label class="switch"><input type="checkbox" id="n-goal" checked><span class="slider"></span></label></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Email Notifications</strong><span>Receive daily summary digests</span></div><label class="switch"><input type="checkbox" id="n-email"><span class="slider"></span></label></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Browser Push Notifications</strong><span>Desktop/mobile push alerts when supported</span></div><label class="switch"><input type="checkbox" id="n-push"><span class="slider"></span></label></div>
+                </div>
+                <div>
+                  <button type="button" class="btn btn-primary" id="save-notifs-btn"><i class="fa-solid fa-floppy-disk"></i> Save Notification Settings</button>
+                </div>
               </div>
-              <div style="display: flex; align-items: center; gap: 10px;">
-                <a href="/api/tasks/export-csv" class="btn btn-secondary">
-                  <i class="fa-solid fa-download"></i> Export CSV
-                </a>
-                <button class="btn btn-secondary" id="clear-data-btn" style="color: var(--danger); border-color: rgba(239, 68, 68, 0.4);">
-                  <i class="fa-solid fa-trash-can"></i> Clear All Tasks
-                </button>
-              </div>
-            </div>
-          </div>
+            </section>
 
+            <!-- 4. PRODUCTIVITY SETTINGS -->
+            <section class="settings-panel" id="sec-productivity">
+              <div class="glass-panel settings-card">
+                <div class="settings-card-head">
+                  <div class="settings-card-title"><i class="fa-solid fa-sliders" style="color:var(--cyan-400);"></i> Productivity & Pomodoro Defaults</div>
+                </div>
+                <form id="settings-prod-form" style="display:flex; flex-direction:column; gap:14px;">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">Default Task Priority</label>
+                      <select id="prod-priority" class="form-select">
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Urgent">Urgent</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Default Task View</label>
+                      <select id="prod-view" class="form-select">
+                        <option value="all">All Tasks</option>
+                        <option value="today">Today</option>
+                        <option value="pending">Pending</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">Week Starting Day</label>
+                      <select id="prod-week-start" class="form-select">
+                        <option value="Monday">Monday</option>
+                        <option value="Sunday">Sunday</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Daily Task Target</label>
+                      <input type="number" id="prod-task-target" class="form-input" min="1" max="50" value="5">
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">Daily Study Target (Hours)</label>
+                      <input type="number" id="prod-study-target" class="form-input" min="1" max="16" value="4">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Pomodoro Focus (Min)</label>
+                      <input type="number" id="prod-pomo-focus" class="form-input" min="5" max="120" value="25">
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">Short Break (Min)</label>
+                      <input type="number" id="prod-short-break" class="form-input" min="1" max="30" value="5">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Long Break (Min)</label>
+                      <input type="number" id="prod-long-break" class="form-input" min="5" max="60" value="15">
+                    </div>
+                  </div>
+                  <div class="toggle-row">
+                    <div class="toggle-info"><strong>Auto-Start Breaks</strong><span>Automatically begin break timer after focus session ends</span></div>
+                    <label class="switch"><input type="checkbox" id="prod-autobreak"><span class="slider"></span></label>
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Productivity Settings</button>
+                  </div>
+                </form>
+              </div>
+            </section>
+
+            <!-- 5. PRIVACY & SECURITY -->
+            <section class="settings-panel" id="sec-security">
+              <div class="glass-panel settings-card">
+                <div class="settings-card-head">
+                  <div class="settings-card-title"><i class="fa-solid fa-lock" style="color:var(--cyan-400);"></i> Change Password</div>
+                </div>
+                <form id="change-password-form" style="display:flex; flex-direction:column; gap:14px;">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">New Password *</label>
+                      <input type="password" id="sec-new-pwd" class="form-input" minlength="6" placeholder="Minimum 6 characters" required>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Confirm New Password *</label>
+                      <input type="password" id="sec-confirm-pwd" class="form-input" minlength="6" placeholder="Re-enter password" required>
+                    </div>
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-key"></i> Update Password</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="glass-panel settings-card">
+                <div class="settings-card-head">
+                  <div class="settings-card-title"><i class="fa-solid fa-shield-halved" style="color:var(--cyan-400);"></i> Sessions & Account Privacy</div>
+                </div>
+                <p style="font-size:0.875rem; color:var(--text-secondary); line-height:1.6;">
+                  Your tasks, notes, habits, and study sessions are scoped to your authenticated user ID and never expose service role credentials in the browser.
+                </p>
+                <div style="display:flex; flex-wrap:wrap; gap:12px;">
+                  <button type="button" class="btn btn-secondary" id="btn-signout-all"><i class="fa-solid fa-right-from-bracket"></i> Sign Out All Devices</button>
+                  <button type="button" class="btn btn-secondary" id="btn-delete-account" style="color:#F43F5E; border-color:rgba(244,63,94,0.4);"><i class="fa-solid fa-user-slash"></i> Delete Account</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 6. DATA MANAGEMENT & CATEGORIES -->
+            <section class="settings-panel" id="sec-data">
+              <div class="glass-panel settings-card">
+                <div class="settings-card-head">
+                  <div class="settings-card-title"><i class="fa-solid fa-download" style="color:var(--cyan-400);"></i> Export & Data Maintenance</div>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:12px;">
+                  <a href="/api/settings/export?format=json" download="aira_export.json" class="btn btn-primary"><i class="fa-solid fa-file-code"></i> Export Full Data (JSON)</a>
+                  <a href="/api/settings/export?format=csv" download="aira_export.csv" class="btn btn-secondary"><i class="fa-solid fa-file-csv"></i> Export Tasks & Notes (CSV)</a>
+                  <button type="button" class="btn btn-secondary" id="btn-clear-completed"><i class="fa-solid fa-broom"></i> Clear Completed Tasks</button>
+                  <button type="button" class="btn btn-secondary" id="btn-reset-prefs"><i class="fa-solid fa-rotate-left"></i> Reset Preferences</button>
+                </div>
+              </div>
+
+              <div class="glass-panel settings-card">
+                <div class="settings-card-head">
+                  <div class="settings-card-title"><i class="fa-solid fa-tags" style="color:var(--cyan-400);"></i> Category Manager</div>
+                </div>
+                <div id="categories-list" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
+                <form id="add-category-form" class="settings-cat-form-grid" style="display:grid; grid-template-columns:2fr 1fr 60px auto; gap:10px; align-items:end;">
+                  <div class="form-group"><label class="form-label">Name</label><input type="text" id="new-cat-name" class="form-input" placeholder="e.g. Research" required></div>
+                  <div class="form-group"><label class="form-label">Icon</label><input type="text" id="new-cat-icon" class="form-input" value="tag"></div>
+                  <div class="form-group"><label class="form-label">Color</label><input type="color" id="new-cat-color" class="form-input" value="#6C63FF" style="padding:4px; height:42px;"></div>
+                  <button type="submit" class="btn btn-primary">Add</button>
+                </form>
+              </div>
+            </section>
+
+            <!-- 7. ABOUT AIRA -->
+            <section class="settings-panel" id="sec-about">
+              <div class="glass-panel settings-card">
+                <div class="settings-card-head">
+                  <div class="settings-card-title"><i class="fa-solid fa-bolt" style="color:var(--cyan-400);"></i> About AIRA</div>
+                  <span class="badge-subject">v2.1.0</span>
+                </div>
+                <p style="font-size:0.95rem; color:var(--text-primary); font-weight:600;">AIRA — Personal Productivity & Study Operating System</p>
+                <p style="font-size:0.875rem; color:var(--text-secondary); line-height:1.6;">
+                  Plan Smart. Focus Deep. Achieve More. AIRA unifies task management, semester exam planning, Pomodoro study tracking, daily habits, notes, goals, and live productivity analytics in one fast workspace.
+                </p>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
+                  <div style="padding:14px; background:rgba(0,0,0,0.2); border-radius:12px; border:1px solid var(--border);">
+                    <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Developer</div>
+                    <div style="font-weight:700; margin-top:4px;">Shivam Aghao</div>
+                  </div>
+                  <div style="padding:14px; background:rgba(0,0,0,0.2); border-radius:12px; border:1px solid var(--border);">
+                    <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Contact & Feedback</div>
+                    <div style="font-weight:700; margin-top:4px;">shivamaghao0426@gmail.com</div>
+                  </div>
+                </div>
+                <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.6; border-top:1px solid var(--border); padding-top:14px;">
+                  <strong>Privacy Policy & Terms:</strong> User data is stored strictly for your personal productivity workspace and is never sold or shared with third parties. You retain full control to export or permanently delete your data at any time.
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
       </main>
     </div>
   </div>
 
-  <!-- Add / Edit Task Modal -->
-  <div class="modal-overlay" id="task-modal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="modal-title"><i class="fa-solid fa-square-plus" style="color: var(--primary);"></i> Add New Task</h3>
-        <button class="modal-close" id="modal-close-btn">&times;</button>
-      </div>
-      <form id="task-form">
-        <div class="modal-body">
-          <input type="hidden" id="task-id-input">
-          
-          <div class="form-group">
-            <label class="form-label" for="task-title">Task Title *</label>
-            <input type="text" id="task-title" class="form-input" placeholder="e.g., Complete DSA Assignment" required>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="task-desc">Description</label>
-            <textarea id="task-desc" class="form-textarea" placeholder="Add more context or subtasks..."></textarea>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="task-date">Date</label>
-              <input type="date" id="task-date" class="form-input" required>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="task-priority">Priority</label>
-              <select id="task-priority" class="form-select">
-                <option value="Low">Low</option>
-                <option value="Medium" selected>Medium</option>
-                <option value="High">High</option>
-                <option value="Urgent">Urgent</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="task-start-time">Start Time</label>
-              <input type="time" id="task-start-time" class="form-input">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="task-end-time">End Time</label>
-              <input type="time" id="task-end-time" class="form-input">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="task-category">Category</label>
-            <select id="task-category" class="form-select">
-              <option value="Personal">Personal</option>
-              <option value="Study">Study</option>
-              <option value="Coding">Coding</option>
-              <option value="College">College</option>
-              <option value="Project">Project</option>
-              <option value="Gym">Gym</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="task-notes">Notes / Reminders</label>
-            <input type="text" id="task-notes" class="form-input" placeholder="Optional notes">
-          </div>
-
-          <label class="checkbox-label">
-            <input type="checkbox" id="task-is-focus">
-            <span>Set as one of Today's Focus tasks ⭐</span>
-          </label>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" id="modal-cancel-btn">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="modal-submit-btn">Save Task</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- CSV Upload Modal -->
-  <div class="modal-overlay" id="csv-modal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3><i class="fa-solid fa-file-csv" style="color: var(--primary);"></i> Import Tasks from CSV</h3>
-        <button class="modal-close" id="csv-modal-close">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">
-          Upload a CSV file containing your tasks. Columns like <strong>title</strong>, <strong>date</strong>, <strong>start_time</strong>, <strong>priority</strong>, and <strong>category</strong> are automatically recognized.
-        </p>
-
-        <div class="csv-dropzone" id="csv-dropzone">
-          <i class="fa-solid fa-cloud-arrow-up csv-icon"></i>
-          <h4>Click to browse or drag & drop CSV file here</h4>
-          <p>Supports .csv files</p>
-          <input type="file" id="csv-file-input" accept=".csv,text/csv" style="display: none;">
-        </div>
-
-        <div id="csv-selected-info" style="display: none; font-size: 0.85rem; color: var(--success); padding: 8px 12px; background: var(--success-light); border-radius: var(--radius-sm);"></div>
-
-        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);">
-          <span>Need a template?</span>
-          <a href="/api/tasks/sample-csv" download="sample_tasks.csv" style="color: var(--primary); text-decoration: none;">
-            <i class="fa-solid fa-download"></i> Download Sample CSV
-          </a>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="csv-modal-cancel">Cancel</button>
-        <button type="button" class="btn btn-primary" id="csv-submit-btn" disabled>Import Tasks</button>
-      </div>
-    </div>
-  </div>
-
   <div class="toast-container" id="toast-container"></div>
-
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
-  <script src="js/theme.js"></script>
+  <script src="js/ai-assistant.js"></script>
   <script src="js/common.js"></script>
   <script src="js/settings.js"></script>
-  <script src="js/ai-assistant.js"></script>
 </body>
 </html>
-

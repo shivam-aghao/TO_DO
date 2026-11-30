@@ -4,56 +4,56 @@
    ============================================================================== */
 
 :root {
-  /* Core Foundation Colors */
-  --bg-primary: #05050F;
-  --bg-secondary: #080814;
-  --bg-tertiary: #0D0B1A;
+  /* Core Foundation Colors (AIRA Productivity OS) */
+  --bg-primary: #090D18;
+  --bg-secondary: #141B2D;
+  --bg-tertiary: #171F33;
 
   /* Glassmorphism Surfaces */
-  --surface: rgba(13, 11, 26, 0.72);
-  --surface-card: rgba(14, 12, 28, 0.75);
-  --surface-hover: rgba(25, 21, 48, 0.85);
-  --surface-elevated: rgba(20, 17, 38, 0.88);
-  --surface-input: rgba(10, 8, 20, 0.85);
+  --surface: rgba(20, 27, 45, 0.78);
+  --surface-card: rgba(23, 31, 51, 0.85);
+  --surface-hover: rgba(34, 45, 74, 0.9);
+  --surface-elevated: rgba(28, 37, 61, 0.92);
+  --surface-input: rgba(9, 13, 24, 0.85);
 
   /* Borders */
-  --border: rgba(255, 255, 255, 0.07);
-  --border-light: rgba(255, 255, 255, 0.12);
-  --border-purple: rgba(168, 85, 247, 0.22);
-  --border-purple-glow: rgba(168, 85, 247, 0.45);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-light: rgba(255, 255, 255, 0.14);
+  --border-purple: rgba(108, 99, 255, 0.28);
+  --border-purple-glow: rgba(108, 99, 255, 0.5);
 
-  /* Purple Color System (Primary Accent) */
-  --purple-300: #C4B5FD;
-  --purple-400: #A78BFA;
-  --purple-500: #8B5CF6;
-  --purple-600: #7C3AED;
-  --purple-700: #6D28D9;
-  --purple-800: #5B21B6;
-  --purple-900: #2E1065;
+  /* Primary Accent System (#6C63FF Indigo-Purple) */
+  --purple-300: #A5B4FC;
+  --purple-400: #8B84FF;
+  --purple-500: #6C63FF;
+  --purple-600: #5A52E0;
+  --purple-700: #4A42C4;
+  --purple-800: #39329E;
+  --purple-900: #1E1B5E;
 
-  /* Cyan Color System (Secondary Highlight, 2%) */
-  --cyan-300: #67E8F9;
-  --cyan-400: #22D3EE;
-  --cyan-500: #06B6D4;
-  --cyan-glow: rgba(34, 211, 238, 0.25);
+  /* Secondary Accent System (#00C9A7 Emerald-Teal) */
+  --cyan-300: #5EEAD4;
+  --cyan-400: #00C9A7;
+  --cyan-500: #00B092;
+  --cyan-glow: rgba(0, 201, 167, 0.25);
 
   /* Primary Gradient */
-  --gradient-primary: linear-gradient(90deg, #06B6D4 0%, #6366F1 45%, #A855F7 100%);
-  --gradient-hover: linear-gradient(90deg, #22D3EE 0%, #4F46E5 45%, #9333EA 100%);
-  --gradient-text: linear-gradient(90deg, #FFFFFF 0%, #FFFFFF 55%, #A78BFA 80%, #8B5CF6 100%);
-  --gradient-cyan-purple: linear-gradient(135deg, #06B6D4, #8B5CF6);
+  --gradient-primary: linear-gradient(90deg, #6C63FF 0%, #4F46E5 50%, #00C9A7 100%);
+  --gradient-hover: linear-gradient(90deg, #7C74FF 0%, #5A52E0 50%, #14D8B6 100%);
+  --gradient-text: linear-gradient(90deg, #F5F7FF 0%, #F5F7FF 55%, #A5B4FC 82%, #00C9A7 100%);
+  --gradient-cyan-purple: linear-gradient(135deg, #6C63FF, #00C9A7);
 
-  /* Priority Colors (Subtle & Controlled) */
+  /* Priority Colors */
   --priority-low: #64748B;
-  --priority-medium: #60A5FA;
-  --priority-high: #A78BFA;
-  --priority-urgent: #F472B6;
+  --priority-medium: #6C63FF;
+  --priority-high: #F59E0B;
+  --priority-urgent: #F43F5E;
 
   /* Text Colors */
-  --text-primary: #F8FAFC;
-  --text-secondary: #CBD5E1;
-  --text-muted: #94A3B8;
-  --text-dim: #64748B;
+  --text-primary: #F5F7FF;
+  --text-secondary: #D4DCF0;
+  --text-muted: #A0A8BD;
+  --text-dim: #737D96;
 
   /* Heatmap Purple Scale */
   --heat-0: #11101C;
@@ -100,7 +100,7 @@ body {
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   display: flex;
-  overflow-x: hidden;
+  overflow-x: clip;
 
   /* ARISE Background: Radial Atmospheric Purple + Very Subtle Cyan Glow + Subtle Grid */
   background-image:
@@ -300,26 +300,48 @@ body {
   position: relative;
 }
 
-/* Topbar (ARISE Style) */
+/* Topbar (Pinned Non-Scrolling Header) */
 .topbar {
-  height: var(--topbar-height);
-  background: rgba(5, 5, 15, 0.78);
+  min-height: var(--topbar-height);
+  background: rgba(9, 13, 24, 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border);
-  padding: 0 32px;
+  padding: 10px 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: 60;
 }
 
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.greeting-container {
+  min-width: 0;
+}
+
+.page-title,
+.hero-title,
+.panel-title,
+.card-title {
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.panel-header,
+.card-title-row {
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .menu-toggle {
@@ -410,6 +432,14 @@ body {
   font-family: inherit;
 }
 
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
 /* Primary ARISE Gradient Button: + Create Mission */
 .btn-primary {
   background: var(--gradient-primary);
@@ -424,7 +454,8 @@ body {
 .btn-primary:hover {
   background: var(--gradient-hover);
   transform: translateY(-2px);
-  box-shadow: 0 0 35px rgba(139, 92, 246, 0.4);
+  box-shadow: 0 6px 28px rgba(139, 92, 246, 0.45), 0 0 18px rgba(34, 211, 238, 0.2);
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 .btn-secondary {
@@ -437,8 +468,9 @@ body {
 .btn-secondary:hover {
   background: var(--surface-hover);
   color: var(--text-primary);
-  border-color: var(--border-purple);
-  box-shadow: 0 0 15px rgba(139, 92, 246, 0.15);
+  border-color: var(--border-purple-glow);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 18px rgba(139, 92, 246, 0.22);
 }
 
 .btn-icon-btn {
@@ -457,10 +489,43 @@ body {
 }
 
 .btn-icon-btn:hover {
-  color: var(--text-primary);
-  border-color: var(--border-purple);
+  color: #FFFFFF;
+  border-color: var(--border-purple-glow);
   background: var(--surface-hover);
-  box-shadow: 0 0 15px rgba(139, 92, 246, 0.2);
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 4px 18px rgba(139, 92, 246, 0.25);
+}
+
+.btn-icon-btn:active {
+  transform: scale(0.95);
+}
+
+/* Consistent Hover Feedback for Tabs, Filter Pills & Action Buttons */
+.mission-tab,
+.filter-tab,
+.range-pill-btn,
+.action-btn,
+.category-pill,
+.ex-stage-btn,
+.ex-pyq-chip {
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mission-tab:hover,
+.filter-tab:hover,
+.range-pill-btn:hover,
+.category-pill:hover,
+.ex-stage-btn:hover,
+.ex-pyq-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-purple-glow);
+  color: #FFFFFF;
+}
+
+.action-btn:hover {
+  transform: scale(1.1);
+  color: #FFFFFF;
+  background: rgba(139, 92, 246, 0.22);
 }
 
 /* Page Content Container */

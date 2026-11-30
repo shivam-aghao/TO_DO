@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 from backend.config import settings
-from backend.routes import tasks, dashboard, analytics, calendar, settings as settings_route, study, auth, ai, leetcode, exams
+from backend.routes import tasks, dashboard, analytics, calendar, settings as settings_route, study, auth, ai, leetcode, exams, productivity
 from backend.database import db
 
 app = FastAPI(
@@ -35,6 +35,7 @@ app.include_router(auth.router)
 app.include_router(ai.router)
 app.include_router(leetcode.router)
 app.include_router(exams.router)
+app.include_router(productivity.router)
 
 # Root redirect & health
 @app.get("/api/health")
@@ -57,6 +58,18 @@ if FRONTEND_DIR.exists():
     @app.get("/exams")
     def serve_exams():
         return RedirectResponse(url="/static/exams.html")
+
+    @app.get("/habits")
+    def serve_habits():
+        return RedirectResponse(url="/static/habits.html")
+
+    @app.get("/notes")
+    def serve_notes():
+        return RedirectResponse(url="/static/notes.html")
+
+    @app.get("/goals")
+    def serve_goals():
+        return RedirectResponse(url="/static/goals.html")
 
     @app.get("/dashboard")
     def serve_dashboard():

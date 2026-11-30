@@ -1,12 +1,23 @@
 // AIRA — Centralized API Client
-const API_BASE = window.location.origin.includes('8000') 
-  ? window.location.origin 
+const API_BASE = window.location.origin && window.location.origin.startsWith('http')
+  ? window.location.origin
   : 'http://127.0.0.1:8000';
+
+function getAuthHeaders(extra = {}) {
+  const headers = { ...extra };
+  try {
+    const token = localStorage.getItem('aira_token');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+  } catch (e) {}
+  return headers;
+}
 
 const api = {
   async get(endpoint) {
     try {
-      const res = await fetch(`${API_BASE}${endpoint}`);
+      const res = await fetch(`${API_BASE}${endpoint}`, {
+        headers: getAuthHeaders()
+      });
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
       return await res.json();
     } catch (err) {
@@ -19,7 +30,7 @@ const api = {
     try {
       const res = await fetch(`${API_BASE}${endpoint}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(data)
       });
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
@@ -34,7 +45,7 @@ const api = {
     try {
       const res = await fetch(`${API_BASE}${endpoint}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(data)
       });
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
@@ -49,7 +60,7 @@ const api = {
     try {
       const res = await fetch(`${API_BASE}${endpoint}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(data)
       });
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
@@ -63,7 +74,8 @@ const api = {
   async delete(endpoint) {
     try {
       const res = await fetch(`${API_BASE}${endpoint}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: getAuthHeaders()
       });
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
       return await res.json();
@@ -79,6 +91,7 @@ const api = {
       formData.append('file', file);
       const res = await fetch(`${API_BASE}${endpoint}`, {
         method: 'POST',
+        headers: getAuthHeaders(),
         body: formData
       });
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);

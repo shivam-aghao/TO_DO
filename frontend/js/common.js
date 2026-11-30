@@ -2,6 +2,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   applySavedAppearance();
   setupGreeting();
+  ensureGlobalTaskModals();
   setupSidebar();
   setupMobilePillNav();
   setupNotifications();
@@ -65,6 +66,25 @@ function setupSidebar() {
     sidebar.querySelectorAll('.nav-link').forEach(link => {
       link.addEventListener('click', closeDrawer);
     });
+
+    // Mobile Quick Actions inside Sidebar Drawer (Create Mission + Import CSV)
+    const sidebarNav = sidebar.querySelector('.sidebar-nav');
+    if (sidebarNav && !sidebar.querySelector('.mobile-drawer-actions')) {
+      const actionsBar = document.createElement('div');
+      actionsBar.className = 'mobile-drawer-actions';
+      actionsBar.innerHTML = `
+        <button type="button" class="btn btn-primary" data-open-task-modal>
+          <i class="fa-solid fa-plus"></i> Create Mission
+        </button>
+        <button type="button" class="btn btn-secondary" data-open-csv-modal title="Import CSV">
+          <i class="fa-solid fa-file-csv"></i> CSV
+        </button>
+      `;
+      sidebarNav.before(actionsBar);
+      actionsBar.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', closeDrawer);
+      });
+    }
 
     document.addEventListener('click', (e) => {
       if (window.innerWidth <= 768 && !sidebar.contains(e.target) && !menuBtn.contains(e.target)) {
@@ -144,6 +164,123 @@ function showToast(message, type = 'info') {
   }, 3500);
 }
 
+// Ensure Create Mission & CSV Import modals exist on every page (so mobile + / drawer actions always work)
+function ensureGlobalTaskModals() {
+  const path = window.location.pathname.toLowerCase();
+  if (path.endsWith('/index.html') || path === '/' || path.endsWith('/login.html')) return;
+
+  if (!document.getElementById('task-modal')) {
+    const taskModal = document.createElement('div');
+    taskModal.className = 'modal-overlay';
+    taskModal.id = 'task-modal';
+    taskModal.innerHTML = `
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modal-title"><i class="fa-solid fa-bolt" style="color: var(--cyan-400);"></i> Create Mission</h3>
+          <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close">&times;</button>
+        </div>
+        <form id="task-form">
+          <div class="modal-body">
+            <input type="hidden" id="task-id-input">
+            <div class="form-group">
+              <label class="form-label" for="task-title">Mission Title *</label>
+              <input type="text" id="task-title" class="form-input" placeholder="e.g., Complete DSA Linked List Assignment" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="task-desc">Description</label>
+              <textarea id="task-desc" class="form-textarea" placeholder="Subtasks or context..."></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="task-date">Date</label>
+                <input type="date" id="task-date" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="task-priority">Priority</label>
+                <select id="task-priority" class="form-select">
+                  <option value="Low">Low</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="High">High</option>
+                  <option value="Urgent">Urgent</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="task-start-time">Start Time</label>
+                <input type="time" id="task-start-time" class="form-input">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="task-end-time">End Time</label>
+                <input type="time" id="task-end-time" class="form-input">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="task-category">Subject / Category</label>
+              <select id="task-category" class="form-select">
+                <option value="DSA">DSA</option>
+                <option value="Java">Java</option>
+                <option value="DBMS">DBMS</option>
+                <option value="Coding">Coding</option>
+                <option value="Project">Project</option>
+                <option value="College">College</option>
+                <option value="Gym">Gym</option>
+                <option value="Personal">Personal</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="task-notes">Notes</label>
+              <input type="text" id="task-notes" class="form-input" placeholder="Optional notes">
+            </div>
+            <label class="checkbox-label">
+              <input type="checkbox" id="task-is-focus">
+              <span>Pin as Today's Focus item</span>
+            </label>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="modal-cancel-btn">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="modal-submit-btn">Save Mission</button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(taskModal);
+  }
+
+  if (!document.getElementById('csv-modal')) {
+    const csvModal = document.createElement('div');
+    csvModal.className = 'modal-overlay';
+    csvModal.id = 'csv-modal';
+    csvModal.innerHTML = `
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-file-csv" style="color: var(--cyan-400);"></i> Import Tasks from CSV</h3>
+          <button type="button" class="modal-close" id="csv-modal-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="csv-dropzone" id="csv-dropzone" style="border: 2px dashed rgba(139, 92, 246, 0.35); border-radius: 14px; padding: 28px 18px; text-align: center; cursor: pointer;">
+            <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2rem; color: var(--cyan-400); margin-bottom: 10px;"></i>
+            <p style="font-weight: 600; margin-bottom: 4px;">Tap to choose a CSV file</p>
+            <span style="font-size: 0.82rem; color: var(--text-muted);">Supports title, task_date, priority, category, start_time</span>
+            <input type="file" id="csv-file-input" accept=".csv,.txt" style="display: none;">
+          </div>
+          <div id="csv-selected-info" style="display: none; padding: 12px; background: rgba(255,255,255,0.03); border-radius: var(--radius-sm); font-size: 0.85rem;"></div>
+          <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center;">
+            <a href="/api/tasks/sample-csv" download="sample_tasks.csv" style="color: var(--cyan-400); font-size: 0.85rem; font-weight: 500;">
+              <i class="fa-solid fa-download"></i> Download Sample CSV
+            </a>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="csv-modal-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="csv-submit-btn" disabled>Import Tasks</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(csvModal);
+  }
+}
+
 // Global Modals Setup
 function setupGlobalModals() {
   // Add Task Modal
@@ -161,6 +298,11 @@ function setupGlobalModals() {
 
   if (closeTaskBtn) closeTaskBtn.addEventListener('click', closeTaskModal);
   if (cancelTaskBtn) cancelTaskBtn.addEventListener('click', closeTaskModal);
+  if (addTaskModal) {
+    addTaskModal.addEventListener('click', (e) => {
+      if (e.target === addTaskModal) closeTaskModal();
+    });
+  }
 
   if (taskForm) {
     taskForm.addEventListener('submit', handleTaskFormSubmit);
@@ -180,6 +322,11 @@ function setupGlobalModals() {
   }
   if (closeCsvBtn) closeCsvBtn.addEventListener('click', closeCsvModal);
   if (cancelCsvBtn) cancelCsvBtn.addEventListener('click', closeCsvModal);
+  if (csvModal) {
+    csvModal.addEventListener('click', (e) => {
+      if (e.target === csvModal) closeCsvModal();
+    });
+  }
 
   if (csvDropzone && csvFileInput) {
     csvDropzone.addEventListener('click', () => csvFileInput.click());
@@ -253,7 +400,10 @@ function openTaskModal(prefilledDate = null, taskData = null) {
     if (taskDateInput) taskDateInput.value = todayStr;
   }
 
-  if (modal) modal.classList.add('active');
+  if (modal) {
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
   const titleField = document.getElementById('task-title');
   if (titleField) setTimeout(() => titleField.focus(), 100);
 }
@@ -261,6 +411,7 @@ function openTaskModal(prefilledDate = null, taskData = null) {
 function closeTaskModal() {
   const modal = document.getElementById('task-modal');
   if (modal) modal.classList.remove('active');
+  document.body.style.overflow = '';
 }
 
 async function handleTaskFormSubmit(e) {
@@ -316,12 +467,16 @@ function resetCsvSelection() {
 function openCsvModal() {
   resetCsvSelection();
   const modal = document.getElementById('csv-modal');
-  if (modal) modal.classList.add('active');
+  if (modal) {
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
 }
 
 function closeCsvModal() {
   const modal = document.getElementById('csv-modal');
   if (modal) modal.classList.remove('active');
+  document.body.style.overflow = '';
   resetCsvSelection();
 }
 
@@ -478,15 +633,20 @@ function setupMobilePillNav() {
   const addBtn = document.getElementById('mobile-pill-add-btn');
   if (addBtn) {
     addBtn.addEventListener('click', () => {
-      const taskBtn = document.getElementById('open-task-modal-btn');
-      const examBtn = document.getElementById('btn-add-subject');
-      const aiTrigger = document.getElementById('floating-ai-trigger');
-      if (taskBtn) {
-        taskBtn.click();
-      } else if (examBtn) {
-        examBtn.click();
-      } else if (aiTrigger) {
-        aiTrigger.click();
+      const pagePrimaryCreate =
+        document.getElementById('open-goal-modal-btn') ||
+        document.getElementById('open-habit-modal-btn') ||
+        document.getElementById('open-note-modal-btn') ||
+        document.getElementById('btn-add-subject') ||
+        document.getElementById('btn-add-problem') ||
+        document.getElementById('open-add-subject-modal-btn');
+
+      if (pagePrimaryCreate && !path.includes('dashboard.html') && !path.includes('tasks.html')) {
+        pagePrimaryCreate.click();
+      } else if (document.getElementById('task-modal')) {
+        openTaskModal();
+      } else if (pagePrimaryCreate) {
+        pagePrimaryCreate.click();
       } else {
         window.location.href = 'tasks.html';
       }

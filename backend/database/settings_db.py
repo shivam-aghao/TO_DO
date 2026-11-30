@@ -2,6 +2,7 @@ import json
 from datetime import datetime
 from typing import Dict, Any
 from backend.database.db import get_connection
+from backend.database.supabase_client import get_supabase_client
 from backend.config import settings
 
 DEFAULT_PREFERENCES: Dict[str, Any] = {
@@ -55,9 +56,30 @@ def init_settings_table():
     conn.close()
 
 
+def _merge_preferences(saved: Dict[str, Any], updated_at: str) -> Dict[str, Any]:
+    merged = {}
+    for sec, def_vals in DEFAULT_PREFERENCES.items():
+        merged[sec] = {**def_vals, **(saved.get(sec) or {})}
+    merged["updated_at"] = updated_at
+    return merged
+
+
 def get_preferences(user_id: str = None) -> Dict[str, Any]:
-    init_settings_table()
     uid = user_id or settings.DEFAULT_USER_ID
+    client = get_supabase_client()
+    if client:
+        try:
+            res = client.table("user_preferences").select("preferences_json, updated_at").eq("user_id", uid).limit(1).execute()
+            if res.data:
+                row = res.data[0]
+                saved = row.get("preferences_json") or {}
+                if isinstance(saved, str):
+                    saved = json.loads(saved)
+                return _merge_preferences(saved, row.get("updated_at") or datetime.now().isoformat())
+        except Exception:
+            pass
+
+    init_settings_table()
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("SELECT preferences_json, updated_at FROM user_preferences WHERE user_id = ?", (uid,))
@@ -67,12 +89,7 @@ def get_preferences(user_id: str = None) -> Dict[str, Any]:
     if row:
         try:
             saved = json.loads(row["preferences_json"])
-            # Deep merge with defaults so new keys always exist
-            merged = {}
-            for sec, def_vals in DEFAULT_PREFERENCES.items():
-                merged[sec] = {**def_vals, **(saved.get(sec) or {})}
-            merged["updated_at"] = row["updated_at"]
-            return merged
+            return _merge_preferences(saved, row["updated_at"])
         except Exception:
             pass
 
@@ -80,7 +97,6 @@ def get_preferences(user_id: str = None) -> Dict[str, Any]:
 
 
 def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any]:
-    init_settings_table()
     uid = user_id or settings.DEFAULT_USER_ID
     current = get_preferences(uid)
 
@@ -99,6 +115,18 @@ def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any
     now_str = datetime.now().isoformat()
     payload = {k: current[k] for k in ["profile", "appearance", "notifications", "productivity"]}
 
+    client = get_supabase_client()
+    if client:
+        try:
+            client.table("user_preferences").upsert({
+                "user_id": uid,
+                "preferences_json": payload,
+                "updated_at": now_str
+            }).execute()
+        except Exception:
+            pass
+
+    init_settings_table()
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
@@ -114,8 +142,15 @@ def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any
 
 
 def reset_preferences(user_id: str = None) -> Dict[str, Any]:
-    init_settings_table()
     uid = user_id or settings.DEFAULT_USER_ID
+    client = get_supabase_client()
+    if client:
+        try:
+            client.table("user_preferences").delete().eq("user_id", uid).execute()
+        except Exception:
+            pass
+
+    init_settings_table()
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("DELETE FROM user_preferences WHERE user_id = ?", (uid,))

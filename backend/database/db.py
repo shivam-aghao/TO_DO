@@ -165,50 +165,180 @@ def init_db():
 # Initialize upon import
 init_db()
 
+_PRIO_TO_SUPA = {
+    "urgent": "p1", "p1": "p1",
+    "high": "p2", "p2": "p2",
+    "medium": "p3", "p3": "p3",
+    "low": "p4", "p4": "p4",
+}
+
+_SUPA_TO_PRIO = {
+    "p1": "Urgent",
+    "p2": "High",
+    "p3": "Medium",
+    "p4": "Low",
+    "urgent": "Urgent",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+}
+
+def _to_supabase_task(task_data: Dict[str, Any]) -> Dict[str, Any]:
+    raw_prio = (task_data.get("priority") or "medium").lower()
+    supa_prio = _PRIO_TO_SUPA.get(raw_prio, "p3")
+    is_comp = bool(task_data.get("completed")) or (task_data.get("status") == "completed")
+    supa_status = "completed" if is_comp else ("archived" if task_data.get("status") == "archived" else "todo")
+    due_time = task_data.get("start_time") or None
+    if due_time and len(due_time) == 5:
+        due_time = f"{due_time}:00"
+    return {
+        "id": task_data.get("id"),
+        "user_id": task_data.get("user_id") or settings.DEFAULT_USER_ID,
+        "title": task_data.get("title", "Untitled Task").strip(),
+        "description": task_data.get("description") or "",
+        "due_date": task_data.get("task_date") or task_data.get("due_date") or date.today().isoformat(),
+        "due_time": due_time,
+        "priority": supa_prio,
+        "status": supa_status,
+        "recurrence_rule": task_data.get("recurrence_rule"),
+        "position": int(task_data.get("position") or 0),
+        "completed_at": task_data.get("completed_at"),
+    }
+
+def _from_supabase_task(row: Dict[str, Any], local_meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    meta = local_meta or {}
+    supa_status = (row.get("status") or "todo").lower()
+    is_comp = supa_status in ("completed", "done") or bool(row.get("completed"))
+    app_status = "completed" if is_comp else ("archived" if supa_status == "archived" else "pending")
+    raw_prio = (row.get("priority") or "p3").lower()
+    app_prio = _SUPA_TO_PRIO.get(raw_prio, "Medium")
+    due_date = row.get("task_date") or row.get("due_date") or date.today().isoformat()
+    if isinstance(due_date, str) and len(due_date) > 10:
+        due_date = due_date[:10]
+    due_time = row.get("start_time") or row.get("due_time")
+    if isinstance(due_time, str) and len(due_time) >= 5:
+        due_time = due_time[:5]
+    return {
+        "id": row.get("id"),
+        "title": row.get("title") or "",
+        "description": row.get("description") or "",
+        "task_date": due_date,
+        "due_date": due_date,
+        "start_time": due_time or meta.get("start_time"),
+        "end_time": row.get("end_time") or meta.get("end_time"),
+        "priority": app_prio,
+        "category": row.get("category") or meta.get("category") or "Personal",
+        "status": app_status,
+        "completed": is_comp,
+        "completed_at": row.get("completed_at"),
+        "is_focus": bool(row.get("is_focus") if "is_focus" in row else meta.get("is_focus", False)),
+        "is_recurring": bool(row.get("is_recurring") or row.get("recurrence_rule")),
+        "recurrence_rule": row.get("recurrence_rule"),
+        "notes": row.get("notes") if "notes" in row else (meta.get("notes") or ""),
+        "position": row.get("position") or 0,
+        "created_at": row.get("created_at"),
+        "updated_at": row.get("updated_at"),
+    }
+
+def _cache_task_sqlite(task: Dict[str, Any]):
+    try:
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute("""
+        INSERT OR REPLACE INTO tasks (
+            id, title, description, task_date, due_date, start_time, end_time,
+            priority, category, status, completed, completed_at, is_focus,
+            is_recurring, recurrence_rule, notes, position, created_at, updated_at
+        ) VALUES (
+            :id, :title, :description, :task_date, :due_date, :start_time, :end_time,
+            :priority, :category, :status, :completed, :completed_at, :is_focus,
+            :is_recurring, :recurrence_rule, :notes, :position, :created_at, :updated_at
+        )
+        """, {
+            **task,
+            "completed": 1 if task.get("completed") else 0,
+            "is_focus": 1 if task.get("is_focus") else 0,
+            "is_recurring": 1 if task.get("is_recurring") else 0,
+        })
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+def _get_sqlite_task_meta_map() -> Dict[str, Dict[str, Any]]:
+    try:
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, start_time, end_time, category, is_focus, notes FROM tasks")
+        rows = cursor.fetchall()
+        conn.close()
+        return {r["id"]: dict(r) for r in rows}
+    except Exception:
+        return {}
+
 def _sync_to_supabase_task(task_data: dict, action: str = "upsert"):
-    """Best-effort background sync to Supabase PostgreSQL."""
+    """Sync task changes to Supabase PostgreSQL."""
     client = get_supabase_client()
     if not client:
         return
     try:
         if action == "upsert":
-            payload = {
-                "id": task_data.get("id"),
-                "title": task_data.get("title"),
-                "description": task_data.get("description", ""),
-                "task_date": task_data.get("task_date") or task_data.get("due_date"),
-                "due_date": task_data.get("due_date") or task_data.get("task_date"),
-                "start_time": task_data.get("start_time"),
-                "end_time": task_data.get("end_time"),
-                "priority": (task_data.get("priority") or "Medium").capitalize(),
-                "category": task_data.get("category", "Personal"),
-                "status": task_data.get("status", "pending"),
-                "completed": bool(task_data.get("completed", False)),
-                "completed_at": task_data.get("completed_at"),
-                "is_focus": bool(task_data.get("is_focus", False)),
-                "is_recurring": bool(task_data.get("is_recurring", False)),
-                "recurrence_rule": task_data.get("recurrence_rule"),
-                "notes": task_data.get("notes", "")
-            }
-            client.table("tasks").upsert(payload).execute()
+            client.table("tasks").upsert(_to_supabase_task(task_data)).execute()
         elif action == "delete":
             client.table("tasks").delete().eq("id", task_data.get("id")).execute()
     except Exception:
-        # Fallback to minimal schema if extra columns aren't in Supabase yet
-        try:
-            if action == "upsert":
-                fallback = {
-                    "id": task_data.get("id"),
-                    "title": task_data.get("title"),
-                    "description": task_data.get("description", ""),
-                    "due_date": task_data.get("task_date") or task_data.get("due_date"),
-                    "priority": (task_data.get("priority") or "medium").lower(),
-                    "status": task_data.get("status", "pending"),
-                    "completed_at": task_data.get("completed_at")
-                }
-                client.table("tasks").upsert(fallback).execute()
-        except Exception:
-            pass
+        pass
+
+def _filter_and_sort_tasks(
+    items: List[Dict[str, Any]],
+    status: Optional[str] = None,
+    priority: Optional[str] = None,
+    category: Optional[str] = None,
+    task_date: Optional[str] = None,
+    search: Optional[str] = None,
+    sort_by: str = "time"
+) -> List[Dict[str, Any]]:
+    today_str = date.today().isoformat()
+    filtered = []
+    for t in items:
+        comp = bool(t.get("completed"))
+        t_date = t.get("task_date") or today_str
+        if status:
+            if status == "pending" and comp:
+                continue
+            elif status == "completed" and not comp:
+                continue
+            elif status == "overdue" and (comp or t_date >= today_str):
+                continue
+            elif status == "today" and t_date != today_str:
+                continue
+            elif status == "upcoming" and t_date <= today_str:
+                continue
+            elif status not in ("all", "pending", "completed", "overdue", "today", "upcoming") and t.get("status") != status:
+                continue
+        if priority and priority.lower() != "all" and (t.get("priority") or "").lower() != priority.lower():
+            continue
+        if category and category.lower() != "all" and (t.get("category") or "").lower() != category.lower():
+            continue
+        if task_date and t_date != task_date:
+            continue
+        if search:
+            q = search.lower()
+            hay = f"{t.get('title', '')} {t.get('description', '')} {t.get('notes', '')}".lower()
+            if q not in hay:
+                continue
+        filtered.append(t)
+
+    prio_rank = {"urgent": 1, "high": 2, "medium": 3, "low": 4}
+    if sort_by == "priority":
+        filtered.sort(key=lambda t: (prio_rank.get((t.get("priority") or "").lower(), 5), t.get("task_date") or "", t.get("start_time") or "23:59"))
+    elif sort_by == "created":
+        filtered.sort(key=lambda t: t.get("created_at") or "", reverse=True)
+    elif sort_by == "status":
+        filtered.sort(key=lambda t: (1 if t.get("completed") else 0, t.get("task_date") or ""))
+    else:
+        filtered.sort(key=lambda t: (t.get("task_date") or "", t.get("start_time") or "23:59", t.get("created_at") or ""))
+    return filtered
 
 # --- Task Operations ---
 
@@ -220,6 +350,16 @@ def get_tasks(
     search: Optional[str] = None,
     sort_by: str = "time"
 ) -> List[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            res = client.table("tasks").select("*").execute()
+            meta_map = _get_sqlite_task_meta_map()
+            tasks = [_from_supabase_task(r, meta_map.get(r.get("id"))) for r in (res.data or [])]
+            return _filter_and_sort_tasks(tasks, status, priority, category, task_date, search, sort_by)
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     
@@ -287,6 +427,17 @@ def get_tasks(
     return [dict(r) for r in rows]
 
 def get_task_by_id(task_id: str) -> Optional[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            res = client.table("tasks").select("*").eq("id", task_id).limit(1).execute()
+            if res.data:
+                meta = _get_sqlite_task_meta_map().get(task_id)
+                return _from_supabase_task(res.data[0], meta)
+            return None
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
@@ -298,7 +449,7 @@ def create_task(data: Dict[str, Any]) -> Dict[str, Any]:
     task_id = data.get("id") or str(uuid.uuid4())
     now_str = datetime.now().isoformat()
     task_date = data.get("task_date") or date.today().isoformat()
-    completed = 1 if data.get("completed") else 0
+    completed = bool(data.get("completed"))
     completed_at = now_str if completed else None
 
     task = {
@@ -314,8 +465,8 @@ def create_task(data: Dict[str, Any]) -> Dict[str, Any]:
         "status": "completed" if completed else (data.get("status") or "pending"),
         "completed": completed,
         "completed_at": completed_at,
-        "is_focus": 1 if data.get("is_focus") else 0,
-        "is_recurring": 1 if data.get("is_recurring") else 0,
+        "is_focus": bool(data.get("is_focus")),
+        "is_recurring": bool(data.get("is_recurring")),
         "recurrence_rule": data.get("recurrence_rule"),
         "notes": data.get("notes", ""),
         "position": data.get("position", 0),
@@ -323,23 +474,15 @@ def create_task(data: Dict[str, Any]) -> Dict[str, Any]:
         "updated_at": now_str
     }
 
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-    INSERT INTO tasks (
-        id, title, description, task_date, due_date, start_time, end_time,
-        priority, category, status, completed, completed_at, is_focus,
-        is_recurring, recurrence_rule, notes, position, created_at, updated_at
-    ) VALUES (
-        :id, :title, :description, :task_date, :due_date, :start_time, :end_time,
-        :priority, :category, :status, :completed, :completed_at, :is_focus,
-        :is_recurring, :recurrence_rule, :notes, :position, :created_at, :updated_at
-    )
-    """, task)
-    conn.commit()
-    conn.close()
+    client = get_supabase_client()
+    if client:
+        res = client.table("tasks").upsert(_to_supabase_task(task)).execute()
+        _cache_task_sqlite(task)
+        if res.data:
+            return _from_supabase_task(res.data[0], task)
+        return task
 
-    _sync_to_supabase_task(task, "upsert")
+    _cache_task_sqlite(task)
     return task
 
 def update_task(task_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -348,36 +491,48 @@ def update_task(task_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any
         return None
 
     now_str = datetime.now().isoformat()
-    updates["updated_at"] = now_str
+    merged = {**existing, **updates, "updated_at": now_str}
 
     if "completed" in updates and updates["completed"] is not None:
-        is_comp = 1 if updates["completed"] else 0
-        updates["completed"] = is_comp
-        updates["status"] = "completed" if is_comp else "pending"
-        updates["completed_at"] = now_str if is_comp else None
+        is_comp = bool(updates["completed"])
+        merged["completed"] = is_comp
+        merged["status"] = "completed" if is_comp else "pending"
+        merged["completed_at"] = now_str if is_comp else None
 
     if "is_focus" in updates and updates["is_focus"] is not None:
-        updates["is_focus"] = 1 if updates["is_focus"] else 0
+        merged["is_focus"] = bool(updates["is_focus"])
 
     if "priority" in updates and updates["priority"]:
-        updates["priority"] = updates["priority"].capitalize()
+        merged["priority"] = updates["priority"].capitalize()
 
-    conn = get_connection()
-    cursor = conn.cursor()
+    if "task_date" in updates and updates["task_date"]:
+        merged["due_date"] = updates["task_date"]
 
-    set_clause = ", ".join([f"{k} = ?" for k in updates.keys()])
-    params = list(updates.values()) + [task_id]
+    client = get_supabase_client()
+    if client:
+        res = client.table("tasks").upsert(_to_supabase_task(merged)).execute()
+        _cache_task_sqlite(merged)
+        if res.data:
+            return _from_supabase_task(res.data[0], merged)
+        return merged
 
-    cursor.execute(f"UPDATE tasks SET {set_clause} WHERE id = ?", params)
-    conn.commit()
-    conn.close()
-
-    updated = get_task_by_id(task_id)
-    if updated:
-        _sync_to_supabase_task(updated, "upsert")
-    return updated
+    _cache_task_sqlite(merged)
+    return merged
 
 def delete_task(task_id: str) -> bool:
+    client = get_supabase_client()
+    if client:
+        res = client.table("tasks").delete().eq("id", task_id).execute()
+        deleted = bool(res.data)
+        try:
+            conn = get_connection()
+            conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+            conn.commit()
+            conn.close()
+        except Exception:
+            pass
+        return deleted
+
     existing = get_task_by_id(task_id)
     if not existing:
         return False
@@ -386,8 +541,6 @@ def delete_task(task_id: str) -> bool:
     cursor.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
     conn.commit()
     conn.close()
-
-    _sync_to_supabase_task(existing, "delete")
     return True
 
 def toggle_complete(task_id: str) -> Optional[Dict[str, Any]]:
@@ -407,6 +560,15 @@ def toggle_focus(task_id: str) -> Optional[Dict[str, Any]]:
 # --- Category Operations ---
 
 def get_categories() -> List[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            res = client.table("categories").select("*").order("is_default", desc=True).order("name").execute()
+            if res.data is not None:
+                return res.data
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM categories ORDER BY is_default DESC, name ASC")
@@ -422,20 +584,32 @@ def create_category(name: str, icon: str = "folder", color: str = "#3b82f6") -> 
         "name": name.strip(),
         "icon": icon,
         "color": color,
-        "is_default": 0,
+        "is_default": False,
         "created_at": now_str
     }
+    client = get_supabase_client()
+    if client:
+        res = client.table("categories").upsert(cat, on_conflict="name").execute()
+        if res.data:
+            return res.data[0]
+        return cat
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute(
         "INSERT OR IGNORE INTO categories (id, name, icon, color, is_default, created_at) VALUES (:id, :name, :icon, :color, :is_default, :created_at)",
-        cat
+        {**cat, "is_default": 0}
     )
     conn.commit()
     conn.close()
     return cat
 
 def delete_category(cat_id: str) -> bool:
+    client = get_supabase_client()
+    if client:
+        res = client.table("categories").delete().eq("id", cat_id).eq("is_default", False).execute()
+        return bool(res.data)
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("DELETE FROM categories WHERE id = ? AND is_default = 0", (cat_id,))
@@ -448,6 +622,15 @@ def delete_category(cat_id: str) -> bool:
 
 # 1. Subjects
 def get_subjects() -> List[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            res = client.table("subjects").select("*").order("name").execute()
+            if res.data is not None:
+                return res.data
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM subjects ORDER BY name ASC")
@@ -456,6 +639,14 @@ def get_subjects() -> List[Dict[str, Any]]:
     return [dict(r) for r in rows]
 
 def get_subject_by_id(sub_id: str) -> Optional[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            res = client.table("subjects").select("*").eq("id", sub_id).limit(1).execute()
+            return res.data[0] if res.data else None
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM subjects WHERE id = ?", (sub_id,))
@@ -468,6 +659,7 @@ def create_subject(data: Dict[str, Any]) -> Dict[str, Any]:
     now_str = datetime.now().isoformat()
     subject = {
         "id": sub_id,
+        "user_id": data.get("user_id") or settings.DEFAULT_USER_ID,
         "name": data.get("name", "New Subject").strip(),
         "icon": data.get("icon", "book"),
         "color": data.get("color", "#6366f1"),
@@ -476,12 +668,19 @@ def create_subject(data: Dict[str, Any]) -> Dict[str, Any]:
         "created_at": now_str,
         "updated_at": now_str
     }
+    client = get_supabase_client()
+    if client:
+        res = client.table("subjects").upsert(subject, on_conflict="name").execute()
+        if res.data:
+            return res.data[0]
+        return subject
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
     INSERT INTO subjects (id, name, icon, color, description, target_weekly_hours, created_at, updated_at)
     VALUES (:id, :name, :icon, :color, :description, :target_weekly_hours, :created_at, :updated_at)
-    """, subject)
+    """, {k: v for k, v in subject.items() if k != "user_id"})
     conn.commit()
     conn.close()
     return subject
@@ -491,7 +690,12 @@ def update_subject(sub_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]
     if not existing:
         return None
     data["updated_at"] = datetime.now().isoformat()
-    
+
+    client = get_supabase_client()
+    if client:
+        res = client.table("subjects").update(data).eq("id", sub_id).execute()
+        return res.data[0] if res.data else get_subject_by_id(sub_id)
+
     conn = get_connection()
     cursor = conn.cursor()
     set_clause = ", ".join([f"{k} = ?" for k in data.keys()])
@@ -502,6 +706,11 @@ def update_subject(sub_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]
     return get_subject_by_id(sub_id)
 
 def delete_subject(sub_id: str) -> bool:
+    client = get_supabase_client()
+    if client:
+        res = client.table("subjects").delete().eq("id", sub_id).execute()
+        return bool(res.data)
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("DELETE FROM subjects WHERE id = ?", (sub_id,))
@@ -510,8 +719,35 @@ def delete_subject(sub_id: str) -> bool:
     conn.close()
     return affected > 0
 
+def _enrich_study_session(row: Dict[str, Any], subjects_map: Dict[str, Dict[str, Any]], tasks_map: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    sub = subjects_map.get(row.get("subject_id") or "") or {}
+    tsk = tasks_map.get(row.get("task_id") or "") or {}
+    return {
+        **row,
+        "subject_name": row.get("subject_name") or sub.get("name"),
+        "subject_color": row.get("subject_color") or sub.get("color"),
+        "subject_icon": row.get("subject_icon") or sub.get("icon"),
+        "task_title": row.get("task_title") or tsk.get("title"),
+    }
+
 # 2. Study Sessions
 def get_study_sessions(subject_id: Optional[str] = None, date_str: Optional[str] = None, limit: int = 100) -> List[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            q = client.table("study_sessions").select("*").order("start_time", desc=True).limit(limit)
+            if subject_id:
+                q = q.eq("subject_id", subject_id)
+            res = q.execute()
+            rows = res.data or []
+            if date_str:
+                rows = [r for r in rows if (r.get("start_time") or "")[:10] == date_str]
+            subjects_map = {s["id"]: s for s in get_subjects()}
+            tasks_map = {t["id"]: t for t in get_tasks()}
+            return [_enrich_study_session(r, subjects_map, tasks_map) for r in rows]
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     query = """
@@ -537,6 +773,18 @@ def get_study_sessions(subject_id: Optional[str] = None, date_str: Optional[str]
     return [dict(r) for r in rows]
 
 def get_study_session_by_id(session_id: str) -> Optional[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            res = client.table("study_sessions").select("*").eq("id", session_id).limit(1).execute()
+            if not res.data:
+                return None
+            subjects_map = {s["id"]: s for s in get_subjects()}
+            tasks_map = {t["id"]: t for t in get_tasks()}
+            return _enrich_study_session(res.data[0], subjects_map, tasks_map)
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
@@ -561,33 +809,45 @@ def create_study_session(data: Dict[str, Any]) -> Dict[str, Any]:
 
     session = {
         "id": sess_id,
-        "user_id": data.get("user_id"),
-        "subject_id": data.get("subject_id"),
-        "task_id": data.get("task_id"),
+        "user_id": data.get("user_id") or settings.DEFAULT_USER_ID,
+        "subject_id": data.get("subject_id") or None,
+        "task_id": data.get("task_id") or None,
         "start_time": start_time,
         "end_time": end_time,
         "duration_minutes": duration,
         "session_type": data.get("session_type", "pomodoro"),
         "notes": data.get("notes", ""),
-        "completed": 1 if data.get("completed", True) else 0,
+        "completed": bool(data.get("completed", True)),
         "created_at": now_str
     }
+
+    client = get_supabase_client()
+    if client:
+        client.table("study_sessions").insert(session).execute()
+        if session["task_id"] and data.get("mark_task_completed"):
+            toggle_complete(session["task_id"])
+        return get_study_session_by_id(sess_id) or session
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
     INSERT INTO study_sessions (id, user_id, subject_id, task_id, start_time, end_time, duration_minutes, session_type, notes, completed, created_at)
     VALUES (:id, :user_id, :subject_id, :task_id, :start_time, :end_time, :duration_minutes, :session_type, :notes, :completed, :created_at)
-    """, session)
+    """, {**session, "completed": 1 if session["completed"] else 0})
     conn.commit()
     conn.close()
 
-    # If linked to a task, optionally update task completion if requested
     if session["task_id"] and data.get("mark_task_completed"):
         toggle_complete(session["task_id"])
 
     return get_study_session_by_id(sess_id) or session
 
 def delete_study_session(session_id: str) -> bool:
+    client = get_supabase_client()
+    if client:
+        res = client.table("study_sessions").delete().eq("id", session_id).execute()
+        return bool(res.data)
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("DELETE FROM study_sessions WHERE id = ?", (session_id,))
@@ -596,8 +856,33 @@ def delete_study_session(session_id: str) -> bool:
     conn.close()
     return affected > 0
 
+def _enrich_study_goal(row: Dict[str, Any], subjects_map: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    sub = subjects_map.get(row.get("subject_id") or "") or {}
+    target = float(row.get("target_value") or 100.0)
+    current = float(row.get("current_value") or 0.0)
+    return {
+        **row,
+        "subject_name": row.get("subject_name") or sub.get("name"),
+        "subject_color": row.get("subject_color") or sub.get("color"),
+        "progress_percentage": round(min(100.0, (current / target * 100.0)), 1) if target > 0 else 0.0
+    }
+
 # 3. Study Goals
 def get_study_goals(subject_id: Optional[str] = None, status: Optional[str] = None) -> List[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            q = client.table("study_goals").select("*").order("created_at", desc=True)
+            if subject_id:
+                q = q.eq("subject_id", subject_id)
+            if status and status != "all":
+                q = q.eq("status", status)
+            res = q.execute()
+            subjects_map = {s["id"]: s for s in get_subjects()}
+            return [_enrich_study_goal(r, subjects_map) for r in (res.data or [])]
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     query = """
@@ -628,6 +913,17 @@ def get_study_goals(subject_id: Optional[str] = None, status: Optional[str] = No
     return result
 
 def get_study_goal_by_id(goal_id: str) -> Optional[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            res = client.table("study_goals").select("*").eq("id", goal_id).limit(1).execute()
+            if not res.data:
+                return None
+            subjects_map = {s["id"]: s for s in get_subjects()}
+            return _enrich_study_goal(res.data[0], subjects_map)
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
@@ -651,8 +947,8 @@ def create_study_goal(data: Dict[str, Any]) -> Dict[str, Any]:
     now_str = datetime.now().isoformat()
     goal = {
         "id": goal_id,
-        "user_id": data.get("user_id"),
-        "subject_id": data.get("subject_id"),
+        "user_id": data.get("user_id") or settings.DEFAULT_USER_ID,
+        "subject_id": data.get("subject_id") or None,
         "title": data.get("title", "New Goal").strip(),
         "description": data.get("description", ""),
         "target_value": float(data.get("target_value", 100.0)),
@@ -663,6 +959,11 @@ def create_study_goal(data: Dict[str, Any]) -> Dict[str, Any]:
         "created_at": now_str,
         "updated_at": now_str
     }
+    client = get_supabase_client()
+    if client:
+        client.table("study_goals").insert(goal).execute()
+        return get_study_goal_by_id(goal_id) or goal
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
@@ -679,11 +980,15 @@ def update_study_goal(goal_id: str, data: Dict[str, Any]) -> Optional[Dict[str, 
         return None
     data["updated_at"] = datetime.now().isoformat()
     
-    # Auto-complete status if target reached
     if "current_value" in data and data["current_value"] is not None:
         target = data.get("target_value") or existing.get("target_value", 100.0)
         if float(data["current_value"]) >= float(target):
             data["status"] = "completed"
+
+    client = get_supabase_client()
+    if client:
+        client.table("study_goals").update(data).eq("id", goal_id).execute()
+        return get_study_goal_by_id(goal_id)
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -695,6 +1000,11 @@ def update_study_goal(goal_id: str, data: Dict[str, Any]) -> Optional[Dict[str, 
     return get_study_goal_by_id(goal_id)
 
 def delete_study_goal(goal_id: str) -> bool:
+    client = get_supabase_client()
+    if client:
+        res = client.table("study_goals").delete().eq("id", goal_id).execute()
+        return bool(res.data)
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("DELETE FROM study_goals WHERE id = ?", (goal_id,))

@@ -124,11 +124,275 @@ VALUES
     ('College Projects', 'folder-tree', '#6366f1', 'Capstone & Semester Software Engineering Projects', 6.0)
 ON CONFLICT (name) DO NOTHING;
 
--- Disable RLS for seamless operations
-ALTER TABLE public.tasks DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.categories DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.daily_productivity DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subjects DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.study_sessions DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.study_goals DISABLE ROW LEVEL SECURITY;
+-- 7. Habits Table (Productivity)
+CREATE TABLE IF NOT EXISTS public.habits (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID,
+    title TEXT NOT NULL,
+    category TEXT DEFAULT 'Personal',
+    target_per_week INT DEFAULT 7,
+    icon TEXT DEFAULT 'fa-check-double',
+    color TEXT DEFAULT '#6C63FF',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 8. Habit Logs Table (Productivity)
+CREATE TABLE IF NOT EXISTS public.habit_logs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    habit_id UUID NOT NULL REFERENCES public.habits(id) ON DELETE CASCADE,
+    log_date DATE NOT NULL,
+    completed BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(habit_id, log_date)
+);
+
+-- 9. Notes Table (Productivity)
+CREATE TABLE IF NOT EXISTS public.notes (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID,
+    title TEXT NOT NULL,
+    content TEXT DEFAULT '',
+    category TEXT DEFAULT 'General',
+    is_pinned BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 10. User Goals Table (Productivity)
+CREATE TABLE IF NOT EXISTS public.user_goals (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID,
+    title TEXT NOT NULL,
+    timeframe TEXT DEFAULT 'Weekly',
+    category TEXT DEFAULT 'Personal',
+    target_value NUMERIC(10,2) DEFAULT 100.0,
+    current_value NUMERIC(10,2) DEFAULT 0.0,
+    unit TEXT DEFAULT '%',
+    deadline DATE,
+    completed BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 11. Exam Subjects Table (Exam Prep)
+CREATE TABLE IF NOT EXISTS public.exam_subjects (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID,
+    subject_name TEXT NOT NULL,
+    subject_code TEXT DEFAULT '',
+    exam_date DATE NOT NULL,
+    exam_time TEXT DEFAULT '10:00',
+    priority TEXT DEFAULT 'High',
+    target_hours NUMERIC(5,2) DEFAULT 15.0,
+    studied_hours NUMERIC(5,2) DEFAULT 0.0,
+    cheat_sheet TEXT DEFAULT '',
+    color TEXT DEFAULT '#8B5CF6',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 12. Exam Units Table (Exam Prep)
+CREATE TABLE IF NOT EXISTS public.exam_units (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    subject_id UUID NOT NULL REFERENCES public.exam_subjects(id) ON DELETE CASCADE,
+    unit_name TEXT NOT NULL,
+    planned_date DATE,
+    reading_done BOOLEAN DEFAULT FALSE,
+    revision_done BOOLEAN DEFAULT FALSE,
+    pyq_done BOOLEAN DEFAULT FALSE,
+    completed BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 13. Exam Study Logs Table (Exam Prep)
+CREATE TABLE IF NOT EXISTS public.exam_study_logs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID,
+    subject_id UUID REFERENCES public.exam_subjects(id) ON DELETE CASCADE,
+    log_date DATE NOT NULL,
+    hours NUMERIC(5,2) NOT NULL,
+    notes TEXT DEFAULT '',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 14. Exam PYQs Table (Exam Prep)
+CREATE TABLE IF NOT EXISTS public.exam_pyqs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    subject_id UUID NOT NULL REFERENCES public.exam_subjects(id) ON DELETE CASCADE,
+    paper_label TEXT NOT NULL,
+    solved BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 15. LeetCode Problems Table (DSA Tracker)
+CREATE TABLE IF NOT EXISTS public.leetcode_problems (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID,
+    problem_name TEXT NOT NULL,
+    leetcode_url TEXT,
+    difficulty TEXT NOT NULL CHECK (difficulty IN ('Easy', 'Medium', 'Hard')),
+    topic TEXT NOT NULL,
+    language TEXT NOT NULL,
+    notes TEXT DEFAULT '',
+    solved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 16. LeetCode Goals Table (DSA Tracker)
+CREATE TABLE IF NOT EXISTS public.leetcode_goals (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID,
+    title TEXT NOT NULL,
+    target_count INT DEFAULT 1,
+    current_count INT DEFAULT 0,
+    completed BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 17. LeetCode User Settings Table (DSA Tracker)
+CREATE TABLE IF NOT EXISTS public.leetcode_user_settings (
+    user_id UUID PRIMARY KEY,
+    daily_goal INT DEFAULT 3,
+    total_target INT DEFAULT 500,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 18. User Preferences Table (Settings)
+CREATE TABLE IF NOT EXISTS public.user_preferences (
+    user_id UUID PRIMARY KEY,
+    preferences_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Enable Row-Level Security (RLS) with safe policies
+-- Note: Backend uses SUPABASE_SERVICE_ROLE_KEY which bypasses RLS automatically.
+ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.daily_productivity ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.subjects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.study_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.study_goals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.habits ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.habit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_goals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.exam_subjects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.exam_units ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.exam_study_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.exam_pyqs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.leetcode_problems ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.leetcode_goals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.leetcode_user_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_preferences ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users manage own tasks" ON public.tasks;
+CREATE POLICY "Users manage own tasks" ON public.tasks
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Authenticated users read categories" ON public.categories;
+CREATE POLICY "Authenticated users read categories" ON public.categories
+    FOR SELECT TO authenticated
+    USING (true);
+
+DROP POLICY IF EXISTS "Authenticated users manage daily_productivity" ON public.daily_productivity;
+CREATE POLICY "Authenticated users manage daily_productivity" ON public.daily_productivity
+    FOR ALL TO authenticated
+    USING (true)
+    WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Users read subjects" ON public.subjects;
+CREATE POLICY "Users read subjects" ON public.subjects
+    FOR SELECT TO authenticated
+    USING (user_id IS NULL OR auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own subjects" ON public.subjects;
+CREATE POLICY "Users manage own subjects" ON public.subjects
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own study_sessions" ON public.study_sessions;
+CREATE POLICY "Users manage own study_sessions" ON public.study_sessions
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own study_goals" ON public.study_goals;
+CREATE POLICY "Users manage own study_goals" ON public.study_goals
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own habits" ON public.habits;
+CREATE POLICY "Users manage own habits" ON public.habits
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own habit_logs" ON public.habit_logs;
+CREATE POLICY "Users manage own habit_logs" ON public.habit_logs
+    FOR ALL TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.habits h WHERE h.id = habit_id AND h.user_id = auth.uid()))
+    WITH CHECK (EXISTS (SELECT 1 FROM public.habits h WHERE h.id = habit_id AND h.user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "Users manage own notes" ON public.notes;
+CREATE POLICY "Users manage own notes" ON public.notes
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own user_goals" ON public.user_goals;
+CREATE POLICY "Users manage own user_goals" ON public.user_goals
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own exam_subjects" ON public.exam_subjects;
+CREATE POLICY "Users manage own exam_subjects" ON public.exam_subjects
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own exam_units" ON public.exam_units;
+CREATE POLICY "Users manage own exam_units" ON public.exam_units
+    FOR ALL TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.exam_subjects s WHERE s.id = subject_id AND s.user_id = auth.uid()))
+    WITH CHECK (EXISTS (SELECT 1 FROM public.exam_subjects s WHERE s.id = subject_id AND s.user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "Users manage own exam_study_logs" ON public.exam_study_logs;
+CREATE POLICY "Users manage own exam_study_logs" ON public.exam_study_logs
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own exam_pyqs" ON public.exam_pyqs;
+CREATE POLICY "Users manage own exam_pyqs" ON public.exam_pyqs
+    FOR ALL TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.exam_subjects s WHERE s.id = subject_id AND s.user_id = auth.uid()))
+    WITH CHECK (EXISTS (SELECT 1 FROM public.exam_subjects s WHERE s.id = subject_id AND s.user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "Users manage own leetcode_problems" ON public.leetcode_problems;
+CREATE POLICY "Users manage own leetcode_problems" ON public.leetcode_problems
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own leetcode_goals" ON public.leetcode_goals;
+CREATE POLICY "Users manage own leetcode_goals" ON public.leetcode_goals
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own leetcode_user_settings" ON public.leetcode_user_settings;
+CREATE POLICY "Users manage own leetcode_user_settings" ON public.leetcode_user_settings
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own user_preferences" ON public.user_preferences;
+CREATE POLICY "Users manage own user_preferences" ON public.user_preferences
+    FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
 

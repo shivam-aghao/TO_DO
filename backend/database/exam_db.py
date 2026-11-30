@@ -3,6 +3,7 @@ import logging
 from datetime import datetime, date, timedelta
 from typing import List, Dict, Any, Optional
 from backend.database.db import get_connection
+from backend.database.supabase_client import get_supabase_client
 from backend.config import settings
 
 logger = logging.getLogger("taskflow.exams")
@@ -86,22 +87,16 @@ def _compute_subject_readiness(units: List[Dict[str, Any]], pyqs: List[Dict[str,
     return round((earned_points / total_points) * 100, 1) if total_points > 0 else 0.0
 
 
-def get_subjects() -> List[Dict[str, Any]]:
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM exam_subjects ORDER BY exam_date ASC")
-    subjects = [dict(r) for r in cursor.fetchall()]
-
+def _enrich_exam_subjects(subjects: List[Dict[str, Any]], units_by_sub: Dict[str, List[Dict[str, Any]]], pyqs_by_sub: Dict[str, List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
     today = date.today()
     for subj in subjects:
         sid = subj["id"]
-        cursor.execute("SELECT * FROM exam_units WHERE subject_id = ? ORDER BY created_at ASC", (sid,))
-        units = [dict(u) for u in cursor.fetchall()]
-        cursor.execute("SELECT * FROM exam_pyqs WHERE subject_id = ? ORDER BY created_at ASC", (sid,))
-        pyqs = [dict(p) for p in cursor.fetchall()]
-
+        units = units_by_sub.get(sid, [])
+        pyqs = pyqs_by_sub.get(sid, [])
+        edate_raw = (subj.get("exam_date") or "")[:10]
+        subj["exam_date"] = edate_raw
         try:
-            edate = datetime.strptime(subj["exam_date"], "%Y-%m-%d").date()
+            edate = datetime.strptime(edate_raw, "%Y-%m-%d").date()
             days_left = (edate - today).days
         except Exception:
             days_left = 0
@@ -110,11 +105,44 @@ def get_subjects() -> List[Dict[str, Any]]:
         subj["pyqs"] = pyqs
         subj["days_left"] = days_left
         subj["readiness_pct"] = _compute_subject_readiness(units, pyqs)
-        subj["completed_units"] = sum(1 for u in units if u["reading_done"])
+        subj["completed_units"] = sum(1 for u in units if u.get("reading_done"))
         subj["total_units"] = len(units)
+    return subjects
+
+
+def get_subjects() -> List[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            subs = client.table("exam_subjects").select("*").order("exam_date").execute().data or []
+            all_units = client.table("exam_units").select("*").order("created_at").execute().data or []
+            all_pyqs = client.table("exam_pyqs").select("*").order("created_at").execute().data or []
+            units_by_sub: Dict[str, List[Dict[str, Any]]] = {}
+            for u in all_units:
+                units_by_sub.setdefault(u["subject_id"], []).append(u)
+            pyqs_by_sub: Dict[str, List[Dict[str, Any]]] = {}
+            for p in all_pyqs:
+                pyqs_by_sub.setdefault(p["subject_id"], []).append(p)
+            return _enrich_exam_subjects(subs, units_by_sub, pyqs_by_sub)
+        except Exception:
+            pass
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM exam_subjects ORDER BY exam_date ASC")
+    subjects = [dict(r) for r in cursor.fetchall()]
+
+    units_by_sub = {}
+    pyqs_by_sub = {}
+    for subj in subjects:
+        sid = subj["id"]
+        cursor.execute("SELECT * FROM exam_units WHERE subject_id = ? ORDER BY created_at ASC", (sid,))
+        units_by_sub[sid] = [dict(u) for u in cursor.fetchall()]
+        cursor.execute("SELECT * FROM exam_pyqs WHERE subject_id = ? ORDER BY created_at ASC", (sid,))
+        pyqs_by_sub[sid] = [dict(p) for p in cursor.fetchall()]
 
     conn.close()
-    return subjects
+    return _enrich_exam_subjects(subjects, units_by_sub, pyqs_by_sub)
 
 
 def create_subject(data: Dict[str, Any]) -> Dict[str, Any]:
@@ -122,30 +150,50 @@ def create_subject(data: Dict[str, Any]) -> Dict[str, Any]:
     uid = settings.DEFAULT_USER_ID
     now_str = datetime.now().isoformat()
 
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-    INSERT INTO exam_subjects (id, user_id, subject_name, subject_code, exam_date, exam_time, priority, target_hours, studied_hours, cheat_sheet, color, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        sid, uid,
-        data["subject_name"].strip(),
-        (data.get("subject_code") or "").strip(),
-        data["exam_date"],
-        data.get("exam_time") or "10:00",
-        data.get("priority") or "High",
-        float(data.get("target_hours") or 15.0),
-        float(data.get("studied_hours") or 0.0),
-        (data.get("cheat_sheet") or "").strip(),
-        data.get("color") or "#8B5CF6",
-        now_str
-    ))
+    subject = {
+        "id": sid,
+        "user_id": uid,
+        "subject_name": data["subject_name"].strip(),
+        "subject_code": (data.get("subject_code") or "").strip(),
+        "exam_date": data["exam_date"],
+        "exam_time": data.get("exam_time") or "10:00",
+        "priority": data.get("priority") or "High",
+        "target_hours": float(data.get("target_hours") or 15.0),
+        "studied_hours": float(data.get("studied_hours") or 0.0),
+        "cheat_sheet": (data.get("cheat_sheet") or "").strip(),
+        "color": data.get("color") or "#8B5CF6",
+        "created_at": now_str,
+    }
 
-    # Optional auto-create units from unit_names list or num_units
     unit_names = data.get("unit_names") or []
     num_units = int(data.get("num_units") or 0)
     if not unit_names and num_units > 0:
         unit_names = [f"Unit {i}" for i in range(1, num_units + 1)]
+
+    client = get_supabase_client()
+    if client:
+        client.table("exam_subjects").insert(subject).execute()
+        for uname in unit_names:
+            if uname.strip():
+                client.table("exam_units").insert({
+                    "id": str(uuid.uuid4()),
+                    "subject_id": sid,
+                    "unit_name": uname.strip(),
+                    "planned_date": None,
+                    "reading_done": False,
+                    "revision_done": False,
+                    "pyq_done": False,
+                    "completed": False,
+                    "created_at": now_str,
+                }).execute()
+        return next((s for s in get_subjects() if s["id"] == sid), subject)
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    INSERT INTO exam_subjects (id, user_id, subject_name, subject_code, exam_date, exam_time, priority, target_hours, studied_hours, cheat_sheet, color, created_at)
+    VALUES (:id, :user_id, :subject_name, :subject_code, :exam_date, :exam_time, :priority, :target_hours, :studied_hours, :cheat_sheet, :color, :created_at)
+    """, subject)
 
     for uname in unit_names:
         if uname.strip():
@@ -160,6 +208,25 @@ def create_subject(data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def update_subject(subject_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        existing_res = client.table("exam_subjects").select("*").eq("id", subject_id).limit(1).execute()
+        if not existing_res.data:
+            return None
+        existing = existing_res.data[0]
+        upd = {
+            "subject_name": data.get("subject_name", existing["subject_name"]).strip(),
+            "subject_code": data.get("subject_code", existing.get("subject_code") or "").strip(),
+            "exam_date": data.get("exam_date", existing["exam_date"]),
+            "exam_time": data.get("exam_time", existing.get("exam_time") or "10:00"),
+            "priority": data.get("priority", existing.get("priority") or "High"),
+            "target_hours": float(data.get("target_hours", existing.get("target_hours") or 15.0)),
+            "cheat_sheet": data.get("cheat_sheet", existing.get("cheat_sheet") or ""),
+            "color": data.get("color", existing.get("color") or "#8B5CF6"),
+        }
+        client.table("exam_subjects").update(upd).eq("id", subject_id).execute()
+        return next((s for s in get_subjects() if s["id"] == subject_id), None)
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM exam_subjects WHERE id = ?", (subject_id,))
@@ -197,6 +264,14 @@ def update_subject(subject_id: str, data: Dict[str, Any]) -> Optional[Dict[str, 
 
 
 def delete_subject(subject_id: str) -> bool:
+    client = get_supabase_client()
+    if client:
+        client.table("exam_units").delete().eq("subject_id", subject_id).execute()
+        client.table("exam_pyqs").delete().eq("subject_id", subject_id).execute()
+        client.table("exam_study_logs").delete().eq("subject_id", subject_id).execute()
+        res = client.table("exam_subjects").delete().eq("id", subject_id).execute()
+        return bool(res.data)
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("DELETE FROM exam_units WHERE subject_id = ?", (subject_id,))
@@ -212,6 +287,22 @@ def delete_subject(subject_id: str) -> bool:
 def add_unit(subject_id: str, unit_name: str, planned_date: Optional[str] = None) -> Dict[str, Any]:
     uid = str(uuid.uuid4())
     now_str = datetime.now().isoformat()
+    unit = {
+        "id": uid,
+        "subject_id": subject_id,
+        "unit_name": unit_name.strip(),
+        "planned_date": planned_date,
+        "reading_done": False,
+        "revision_done": False,
+        "pyq_done": False,
+        "completed": False,
+        "created_at": now_str,
+    }
+    client = get_supabase_client()
+    if client:
+        res = client.table("exam_units").insert(unit).execute()
+        return res.data[0] if res.data else unit
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
@@ -226,6 +317,29 @@ def add_unit(subject_id: str, unit_name: str, planned_date: Optional[str] = None
 
 
 def update_unit(unit_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        existing_res = client.table("exam_units").select("*").eq("id", unit_id).limit(1).execute()
+        if not existing_res.data:
+            return None
+        existing = existing_res.data[0]
+        reading = bool(data["reading_done"]) if "reading_done" in data else bool(existing.get("reading_done"))
+        revision = bool(data["revision_done"]) if "revision_done" in data else bool(existing.get("revision_done"))
+        pyq = bool(data["pyq_done"]) if "pyq_done" in data else bool(existing.get("pyq_done"))
+        planned = data["planned_date"] if "planned_date" in data else existing.get("planned_date")
+        uname = data.get("unit_name", existing["unit_name"]).strip()
+        completed = bool(reading and revision)
+        upd = {
+            "unit_name": uname,
+            "planned_date": planned,
+            "reading_done": reading,
+            "revision_done": revision,
+            "pyq_done": pyq,
+            "completed": completed,
+        }
+        res = client.table("exam_units").update(upd).eq("id", unit_id).execute()
+        return res.data[0] if res.data else {**existing, **upd}
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM exam_units WHERE id = ?", (unit_id,))
@@ -260,6 +374,11 @@ def update_unit(unit_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def delete_unit(unit_id: str) -> bool:
+    client = get_supabase_client()
+    if client:
+        res = client.table("exam_units").delete().eq("id", unit_id).execute()
+        return bool(res.data)
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("DELETE FROM exam_units WHERE id = ?", (unit_id,))
@@ -272,6 +391,18 @@ def delete_unit(unit_id: str) -> bool:
 def add_pyq(subject_id: str, paper_label: str) -> Dict[str, Any]:
     pid = str(uuid.uuid4())
     now_str = datetime.now().isoformat()
+    pyq = {
+        "id": pid,
+        "subject_id": subject_id,
+        "paper_label": paper_label.strip(),
+        "solved": False,
+        "created_at": now_str,
+    }
+    client = get_supabase_client()
+    if client:
+        res = client.table("exam_pyqs").insert(pyq).execute()
+        return res.data[0] if res.data else pyq
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
@@ -286,6 +417,16 @@ def add_pyq(subject_id: str, paper_label: str) -> Dict[str, Any]:
 
 
 def toggle_pyq(pyq_id: str) -> Optional[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        existing_res = client.table("exam_pyqs").select("*").eq("id", pyq_id).limit(1).execute()
+        if not existing_res.data:
+            return None
+        row = existing_res.data[0]
+        new_val = not bool(row.get("solved"))
+        res = client.table("exam_pyqs").update({"solved": new_val}).eq("id", pyq_id).execute()
+        return res.data[0] if res.data else {**row, "solved": new_val}
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM exam_pyqs WHERE id = ?", (pyq_id,))
@@ -395,6 +536,23 @@ def log_study_hours(subject_id: str, hours: float, log_date: Optional[str] = Non
     uid = settings.DEFAULT_USER_ID
     ldate = log_date or date.today().isoformat()
     now_str = datetime.now().isoformat()
+    log_row = {
+        "id": lid,
+        "user_id": uid,
+        "subject_id": subject_id,
+        "log_date": ldate,
+        "hours": float(hours),
+        "notes": notes.strip(),
+        "created_at": now_str,
+    }
+    client = get_supabase_client()
+    if client:
+        client.table("exam_study_logs").insert(log_row).execute()
+        sub_res = client.table("exam_subjects").select("studied_hours").eq("id", subject_id).limit(1).execute()
+        if sub_res.data:
+            new_h = float(sub_res.data[0].get("studied_hours") or 0.0) + float(hours)
+            client.table("exam_subjects").update({"studied_hours": new_h}).eq("id", subject_id).execute()
+        return {"id": lid, "subject_id": subject_id, "log_date": ldate, "hours": float(hours), "notes": notes}
 
     conn = get_connection()
     cursor = conn.cursor()

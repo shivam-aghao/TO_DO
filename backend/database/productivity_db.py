@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime, date, timedelta
 from typing import List, Dict, Any, Optional
-from backend.database.db import get_connection
+from backend.database.db import get_connection, get_tasks as db_get_tasks
+from backend.database.supabase_client import get_supabase_client
 from backend.config import settings
 
 
@@ -72,22 +73,14 @@ def init_productivity_tables():
 # HABIT TRACKER CRUD & STREAK CALCULATIONS
 # ==============================================================================
 
-def get_habits() -> List[Dict[str, Any]]:
-    conn = get_connection()
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM habits ORDER BY created_at ASC")
-    habits = [dict(r) for r in cur.fetchall()]
-
+def _compute_habit_stats(habits: List[Dict[str, Any]], logs_by_habit: Dict[str, set]) -> List[Dict[str, Any]]:
     today = date.today()
     today_str = today.isoformat()
     start_of_week = today - timedelta(days=today.weekday())
     week_dates = [(start_of_week + timedelta(days=i)).isoformat() for i in range(7)]
 
     for h in habits:
-        cur.execute("SELECT log_date FROM habit_logs WHERE habit_id = ? AND completed = 1 ORDER BY log_date DESC", (h["id"],))
-        done_dates = set(r[0] for r in cur.fetchall())
-
-        # Current streak
+        done_dates = logs_by_habit.get(h["id"], set())
         streak = 0
         curr = today if today_str in done_dates else (today - timedelta(days=1) if (today - timedelta(days=1)).isoformat() in done_dates else None)
         if curr:
@@ -101,28 +94,62 @@ def get_habits() -> List[Dict[str, Any]]:
         h["completed_today"] = today_str in done_dates
         h["streak"] = streak
         h["week_status"] = week_status
-        h["completion_rate"] = min(round((done_this_week / max(h["target_per_week"], 1)) * 100), 100)
-
-    conn.close()
+        h["completion_rate"] = min(round((done_this_week / max(int(h.get("target_per_week") or 7), 1)) * 100), 100)
     return habits
+
+
+def get_habits() -> List[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            h_res = client.table("habits").select("*").order("created_at").execute()
+            habits = h_res.data or []
+            l_res = client.table("habit_logs").select("habit_id, log_date, completed").eq("completed", True).execute()
+            logs_by_habit: Dict[str, set] = {}
+            for r in (l_res.data or []):
+                d = (r.get("log_date") or "")[:10]
+                if d:
+                    logs_by_habit.setdefault(r["habit_id"], set()).add(d)
+            return _compute_habit_stats(habits, logs_by_habit)
+        except Exception:
+            pass
+
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM habits ORDER BY created_at ASC")
+    habits = [dict(r) for r in cur.fetchall()]
+    logs_by_habit = {}
+    for h in habits:
+        cur.execute("SELECT log_date FROM habit_logs WHERE habit_id = ? AND completed = 1 ORDER BY log_date DESC", (h["id"],))
+        logs_by_habit[h["id"]] = set(r[0] for r in cur.fetchall())
+    conn.close()
+    return _compute_habit_stats(habits, logs_by_habit)
 
 
 def create_habit(data: Dict[str, Any]) -> Dict[str, Any]:
     hid = str(uuid.uuid4())
     now_str = datetime.now().isoformat()
+    habit = {
+        "id": hid,
+        "user_id": settings.DEFAULT_USER_ID,
+        "title": data["title"].strip(),
+        "category": data.get("category") or "Personal",
+        "target_per_week": int(data.get("target_per_week") or 7),
+        "icon": data.get("icon") or "fa-check-double",
+        "color": data.get("color") or "#6C63FF",
+        "created_at": now_str,
+    }
+    client = get_supabase_client()
+    if client:
+        client.table("habits").insert(habit).execute()
+        return next((h for h in get_habits() if h["id"] == hid), habit)
+
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
     INSERT INTO habits (id, user_id, title, category, target_per_week, icon, color, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        hid, settings.DEFAULT_USER_ID, data["title"].strip(),
-        data.get("category") or "Personal",
-        int(data.get("target_per_week") or 7),
-        data.get("icon") or "fa-check-double",
-        data.get("color") or "#6C63FF",
-        now_str
-    ))
+    VALUES (:id, :user_id, :title, :category, :target_per_week, :icon, :color, :created_at)
+    """, habit)
     conn.commit()
     conn.close()
     return next((h for h in get_habits() if h["id"] == hid), {})
@@ -130,6 +157,23 @@ def create_habit(data: Dict[str, Any]) -> Dict[str, Any]:
 
 def toggle_habit_log(habit_id: str, log_date: Optional[str] = None) -> Dict[str, Any]:
     ldate = log_date or date.today().isoformat()
+    client = get_supabase_client()
+    if client:
+        existing = client.table("habit_logs").select("id, completed").eq("habit_id", habit_id).eq("log_date", ldate).limit(1).execute()
+        if existing.data:
+            row = existing.data[0]
+            new_val = not bool(row.get("completed"))
+            client.table("habit_logs").update({"completed": new_val}).eq("id", row["id"]).execute()
+        else:
+            client.table("habit_logs").insert({
+                "id": str(uuid.uuid4()),
+                "habit_id": habit_id,
+                "log_date": ldate,
+                "completed": True,
+                "created_at": datetime.now().isoformat()
+            }).execute()
+        return next((h for h in get_habits() if h["id"] == habit_id), {})
+
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("SELECT id, completed FROM habit_logs WHERE habit_id = ? AND log_date = ?", (habit_id, ldate))
@@ -148,6 +192,12 @@ def toggle_habit_log(habit_id: str, log_date: Optional[str] = None) -> Dict[str,
 
 
 def delete_habit(habit_id: str) -> bool:
+    client = get_supabase_client()
+    if client:
+        client.table("habit_logs").delete().eq("habit_id", habit_id).execute()
+        res = client.table("habits").delete().eq("id", habit_id).execute()
+        return bool(res.data)
+
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("DELETE FROM habit_logs WHERE habit_id = ?", (habit_id,))
@@ -163,6 +213,20 @@ def delete_habit(habit_id: str) -> bool:
 # ==============================================================================
 
 def get_notes(search: Optional[str] = None, category: Optional[str] = None) -> List[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            q = client.table("notes").select("*").order("is_pinned", desc=True).order("updated_at", desc=True)
+            if category and category.lower() != "all":
+                q = q.eq("category", category)
+            rows = q.execute().data or []
+            if search and search.strip():
+                s = search.strip().lower()
+                rows = [r for r in rows if s in (r.get("title") or "").lower() or s in (r.get("content") or "").lower()]
+            return rows
+        except Exception:
+            pass
+
     conn = get_connection()
     cur = conn.cursor()
     query = "SELECT * FROM notes WHERE 1=1"
@@ -184,16 +248,27 @@ def get_notes(search: Optional[str] = None, category: Optional[str] = None) -> L
 def create_note(data: Dict[str, Any]) -> Dict[str, Any]:
     nid = str(uuid.uuid4())
     now_str = datetime.now().isoformat()
+    note = {
+        "id": nid,
+        "user_id": settings.DEFAULT_USER_ID,
+        "title": data["title"].strip(),
+        "content": data.get("content") or "",
+        "category": data.get("category") or "General",
+        "is_pinned": bool(data.get("is_pinned")),
+        "created_at": now_str,
+        "updated_at": now_str,
+    }
+    client = get_supabase_client()
+    if client:
+        res = client.table("notes").insert(note).execute()
+        return res.data[0] if res.data else note
+
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
     INSERT INTO notes (id, user_id, title, content, category, is_pinned, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        nid, settings.DEFAULT_USER_ID, data["title"].strip(),
-        data.get("content") or "", data.get("category") or "General",
-        1 if data.get("is_pinned") else 0, now_str, now_str
-    ))
+    VALUES (:id, :user_id, :title, :content, :category, :is_pinned, :created_at, :updated_at)
+    """, {**note, "is_pinned": 1 if note["is_pinned"] else 0})
     conn.commit()
     cur.execute("SELECT * FROM notes WHERE id = ?", (nid,))
     res = dict(cur.fetchone())
@@ -202,6 +277,22 @@ def create_note(data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def update_note(note_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        existing_res = client.table("notes").select("*").eq("id", note_id).limit(1).execute()
+        if not existing_res.data:
+            return None
+        ex = existing_res.data[0]
+        upd = {
+            "title": data.get("title", ex["title"]).strip(),
+            "content": data.get("content", ex.get("content", "")),
+            "category": data.get("category", ex.get("category", "General")),
+            "is_pinned": bool(data["is_pinned"]) if "is_pinned" in data else bool(ex.get("is_pinned")),
+            "updated_at": datetime.now().isoformat(),
+        }
+        res = client.table("notes").update(upd).eq("id", note_id).execute()
+        return res.data[0] if res.data else {**ex, **upd}
+
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("SELECT * FROM notes WHERE id = ?", (note_id,))
@@ -229,6 +320,11 @@ def update_note(note_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def delete_note(note_id: str) -> bool:
+    client = get_supabase_client()
+    if client:
+        res = client.table("notes").delete().eq("id", note_id).execute()
+        return bool(res.data)
+
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("DELETE FROM notes WHERE id = ?", (note_id,))
@@ -243,6 +339,21 @@ def delete_note(note_id: str) -> bool:
 # ==============================================================================
 
 def get_goals(timeframe: Optional[str] = None) -> List[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            q = client.table("user_goals").select("*").order("completed").order("created_at", desc=True)
+            if timeframe and timeframe.lower() != "all":
+                q = q.eq("timeframe", timeframe)
+            rows = q.execute().data or []
+            for g in rows:
+                t = float(g.get("target_value") or 100)
+                c = float(g.get("current_value") or 0)
+                g["percentage"] = min(round((c / max(t, 1)) * 100, 1), 100.0)
+            return rows
+        except Exception:
+            pass
+
     conn = get_connection()
     cur = conn.cursor()
     query = "SELECT * FROM user_goals WHERE 1=1"
@@ -266,24 +377,63 @@ def create_goal(data: Dict[str, Any]) -> Dict[str, Any]:
     now_str = datetime.now().isoformat()
     target_val = float(data.get("target_value") or 100)
     curr_val = float(data.get("current_value") or 0)
-    comp = 1 if curr_val >= target_val else 0
+    comp = curr_val >= target_val
+    goal = {
+        "id": gid,
+        "user_id": settings.DEFAULT_USER_ID,
+        "title": data["title"].strip(),
+        "timeframe": data.get("timeframe") or "Weekly",
+        "category": data.get("category") or "Personal",
+        "target_value": target_val,
+        "current_value": curr_val,
+        "unit": data.get("unit") or "%",
+        "deadline": data.get("deadline") or None,
+        "completed": comp,
+        "created_at": now_str,
+        "updated_at": now_str,
+    }
+    client = get_supabase_client()
+    if client:
+        client.table("user_goals").insert(goal).execute()
+        return next((g for g in get_goals() if g["id"] == gid), goal)
+
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
     INSERT INTO user_goals (id, user_id, title, timeframe, category, target_value, current_value, unit, deadline, completed, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        gid, settings.DEFAULT_USER_ID, data["title"].strip(),
-        data.get("timeframe") or "Weekly", data.get("category") or "Personal",
-        target_val, curr_val, data.get("unit") or "%",
-        data.get("deadline") or None, comp, now_str, now_str
-    ))
+    VALUES (:id, :user_id, :title, :timeframe, :category, :target_value, :current_value, :unit, :deadline, :completed, :created_at, :updated_at)
+    """, {**goal, "completed": 1 if comp else 0})
     conn.commit()
     conn.close()
     return next((g for g in get_goals() if g["id"] == gid), {})
 
 
 def update_goal(goal_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        existing_res = client.table("user_goals").select("*").eq("id", goal_id).limit(1).execute()
+        if not existing_res.data:
+            return None
+        ex = existing_res.data[0]
+        target_val = float(data.get("target_value", ex["target_value"]))
+        curr_val = float(data.get("current_value", ex["current_value"]))
+        comp = bool(data["completed"]) if "completed" in data else (curr_val >= target_val)
+        if comp and curr_val < target_val and "completed" in data:
+            curr_val = target_val
+        upd = {
+            "title": data.get("title", ex["title"]).strip(),
+            "timeframe": data.get("timeframe", ex.get("timeframe", "Weekly")),
+            "category": data.get("category", ex.get("category", "Personal")),
+            "target_value": target_val,
+            "current_value": curr_val,
+            "unit": data.get("unit", ex.get("unit", "%")),
+            "deadline": data.get("deadline", ex.get("deadline")),
+            "completed": comp,
+            "updated_at": datetime.now().isoformat(),
+        }
+        client.table("user_goals").update(upd).eq("id", goal_id).execute()
+        return next((g for g in get_goals() if g["id"] == goal_id), None)
+
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("SELECT * FROM user_goals WHERE id = ?", (goal_id,))
@@ -315,6 +465,11 @@ def update_goal(goal_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def delete_goal(goal_id: str) -> bool:
+    client = get_supabase_client()
+    if client:
+        res = client.table("user_goals").delete().eq("id", goal_id).execute()
+        return bool(res.data)
+
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("DELETE FROM user_goals WHERE id = ?", (goal_id,))

@@ -89,8 +89,40 @@ def _sync_to_supabase_leetcode(data: dict, table_name: str = "leetcode_problems"
         logger.debug(f"Supabase {table_name} sync skipped or table not created yet: {e}")
 
 
+def _normalize_problem_row(row: Dict[str, Any]) -> Dict[str, Any]:
+    solved_at = row.get("solved_at") or ""
+    if isinstance(solved_at, str) and len(solved_at) > 10:
+        solved_at = solved_at[:10]
+    return {**row, "solved_at": solved_at}
+
+
+def _fetch_all_problems_raw(user_id: str = None) -> List[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            res = client.table("leetcode_problems").select("*").order("solved_at", desc=True).order("created_at", desc=True).execute()
+            return [_normalize_problem_row(r) for r in (res.data or [])]
+        except Exception:
+            pass
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM leetcode_problems ORDER BY solved_at DESC, created_at DESC")
+    rows = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+    return rows
+
+
 def get_user_settings(user_id: str = None) -> Dict[str, Any]:
     uid = user_id or settings.DEFAULT_USER_ID
+    client = get_supabase_client()
+    if client:
+        try:
+            res = client.table("leetcode_user_settings").select("*").eq("user_id", uid).limit(1).execute()
+            if res.data:
+                return res.data[0]
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM leetcode_user_settings WHERE user_id = ?", (uid,))
@@ -109,6 +141,14 @@ def get_user_settings(user_id: str = None) -> Dict[str, Any]:
 def update_user_settings(daily_goal: int, total_target: int = 500, user_id: str = None) -> Dict[str, Any]:
     uid = user_id or settings.DEFAULT_USER_ID
     now_str = datetime.now().isoformat()
+    payload = {"user_id": uid, "daily_goal": daily_goal, "total_target": total_target, "updated_at": now_str}
+    client = get_supabase_client()
+    if client:
+        try:
+            client.table("leetcode_user_settings").upsert(payload).execute()
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
@@ -121,7 +161,7 @@ def update_user_settings(daily_goal: int, total_target: int = 500, user_id: str 
     """, (uid, daily_goal, total_target, now_str))
     conn.commit()
     conn.close()
-    return {"user_id": uid, "daily_goal": daily_goal, "total_target": total_target, "updated_at": now_str}
+    return payload
 
 
 def get_problems(
@@ -134,6 +174,33 @@ def get_problems(
     limit: int = 100,
     offset: int = 0
 ) -> Tuple[List[Dict[str, Any]], int]:
+    client = get_supabase_client()
+    if client:
+        try:
+            rows = _fetch_all_problems_raw(user_id)
+            filtered = []
+            for r in rows:
+                if user_id and r.get("user_id") and r.get("user_id") != user_id:
+                    continue
+                if search and search.strip():
+                    s = search.strip().lower()
+                    if s not in (r.get("problem_name") or "").lower() and s not in (r.get("notes") or "").lower():
+                        continue
+                if difficulty and difficulty.lower() != "all" and (r.get("difficulty") or "").lower() != difficulty.lower():
+                    continue
+                if topic and topic.lower() != "all" and topic.strip().lower() not in (r.get("topic") or "").lower():
+                    continue
+                sa = r.get("solved_at") or ""
+                if date_from and sa < date_from:
+                    continue
+                if date_to and sa > date_to:
+                    continue
+                filtered.append(r)
+            total = len(filtered)
+            return filtered[offset:offset + limit], total
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     
@@ -182,6 +249,14 @@ def get_problems(
 
 
 def get_problem(problem_id: str) -> Optional[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            res = client.table("leetcode_problems").select("*").eq("id", problem_id).limit(1).execute()
+            return _normalize_problem_row(res.data[0]) if res.data else None
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM leetcode_problems WHERE id = ?", (problem_id,))
@@ -208,6 +283,11 @@ def create_problem(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any]:
         "solved_at": solved_at,
         "created_at": now_str
     }
+
+    client = get_supabase_client()
+    if client:
+        res = client.table("leetcode_problems").upsert(problem).execute()
+        return _normalize_problem_row(res.data[0]) if res.data else problem
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -240,13 +320,18 @@ def update_problem(problem_id: str, data: Dict[str, Any]) -> Optional[Dict[str, 
 
     updated = {
         "problem_name": data.get("problem_name", existing["problem_name"]).strip(),
-        "leetcode_url": data.get("leetcode_url", existing["leetcode_url"]).strip(),
+        "leetcode_url": data.get("leetcode_url", existing.get("leetcode_url") or "").strip(),
         "difficulty": data.get("difficulty", existing["difficulty"]).capitalize(),
         "topic": data.get("topic", existing["topic"]).strip(),
         "language": data.get("language", existing["language"]).strip(),
-        "notes": data.get("notes", existing["notes"]).strip(),
+        "notes": data.get("notes", existing.get("notes") or "").strip(),
         "solved_at": data.get("solved_at", existing["solved_at"]),
     }
+
+    client = get_supabase_client()
+    if client:
+        res = client.table("leetcode_problems").update(updated).eq("id", problem_id).execute()
+        return _normalize_problem_row(res.data[0]) if res.data else {**existing, **updated}
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -279,6 +364,11 @@ def update_problem(problem_id: str, data: Dict[str, Any]) -> Optional[Dict[str, 
 
 
 def delete_problem(problem_id: str) -> bool:
+    client = get_supabase_client()
+    if client:
+        res = client.table("leetcode_problems").delete().eq("id", problem_id).execute()
+        return bool(res.data)
+
     existing = get_problem(problem_id)
     if not existing:
         return False
@@ -295,16 +385,8 @@ def delete_problem(problem_id: str) -> bool:
 
 def calculate_streak(user_id: str = None) -> Dict[str, Any]:
     """Calculates active streak, best streak, and 7-day indicators from actual solved_at dates."""
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-    SELECT DISTINCT solved_at FROM leetcode_problems
-    WHERE 1=1 ORDER BY solved_at DESC
-    """)
-    rows = cursor.fetchall()
-    conn.close()
-
-    distinct_dates = set(r[0] for r in rows)
+    rows = _fetch_all_problems_raw(user_id)
+    distinct_dates = set(r["solved_at"] for r in rows if r.get("solved_at"))
     today = date.today()
     today_str = today.isoformat()
     yesterday_str = (today - timedelta(days=1)).isoformat()
@@ -374,26 +456,13 @@ def calculate_streak(user_id: str = None) -> Dict[str, Any]:
 
 def get_stats(user_id: str = None) -> Dict[str, Any]:
     """Returns main statistical cards matching the exact design specification."""
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    cursor.execute("SELECT COUNT(*) FROM leetcode_problems")
-    total_solved = cursor.fetchone()[0]
-
-    cursor.execute("SELECT COUNT(*) FROM leetcode_problems WHERE difficulty = 'Easy'")
-    easy_count = cursor.fetchone()[0]
-
-    cursor.execute("SELECT COUNT(*) FROM leetcode_problems WHERE difficulty = 'Medium'")
-    medium_count = cursor.fetchone()[0]
-
-    cursor.execute("SELECT COUNT(*) FROM leetcode_problems WHERE difficulty = 'Hard'")
-    hard_count = cursor.fetchone()[0]
-
+    rows = _fetch_all_problems_raw(user_id)
+    total_solved = len(rows)
+    easy_count = sum(1 for r in rows if r.get("difficulty") == "Easy")
+    medium_count = sum(1 for r in rows if r.get("difficulty") == "Medium")
+    hard_count = sum(1 for r in rows if r.get("difficulty") == "Hard")
     today_str = date.today().isoformat()
-    cursor.execute("SELECT COUNT(*) FROM leetcode_problems WHERE solved_at = ?", (today_str,))
-    today_solved = cursor.fetchone()[0]
-
-    conn.close()
+    today_solved = sum(1 for r in rows if r.get("solved_at") == today_str)
 
     streak_info = calculate_streak(user_id)
     user_settings = get_user_settings(user_id)
@@ -612,6 +681,14 @@ def get_aira_insight(user_id: str = None) -> Dict[str, Any]:
 
 
 def get_goals(user_id: str = None) -> List[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        try:
+            res = client.table("leetcode_goals").select("*").order("created_at").execute()
+            return res.data or []
+        except Exception:
+            pass
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM leetcode_goals ORDER BY created_at ASC")
@@ -630,21 +707,36 @@ def create_goal(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any]:
         "title": data["title"].strip(),
         "target_count": int(data.get("target_count", 1)),
         "current_count": int(data.get("current_count", 0)),
-        "completed": 1 if data.get("completed") else 0,
+        "completed": bool(data.get("completed")),
         "created_at": now_str
     }
+    client = get_supabase_client()
+    if client:
+        res = client.table("leetcode_goals").insert(goal).execute()
+        return res.data[0] if res.data else goal
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
     INSERT INTO leetcode_goals (id, user_id, title, target_count, current_count, completed, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?)
-    """, (goal["id"], goal["user_id"], goal["title"], goal["target_count"], goal["current_count"], goal["completed"], goal["created_at"]))
+    """, (goal["id"], goal["user_id"], goal["title"], goal["target_count"], goal["current_count"], 1 if goal["completed"] else 0, goal["created_at"]))
     conn.commit()
     conn.close()
     return goal
 
 
 def toggle_goal(goal_id: str, completed: Optional[bool] = None) -> Optional[Dict[str, Any]]:
+    client = get_supabase_client()
+    if client:
+        existing = client.table("leetcode_goals").select("*").eq("id", goal_id).limit(1).execute()
+        if not existing.data:
+            return None
+        row = existing.data[0]
+        new_val = bool(completed) if completed is not None else (not bool(row.get("completed")))
+        res = client.table("leetcode_goals").update({"completed": new_val}).eq("id", goal_id).execute()
+        return res.data[0] if res.data else {**row, "completed": new_val}
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM leetcode_goals WHERE id = ?", (goal_id,))
@@ -665,6 +757,11 @@ def toggle_goal(goal_id: str, completed: Optional[bool] = None) -> Optional[Dict
 
 
 def delete_goal(goal_id: str) -> bool:
+    client = get_supabase_client()
+    if client:
+        res = client.table("leetcode_goals").delete().eq("id", goal_id).execute()
+        return bool(res.data)
+
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("DELETE FROM leetcode_goals WHERE id = ?", (goal_id,))

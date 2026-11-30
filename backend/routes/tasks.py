@@ -29,6 +29,31 @@ def create_task(task_in: TaskCreate):
     created = db.create_task(task_in.model_dump())
     return created
 
+@router.get("/export-csv")
+def export_csv():
+    csv_data = task_service.export_tasks_as_csv()
+    return Response(
+        content=csv_data.encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=aira_export.csv"}
+    )
+
+@router.get("/sample-csv")
+def sample_csv():
+    sample = (
+        "title,description,date,start_time,end_time,priority,category,notes\n"
+        "Complete DSA Assignment,Practice tree & graph algorithms,today,10:00,11:30,High,Study,Due by midnight\n"
+        "Build FastAPI Backend,Implement REST endpoints & CORS,today,14:00,16:00,Urgent,Coding,Check documentation\n"
+        "Leg Day Workout,Squats and Romanian deadlifts,today,18:00,19:15,Medium,Gym,Hydrate well\n"
+        "Review College Project,Prepare presentation slides,tomorrow,11:00,12:30,High,College,Coordinate with team\n"
+        "Read 20 pages of Book,Personal development reading,tomorrow,21:00,21:45,Low,Personal,Deep work\n"
+    )
+    return Response(
+        content=sample,
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=sample_tasks.csv"}
+    )
+
 @router.get("/{task_id}", response_model=TaskResponse)
 def get_task(task_id: str):
     task = db.get_task_by_id(task_id)
@@ -67,46 +92,31 @@ def toggle_task_focus(task_id: str):
 
 @router.post("/upload-csv", response_model=CSVImportResult)
 async def upload_tasks_csv(file: UploadFile = File(...)):
-    if not file.filename.endswith((".csv", ".txt")):
+    filename = (file.filename or "").lower()
+    if not filename.endswith((".csv", ".txt")):
         raise HTTPException(status_code=400, detail="Only CSV files are allowed.")
-    
+
     contents = await file.read()
-    try:
-        content_str = contents.decode("utf-8")
-    except UnicodeDecodeError:
+    if not contents or not contents.strip():
+        raise HTTPException(status_code=400, detail="Uploaded CSV file is empty.")
+
+    content_str = None
+    for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
+        try:
+            content_str = contents.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+
+    if content_str is None:
         content_str = contents.decode("latin-1", errors="ignore")
 
     imported, skipped, errors, sample_tasks = task_service.import_tasks_from_csv(content_str)
     return {
-        "success": imported > 0 or skipped == 0,
+        "success": imported > 0,
         "imported_count": imported,
         "skipped_count": skipped,
         "errors": errors,
         "sample_tasks": sample_tasks
     }
-
-@router.get("/export-csv")
-def export_csv():
-    csv_data = task_service.export_tasks_as_csv()
-    return Response(
-        content=csv_data,
-        media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=aira_export.csv"}
-    )
-
-@router.get("/sample-csv")
-def sample_csv():
-    sample = (
-        "title,description,date,start_time,end_time,priority,category,notes\n"
-        "Complete DSA Assignment,Practice tree & graph algorithms,today,10:00,11:30,High,Study,Due by midnight\n"
-        "Build FastAPI Backend,Implement REST endpoints & CORS,today,14:00,16:00,Urgent,Coding,Check documentation\n"
-        "Leg Day Workout,Squats and Romanian deadlifts,today,18:00,19:15,Medium,Gym,Hydrate well\n"
-        "Review College Project,Prepare presentation slides,tomorrow,11:00,12:30,High,College,Coordinate with team\n"
-        "Read 20 pages of Book,Personal development reading,tomorrow,21:00,21:45,Low,Personal,Deep work\n"
-    )
-    return Response(
-        content=sample,
-        media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=sample_tasks.csv"}
-    )
 

@@ -208,6 +208,13 @@ function setupGlobalModals() {
     submitCsvBtn.addEventListener('click', handleCsvUploadSubmit);
   }
 
+  // Ensure API download links work even when frontend is served from a different origin/port
+  if (typeof API_BASE === 'string' && API_BASE !== window.location.origin) {
+    document.querySelectorAll('a[href^="/api/"]').forEach(link => {
+      link.href = `${API_BASE}${link.getAttribute('href')}`;
+    });
+  }
+
   // Keyboard shortcut: Press 'Q' or 'N' to open Add Task
   document.addEventListener('keydown', (e) => {
     if ((e.key === 'q' || e.key === 'Q' || e.key === 'n' || e.key === 'N') && 
@@ -291,7 +298,23 @@ async function handleTaskFormSubmit(e) {
 }
 
 // CSV Handlers
+let selectedCsvFile = null;
+
+function resetCsvSelection() {
+  selectedCsvFile = null;
+  const input = document.getElementById('csv-file-input');
+  if (input) input.value = '';
+  const preview = document.getElementById('csv-selected-info');
+  if (preview) {
+    preview.style.display = 'none';
+    preview.innerHTML = '';
+  }
+  const submitBtn = document.getElementById('csv-submit-btn');
+  if (submitBtn) submitBtn.disabled = true;
+}
+
 function openCsvModal() {
+  resetCsvSelection();
   const modal = document.getElementById('csv-modal');
   if (modal) modal.classList.add('active');
 }
@@ -299,11 +322,18 @@ function openCsvModal() {
 function closeCsvModal() {
   const modal = document.getElementById('csv-modal');
   if (modal) modal.classList.remove('active');
+  resetCsvSelection();
 }
 
-let selectedCsvFile = null;
-
 function handleCsvFileSelected(file) {
+  if (!file) return;
+  const name = (file.name || '').toLowerCase();
+  if (!name.endsWith('.csv') && !name.endsWith('.txt')) {
+    showToast('Please select a valid .csv file', 'error');
+    resetCsvSelection();
+    return;
+  }
+
   selectedCsvFile = file;
   const preview = document.getElementById('csv-selected-info');
   if (preview) {
@@ -328,17 +358,24 @@ async function handleCsvUploadSubmit() {
 
   try {
     const res = await api.uploadFile('/api/tasks/upload-csv', selectedCsvFile);
-    showToast(`Successfully imported ${res.imported_count} tasks! 🎉`, 'success');
-    closeCsvModal();
+    if (res.imported_count > 0) {
+      const skippedNote = res.skipped_count > 0 ? ` (${res.skipped_count} skipped)` : '';
+      showToast(`Successfully imported ${res.imported_count} task(s)!${skippedNote}`, 'success');
+      closeCsvModal();
 
-    if (window.loadDashboard) window.loadDashboard();
-    if (window.loadTasks) window.loadTasks();
-    if (window.loadCalendar) window.loadCalendar();
+      if (window.loadDashboard) window.loadDashboard();
+      if (window.loadTasks) window.loadTasks();
+      if (window.loadCalendar) window.loadCalendar();
+      if (window.loadHistory) window.loadHistory();
+    } else {
+      const detail = res.errors && res.errors.length > 0 ? res.errors[0] : 'No valid task rows found.';
+      showToast(`No tasks imported: ${detail}`, 'error');
+    }
   } catch (err) {
     showToast('Failed to import CSV. Check format and try again.', 'error');
   } finally {
     if (submitBtn) {
-      submitBtn.disabled = false;
+      submitBtn.disabled = !selectedCsvFile;
       submitBtn.innerHTML = 'Import Tasks';
     }
   }

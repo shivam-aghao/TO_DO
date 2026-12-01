@@ -410,15 +410,27 @@
             <div class="card-title-row" style="flex-wrap: wrap; gap: 10px;">
               <h3 class="card-title"><i class="fa-solid fa-layer-group" style="color: var(--cyan-400);"></i> Semester Study Planner &amp; Revision Manager</h3>
               <div class="mission-tabs" id="sp-tabs" style="margin: 0;">
-                <button type="button" class="mission-tab active" data-sp-tab="topics">Topics &amp; Chapters</button>
+                <button type="button" class="mission-tab active" data-sp-tab="progress">Subject Progress</button>
+                <button type="button" class="mission-tab" data-sp-tab="topics">Topics &amp; Chapters</button>
                 <button type="button" class="mission-tab" data-sp-tab="revisions">Revision Manager <span id="sp-rev-badge" style="color:#F472B6;"></span></button>
                 <button type="button" class="mission-tab" data-sp-tab="plans">Daily Planner &amp; Suggestions</button>
                 <button type="button" class="mission-tab" data-sp-tab="mocks">Mock Tests</button>
               </div>
             </div>
 
+            <!-- Tab 0: Subject-wise Progress & Unit Bars -->
+            <div id="sp-pane-progress" class="sp-pane" style="margin-top: 16px;">
+              <div id="sp-subject-progress-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px;"></div>
+            </div>
+
             <!-- Tab 1: Topics & Chapters -->
-            <div id="sp-pane-topics" class="sp-pane" style="margin-top: 16px;">
+            <div id="sp-pane-topics" class="sp-pane" style="display:none; margin-top: 16px;">
+              <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+                <select id="sp-filter-subject" class="form-select" style="width:auto; min-width:210px;">
+                  <option value="">All 7 Subjects</option>
+                </select>
+                <input type="text" id="sp-filter-search" class="form-input" placeholder="Search topic or unit..." style="flex:1; min-width:180px;">
+              </div>
               <form id="sp-topic-form" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:16px;">
                 <select id="sp-topic-subject" class="form-select" required></select>
                 <input type="text" id="sp-topic-unit" class="form-input" placeholder="Unit (e.g. Unit 1)" value="Unit 1">
@@ -453,6 +465,14 @@
                 <input type="number" id="sp-plan-mins" class="form-input" value="60" min="10" step="5" placeholder="Target mins">
                 <button type="submit" class="btn btn-primary"><i class="fa-solid fa-calendar-plus"></i> Schedule</button>
               </form>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <label style="font-size:0.8rem; color:var(--text-muted);">Daily Study Hours:</label>
+                  <input type="number" id="sp-auto-hours" class="form-input" value="3" min="1" max="12" step="0.5" style="width:74px; min-height:36px;">
+                  <button type="button" class="btn btn-primary btn-sm" id="sp-auto-schedule-btn"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Schedule Plan</button>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="sp-reset-plans-btn"><i class="fa-solid fa-rotate-left"></i> Reset Plans</button>
+              </div>
               <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
                 <div>
                   <h4 style="margin-bottom:10px; color:var(--cyan-400);">Exam-Prioritized Suggestions</h4>

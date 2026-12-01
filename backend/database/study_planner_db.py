@@ -9,6 +9,7 @@ except Exception:
 
 from backend.database.db import get_connection
 from backend.database import exam_db, settings_db
+from backend.database.syllabus_seed import SEMESTER_SYLLABUS
 from backend.config import settings
 
 
@@ -90,6 +91,78 @@ def init_study_planner_tables():
     """)
     conn.commit()
     conn.close()
+    _hydrate_from_supabase_prefs()
+    seed_syllabus_topics()
+
+
+def _hydrate_from_supabase_prefs(user_id: Optional[str] = None):
+    """Restores study planner records from Supabase user_preferences when local SQLite is empty (e.g. Vercel cold start)."""
+    uid = user_id or settings.DEFAULT_USER_ID
+    try:
+        conn = get_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT COUNT(*) FROM study_topics")
+        if cur.fetchone()[0] > 0:
+            conn.close()
+            return
+        prefs = settings_db.get_preferences(uid)
+        snap = (prefs.get("appearance") or {}).get("study_planner_snapshot")
+        if not snap:
+            conn.close()
+            return
+        for t in snap.get("topics") or []:
+            cur.execute("""
+            INSERT OR IGNORE INTO study_topics (id, user_id, subject_name, unit_name, chapter_title, difficulty, status, notes, important_questions, learned_date, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (t["id"], t.get("user_id") or uid, t["subject_name"], t.get("unit_name", "Unit 1"), t["chapter_title"], t.get("difficulty", "Medium"), t.get("status", "Not Started"), t.get("notes", ""), t.get("important_questions", ""), t.get("learned_date"), t.get("created_at") or ist_now_iso()))
+        for r in snap.get("revisions") or []:
+            cur.execute("""
+            INSERT OR IGNORE INTO study_revisions (id, user_id, topic_id, subject_name, chapter_title, revision_number, label, due_date, status, completed_at, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (r["id"], r.get("user_id") or uid, r["topic_id"], r["subject_name"], r["chapter_title"], r["revision_number"], r["label"], r["due_date"], r.get("status", "Pending"), r.get("completed_at"), r.get("created_at") or ist_now_iso()))
+        for p in snap.get("plans") or []:
+            cur.execute("""
+            INSERT OR IGNORE INTO study_plans (id, user_id, subject_name, unit_name, chapter_title, planned_date, planned_time, target_minutes, actual_minutes, notes, completed, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (p["id"], p.get("user_id") or uid, p["subject_name"], p.get("unit_name", ""), p["chapter_title"], p["planned_date"], p.get("planned_time", "16:00"), p.get("target_minutes", 60), p.get("actual_minutes", 0), p.get("notes", ""), p.get("completed", 0), p.get("created_at") or ist_now_iso()))
+        for m in snap.get("mock_tests") or []:
+            cur.execute("""
+            INSERT OR IGNORE INTO mock_tests (id, user_id, subject_name, unit_name, test_date, total_marks, obtained_marks, mistakes, weak_topics, improvement_notes, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (m["id"], m.get("user_id") or uid, m["subject_name"], m.get("unit_name", ""), m["test_date"], m["total_marks"], m["obtained_marks"], m.get("mistakes", ""), m.get("weak_topics", ""), m.get("improvement_notes", ""), m.get("created_at") or ist_now_iso()))
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+
+def seed_syllabus_topics(user_id: Optional[str] = None):
+    """Seeds all 7 subjects, 33 units, and 261 exact syllabus topics idempotently without overwriting."""
+    uid = user_id or settings.DEFAULT_USER_ID
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("SELECT subject_name, unit_name, chapter_title FROM study_topics")
+    existing = {(r["subject_name"].strip().lower(), r["unit_name"].strip().lower(), r["chapter_title"].strip().lower()) for r in cur.fetchall()}
+
+    now_iso = ist_now_iso()
+    inserted = 0
+    for subj in SEMESTER_SYLLABUS:
+        sname = subj["subject_name"]
+        for unit_name, topics in subj["units"]:
+            for t_title in topics:
+                key = (sname.lower(), unit_name.lower(), t_title.lower())
+                if key in existing:
+                    continue
+                cur.execute("""
+                INSERT INTO study_topics (id, user_id, subject_name, unit_name, chapter_title, difficulty, status, notes, important_questions, learned_date, created_at)
+                VALUES (?, ?, ?, ?, ?, 'Medium', 'Not Started', '', '', NULL, ?)
+                """, (str(uuid.uuid4()), uid, sname, unit_name, t_title, now_iso))
+                existing.add(key)
+                inserted += 1
+    conn.commit()
+    conn.close()
+    if inserted > 0:
+        _sync_to_supabase_prefs(uid)
 
 
 def _sync_to_supabase_prefs(user_id: Optional[str] = None):
@@ -477,6 +550,126 @@ def get_exam_study_suggestions() -> List[Dict[str, Any]]:
     return suggestions[:5]
 
 
+def get_subject_progress_summary() -> List[Dict[str, Any]]:
+    topics = get_topics()
+    revs = _get_all_revisions_raw()
+    exams = exam_db.get_subjects()
+    exam_map = {}
+    for ex in exams:
+        exam_map[ex["subject_name"].strip().lower()] = ex
+
+    alias_map = {s["subject_name"]: s.get("exam_alias") for s in SEMESTER_SYLLABUS}
+
+    # Group topics by subject -> unit
+    by_subj: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
+    for s in SEMESTER_SYLLABUS:
+        by_subj[s["subject_name"]] = {}
+    for t in topics:
+        sn = t["subject_name"]
+        by_subj.setdefault(sn, {})
+        un = t.get("unit_name") or "Unit 1"
+        by_subj[sn].setdefault(un, []).append(t)
+
+    result = []
+    for sname, units_dict in by_subj.items():
+        all_t = [t for ulist in units_dict.values() for t in ulist]
+        total_topics = len(all_t)
+        completed_topics = sum(1 for t in all_t if t.get("status") == "Completed")
+        pending_topics = total_topics - completed_topics
+
+        unit_bars = []
+        completed_units = 0
+        for uname, ulist in units_dict.items():
+            utot = len(ulist)
+            ucomp = sum(1 for t in ulist if t.get("status") == "Completed")
+            upct = round((ucomp / utot) * 100, 1) if utot > 0 else 0.0
+            if utot > 0 and ucomp == utot:
+                completed_units += 1
+            unit_bars.append({"unit_name": uname, "total": utot, "completed": ucomp, "pct": upct})
+
+        s_revs = [r for r in revs if r["subject_name"].lower() == sname.lower()]
+        rev_comp = sum(1 for r in s_revs if r.get("status") == "Completed")
+        rev_pct = round((rev_comp / len(s_revs)) * 100, 1) if s_revs else 0.0
+        prep_pct = round((completed_topics / total_topics) * 100, 1) if total_topics > 0 else 0.0
+
+        alias = alias_map.get(sname)
+        linked_exam = exam_map.get(sname.lower()) or (exam_map.get(alias.lower()) if alias else None)
+
+        result.append({
+            "subject_name": sname,
+            "exam_alias": alias,
+            "exam_date": linked_exam["exam_date"] if linked_exam else None,
+            "days_left": linked_exam.get("days_left") if linked_exam else None,
+            "total_units": len(unit_bars),
+            "completed_units": completed_units,
+            "total_topics": total_topics,
+            "completed_topics": completed_topics,
+            "pending_topics": pending_topics,
+            "revision_completion_pct": rev_pct,
+            "preparation_pct": prep_pct,
+            "units": unit_bars,
+        })
+    return result
+
+
+def auto_schedule_daily_plans(daily_hours: float = 3.0, user_id: Optional[str] = None) -> Dict[str, Any]:
+    """Distributes incomplete topics across upcoming days before exams without overwriting manual plans."""
+    uid = user_id or settings.DEFAULT_USER_ID
+    today = ist_today()
+    existing_plans = get_study_plans(uid)
+    existing_keys = {(p["subject_name"].lower(), p["chapter_title"].lower()) for p in existing_plans}
+    day_minutes: Dict[str, int] = {}
+    for p in existing_plans:
+        d = p["planned_date"]
+        day_minutes[d] = day_minutes.get(d, 0) + int(p.get("target_minutes") or 45)
+
+    max_mins_per_day = max(60, int(daily_hours * 60))
+    prog = get_subject_progress_summary()
+    prog.sort(key=lambda s: (s["days_left"] if s["days_left"] is not None and s["days_left"] >= 0 else 999))
+
+    topics = get_topics(uid)
+    created_count = 0
+    for subj in prog:
+        sname = subj["subject_name"]
+        pending = [t for t in topics if t["subject_name"] == sname and t.get("status") != "Completed"]
+        offset = 0
+        for t in pending:
+            if (sname.lower(), t["chapter_title"].lower()) in existing_keys:
+                continue
+            # Find next day that isn't overloaded
+            while True:
+                target_d = (today + timedelta(days=offset)).isoformat()
+                if day_minutes.get(target_d, 0) + 45 <= max_mins_per_day or offset > 60:
+                    break
+                offset += 1
+            create_study_plan({
+                "subject_name": sname,
+                "unit_name": t.get("unit_name", ""),
+                "chapter_title": t["chapter_title"],
+                "planned_date": target_d,
+                "planned_time": "16:00",
+                "target_minutes": 45,
+                "notes": "Auto-scheduled by Exam Planner",
+            }, uid)
+            day_minutes[target_d] = day_minutes.get(target_d, 0) + 45
+            existing_keys.add((sname.lower(), t["chapter_title"].lower()))
+            created_count += 1
+            if created_count >= 21:  # schedule up to next ~3 weeks cleanly per run
+                return {"scheduled_count": created_count}
+    return {"scheduled_count": created_count}
+
+
+def reset_study_plans(user_id: Optional[str] = None) -> int:
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM study_plans")
+    cnt = cur.rowcount
+    conn.commit()
+    conn.close()
+    _sync_to_supabase_prefs(user_id)
+    return cnt
+
+
 def get_study_planner_overview() -> Dict[str, Any]:
     today_str = ist_today().isoformat()
     exams = exam_db.get_subjects()
@@ -484,6 +677,7 @@ def get_study_planner_overview() -> Dict[str, Any]:
     revs = get_revisions_grouped()
     plans_today = get_study_plans(planned_date=today_str)
     mocks = get_mock_tests()
+    subj_progress = get_subject_progress_summary()
 
     weak_topics = []
     for m in mocks:
@@ -495,17 +689,20 @@ def get_study_planner_overview() -> Dict[str, Any]:
     total_chapters = len(topics)
     completed_chapters = sum(1 for t in topics if t.get("status") == "Completed")
     pending_chapters = total_chapters - completed_chapters
+    total_units = sum(s["total_units"] for s in subj_progress)
 
-    # Overall preparation: combine exam unit readiness & topic completion
-    if exams:
-        overall_prep = round(sum(e.get("readiness_pct", 0) for e in exams) / len(exams), 1)
-    elif total_chapters > 0:
+    if total_chapters > 0:
         overall_prep = round((completed_chapters / total_chapters) * 100, 1)
+    elif exams:
+        overall_prep = round(sum(e.get("readiness_pct", 0) for e in exams) / len(exams), 1)
     else:
         overall_prep = 0.0
 
     return {
         "today_date": today_str,
+        "total_subjects": len(subj_progress),
+        "total_units": total_units,
+        "subject_progress": subj_progress,
         "today_plans": plans_today,
         "today_revisions": revs["today"],
         "overdue_revisions": revs["overdue"],

@@ -177,6 +177,22 @@ def get_study_planner_overview():
     return study_planner_db.get_study_planner_overview()
 
 
+@router.get("/subjects-progress")
+def get_subjects_progress():
+    return study_planner_db.get_subject_progress_summary()
+
+
+@router.post("/plans/auto-schedule")
+def auto_schedule_plans(daily_hours: float = Query(3.0, ge=0.5, le=16.0)):
+    return study_planner_db.auto_schedule_daily_plans(daily_hours=daily_hours)
+
+
+@router.post("/plans/reset")
+def reset_plans():
+    cnt = study_planner_db.reset_study_plans()
+    return {"success": True, "deleted_count": cnt}
+
+
 @router.get("/topics")
 def list_topics(subject_name: Optional[str] = Query(None)):
     return study_planner_db.get_topics(subject_name=subject_name)

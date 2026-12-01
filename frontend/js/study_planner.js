@@ -1,6 +1,8 @@
 // AIRA — Semester Study Planner, Automatic Revision Manager & Mock Test Controller
 (function () {
   let examSubjects = [];
+  let allTopicsCache = [];
+  let subjectProgressCache = [];
 
   document.addEventListener('DOMContentLoaded', () => {
     setupPlannerTabs();
@@ -29,8 +31,9 @@
 
   async function loadStudyPlannerAll() {
     try {
-      const [exams, topics, revs, plans, suggestions, mocks] = await Promise.all([
+      const [exams, subjProg, topics, revs, plans, suggestions, mocks] = await Promise.all([
         api.get('/api/exams/subjects').catch(() => []),
+        api.get('/api/study/subjects-progress').catch(() => []),
         api.get('/api/study/topics').catch(() => []),
         api.get('/api/study/revisions').catch(() => ({ today: [], overdue: [], upcoming: [], completed: [] })),
         api.get('/api/study/plans').catch(() => []),
@@ -39,8 +42,11 @@
       ]);
 
       examSubjects = exams || [];
+      subjectProgressCache = subjProg || [];
+      allTopicsCache = topics || [];
       populateExamSubjectSelects();
-      renderTopics(topics || []);
+      renderSubjectProgress(subjectProgressCache);
+      renderTopics();
       renderRevisions(revs);
       renderSuggestions(suggestions || []);
       renderPlans(plans || []);
@@ -51,20 +57,84 @@
   }
 
   function populateExamSubjectSelects() {
-    const names = examSubjects.length
-      ? examSubjects.map(s => s.subject_name)
-      : ['OE', 'DBMS', 'CD', 'CAO', 'DSS', 'MDM 3', 'MDM 4'];
+    const names = subjectProgressCache.length
+      ? subjectProgressCache.map(s => s.subject_name)
+      : (examSubjects.length ? examSubjects.map(s => s.subject_name) : ['Industrial Robotics and Automation', 'DBMS', 'Compiler Design', 'CAO', 'DSS', 'Introduction to Microprocessors', 'Microcontroller Applications']);
     ['sp-topic-subject', 'sp-plan-subject', 'sp-mock-subject'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.innerHTML = names.map(n => `<option value="${n}">${n}</option>`).join('');
     });
+    const filterSel = document.getElementById('sp-filter-subject');
+    if (filterSel) {
+      const cur = filterSel.value;
+      filterSel.innerHTML = `<option value="">All ${names.length} Subjects</option>` + names.map(n => `<option value="${n}">${n}</option>`).join('');
+      if (cur) filterSel.value = cur;
+    }
   }
 
-  function renderTopics(topics) {
+  function renderSubjectProgress(list) {
+    const grid = document.getElementById('sp-subject-progress-grid');
+    if (!grid) return;
+    if (!list.length) {
+      grid.innerHTML = '<div style="color:var(--text-muted);">No subjects found.</div>';
+      return;
+    }
+    grid.innerHTML = list.map(s => `
+      <div class="glass-panel" style="padding:16px; display:flex; flex-direction:column; gap:10px; border:1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div>
+            <div style="font-weight:800; font-size:0.98rem; color:#fff;">${s.subject_name}</div>
+            <div style="font-size:0.74rem; color:var(--text-muted);">
+              ${s.exam_date ? `Exam: ${s.exam_date} (${s.days_left >= 0 ? s.days_left + 'd left' : 'Completed'})` : 'Unlinked (MDM / Elective)'}
+            </div>
+          </div>
+          <span style="font-weight:800; color:var(--cyan-400); font-size:0.95rem;">${s.preparation_pct}%</span>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; font-size:0.75rem; color:var(--text-secondary);">
+          <span>Units: <strong>${s.completed_units}/${s.total_units}</strong></span>
+          <span>Topics: <strong>${s.completed_topics}/${s.total_topics}</strong></span>
+          <span>Revisions: <strong>${s.revision_completion_pct}%</strong></span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:5px;">
+          ${(s.units || []).map(u => `
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-muted);">
+                <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:210px;">${u.unit_name}</span>
+                <span>${u.completed}/${u.total}</span>
+              </div>
+              <div style="height:4px; border-radius:999px; background:rgba(255,255,255,0.07); overflow:hidden;">
+                <div style="height:100%; width:${u.pct}%; background:var(--gradient-primary);"></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="window.spOpenSubjectTopics('${s.subject_name.replace(/'/g, "\\'")}')" style="width:100%; margin-top:4px;">
+          View All ${s.total_topics} Topics →
+        </button>
+      </div>
+    `).join('');
+  }
+
+  window.spOpenSubjectTopics = function (subjectName) {
+    const sel = document.getElementById('sp-filter-subject');
+    if (sel) sel.value = subjectName;
+    const topicsTab = document.querySelector('#sp-tabs [data-sp-tab="topics"]');
+    if (topicsTab) topicsTab.click();
+    renderTopics();
+  };
+
+  function renderTopics() {
     const list = document.getElementById('sp-topics-list');
     if (!list) return;
+    const subFilter = document.getElementById('sp-filter-subject')?.value || '';
+    const q = (document.getElementById('sp-filter-search')?.value || '').trim().toLowerCase();
+    const topics = allTopicsCache.filter(t => {
+      if (subFilter && t.subject_name !== subFilter) return false;
+      if (q && !`${t.chapter_title} ${t.unit_name} ${t.subject_name}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
     if (!topics.length) {
-      list.innerHTML = '<div style="color:var(--text-muted); font-size:0.86rem; padding:12px 0;">No chapters/topics added yet. Add a topic above and mark it Completed to auto-generate spaced revisions!</div>';
+      list.innerHTML = '<div style="color:var(--text-muted); font-size:0.86rem; padding:12px 0;">No chapters/topics match your filter.</div>';
       return;
     }
     list.innerHTML = topics.map(t => {
@@ -217,6 +287,23 @@
       });
       e.target.reset();
       showToast('Mock test recorded!', 'success');
+      loadStudyPlannerAll();
+    });
+
+    document.getElementById('sp-filter-subject')?.addEventListener('change', renderTopics);
+    document.getElementById('sp-filter-search')?.addEventListener('input', renderTopics);
+
+    document.getElementById('sp-auto-schedule-btn')?.addEventListener('click', async () => {
+      const hrs = parseFloat(document.getElementById('sp-auto-hours')?.value || '3');
+      const res = await api.post(`/api/study/plans/auto-schedule?daily_hours=${encodeURIComponent(hrs)}`);
+      showToast(`Scheduled ${res.scheduled_count || 0} study topic(s) across upcoming days!`, 'success');
+      loadStudyPlannerAll();
+    });
+
+    document.getElementById('sp-reset-plans-btn')?.addEventListener('click', async () => {
+      if (!confirm('Reset all scheduled daily study plans? Your syllabus topics and revisions will be preserved.')) return;
+      await api.post('/api/study/plans/reset');
+      showToast('Scheduled study plans reset.', 'info');
       loadStudyPlannerAll();
     });
   }

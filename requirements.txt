@@ -6,3 +6,4 @@ email-validator>=2.1.0
 python-dotenv>=1.0.1
 python-multipart>=0.0.9
 requests>=2.31.0
+google-genai>=1.0.0

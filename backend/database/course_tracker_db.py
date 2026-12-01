@@ -248,7 +248,6 @@ def seed_course_lectures(user_id: Optional[str] = None) -> None:
 
 def get_lectures(user_id: Optional[str] = None) -> List[Dict[str, Any]]:
     uid = get_effective_user_id(user_id)
-    seed_course_lectures(uid)
     if _sb_ready("course_lectures"):
         sb = get_supabase_client()
         rows = sb.table("course_lectures").select("*").eq("user_id", uid).order("lecture_number").execute().data or []

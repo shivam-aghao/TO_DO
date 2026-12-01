@@ -97,10 +97,14 @@
       if (!activeCourseId && dashCache.courses?.length) {
         activeCourseId = dashCache.courses[0].id;
       }
-      if (activeCourseId) {
+      if (activeCourseId && dashCache.courses?.some(c => c.id === activeCourseId)) {
         const sel = document.getElementById('mc-lec-course-sel');
         if (sel) sel.value = activeCourseId;
         await loadCourseLectures(activeCourseId);
+      } else {
+        activeCourseId = null;
+        lecturesCache = [];
+        renderLecturesList();
       }
     } catch (err) {
       console.error('Failed loading My Courses:', err);
@@ -139,7 +143,7 @@
     const grid = document.getElementById('mc-courses-grid');
     if (!grid) return;
     if (!courses.length) {
-      grid.innerHTML = '<div class="glass-panel" style="padding:28px; text-align:center; color:var(--text-muted);">No courses match this filter.</div>';
+      grid.innerHTML = '<div class="glass-panel" style="padding:28px; text-align:center; color:var(--text-muted);">No courses added yet. Click <strong>+ Add Course</strong> to create your first personal course!</div>';
       return;
     }
     grid.innerHTML = courses.map(c => `

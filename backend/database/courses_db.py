@@ -282,7 +282,6 @@ def _get_all_lectures_raw(uid: str) -> List[Dict[str, Any]]:
 
 def get_courses(status_filter: Optional[str] = None, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
     uid = get_effective_user_id(user_id)
-    seed_default_webdev_course(uid)
 
     if _sb_ready("courses"):
         sb = get_supabase_client()
@@ -471,7 +470,6 @@ def get_lecture_timestamps(lecture_id: Optional[str] = None, user_id: Optional[s
 
 def get_course_lectures(course_id: str, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
     uid = get_effective_user_id(user_id)
-    seed_default_webdev_course(uid)
     lecs = [l for l in _get_all_lectures_raw(uid) if l.get("course_id") == course_id]
     lecs.sort(key=lambda x: (int(x.get("sort_order") or 0), int(x.get("lecture_number") or 0)))
 

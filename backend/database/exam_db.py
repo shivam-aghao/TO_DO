@@ -1,7 +1,18 @@
 import uuid
 import logging
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, timezone
+try:
+    from zoneinfo import ZoneInfo
+    IST_TZ = ZoneInfo("Asia/Kolkata")
+except Exception:
+    IST_TZ = timezone(timedelta(hours=5, minutes=30))
 from typing import List, Dict, Any, Optional
+
+def ist_today() -> date:
+    try:
+        return datetime.now(IST_TZ).date()
+    except Exception:
+        return (datetime.utcnow() + timedelta(hours=5, minutes=30)).date()
 from backend.database.db import get_connection
 from backend.database.supabase_client import get_supabase_client
 from backend.config import settings
@@ -69,6 +80,37 @@ def init_exam_tables():
 
     conn.commit()
     conn.close()
+    seed_semester_timetable()
+
+
+SEMESTER_TIMETABLE_SEED = [
+    ("2026-12-07", "OE", "Open Elective", "11:00", 3, "#8B5CF6"),
+    ("2026-12-21", "DBMS", "Database Management Systems", "14:00", 6, "#22D3EE"),
+    ("2026-12-23", "CD", "Compiler Design", "14:00", 6, "#A78BFA"),
+    ("2026-12-26", "CAO", "Computer Architecture & Organization", "14:00", 6, "#3B82F6"),
+    ("2026-12-29", "DSS", "Decision Support Systems", "14:00", 6, "#F59E0B"),
+    ("2026-12-31", "MDM 3", "Multidisciplinary Minor 3", "14:00", 3, "#EC4899"),
+    ("2027-01-04", "MDM 4", "Multidisciplinary Minor 4", "14:00", 3, "#10B981"),
+]
+
+
+def seed_semester_timetable():
+    """Seeds the semester examination timetable if exam_subjects is empty."""
+    existing = get_subjects()
+    if existing:
+        return
+    for edate, name, code, etime, num_units, color in SEMESTER_TIMETABLE_SEED:
+        create_subject({
+            "subject_name": name,
+            "subject_code": code,
+            "exam_date": edate,
+            "exam_time": etime,
+            "priority": "High",
+            "target_hours": float(num_units * 3),
+            "cheat_sheet": "",
+            "color": color,
+            "num_units": num_units,
+        })
 
 
 def _compute_subject_readiness(units: List[Dict[str, Any]], pyqs: List[Dict[str, Any]]) -> float:
@@ -88,7 +130,7 @@ def _compute_subject_readiness(units: List[Dict[str, Any]], pyqs: List[Dict[str,
 
 
 def _enrich_exam_subjects(subjects: List[Dict[str, Any]], units_by_sub: Dict[str, List[Dict[str, Any]]], pyqs_by_sub: Dict[str, List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
-    today = date.today()
+    today = ist_today()
     for subj in subjects:
         sid = subj["id"]
         units = units_by_sub.get(sid, [])
@@ -107,6 +149,12 @@ def _enrich_exam_subjects(subjects: List[Dict[str, Any]], units_by_sub: Dict[str
         subj["readiness_pct"] = _compute_subject_readiness(units, pyqs)
         subj["completed_units"] = sum(1 for u in units if u.get("reading_done"))
         subj["total_units"] = len(units)
+        if subj["readiness_pct"] >= 100 or (subj["total_units"] > 0 and subj["completed_units"] == subj["total_units"]):
+            subj["prep_status"] = "Completed"
+        elif subj["readiness_pct"] > 0 or (subj.get("studied_hours") or 0) > 0:
+            subj["prep_status"] = "In Progress"
+        else:
+            subj["prep_status"] = "Not Started"
     return subjects
 
 
@@ -146,6 +194,12 @@ def get_subjects() -> List[Dict[str, Any]]:
 
 
 def create_subject(data: Dict[str, Any]) -> Dict[str, Any]:
+    norm_name = data["subject_name"].strip().lower()
+    norm_date = (data["exam_date"] or "")[:10]
+    for ex in get_subjects():
+        if ex["subject_name"].strip().lower() == norm_name and (ex.get("exam_date") or "")[:10] == norm_date:
+            raise ValueError(f"Exam for '{data['subject_name'].strip()}' on {norm_date} already exists.")
+
     sid = str(uuid.uuid4())
     uid = settings.DEFAULT_USER_ID
     now_str = datetime.now().isoformat()
@@ -665,6 +719,7 @@ def get_exam_overview() -> Dict[str, Any]:
     conn.close()
 
     upcoming = [s for s in subjects if s["days_left"] >= 0]
+    completed_exams = [s for s in subjects if s["days_left"] < 0]
     nearest = upcoming[0] if upcoming else (subjects[0] if subjects else None)
 
     avg_readiness = round(sum(s["readiness_pct"] for s in subjects) / len(subjects), 1) if subjects else 0.0
@@ -688,14 +743,34 @@ def get_exam_overview() -> Dict[str, Any]:
 
     return {
         "total_subjects": len(subjects),
+        "completed_exams": len(completed_exams),
+        "remaining_exams": len(upcoming),
         "overall_readiness": avg_readiness,
         "total_hours_logged": total_hours,
         "nearest_exam": {
+            "id": nearest["id"],
             "subject_name": nearest["subject_name"],
+            "subject_code": nearest.get("subject_code", ""),
             "days_left": nearest["days_left"],
             "exam_date": nearest["exam_date"],
-            "readiness_pct": nearest["readiness_pct"]
+            "exam_time": nearest.get("exam_time", "10:00"),
+            "readiness_pct": nearest["readiness_pct"],
+            "prep_status": nearest.get("prep_status", "Not Started"),
         } if nearest else None,
+        "upcoming_exams": [
+            {
+                "id": s["id"],
+                "subject_name": s["subject_name"],
+                "subject_code": s.get("subject_code", ""),
+                "exam_date": s["exam_date"],
+                "exam_time": s.get("exam_time", "10:00"),
+                "days_left": s["days_left"],
+                "readiness_pct": s["readiness_pct"],
+                "prep_status": s.get("prep_status", "Not Started"),
+                "color": s.get("color", "#8B5CF6"),
+            }
+            for s in upcoming
+        ],
         "streak": streak,
         "insight": {
             "summary": urgency_msg,

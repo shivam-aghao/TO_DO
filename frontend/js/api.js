@@ -1,7 +1,21 @@
 // AIRA — Centralized API Client
-const API_BASE = window.location.origin && window.location.origin.startsWith('http')
+const _isLocalHost = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+const API_BASE = (window.location.origin && window.location.origin.startsWith('http') && !(_isLocalHost && window.location.port && window.location.port !== '8000'))
   ? window.location.origin
-  : 'http://127.0.0.1:8000';
+  : `http://${window.location.hostname || '127.0.0.1'}:8000`;
+
+// Ensure direct fetch('/api/...') calls also route to the FastAPI backend when served via Live Server
+if (typeof window !== 'undefined' && typeof window.fetch === 'function' && API_BASE !== window.location.origin) {
+  const _origFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    if (typeof input === 'string' && input.startsWith('/api/')) {
+      input = `${API_BASE}${input}`;
+    } else if (input instanceof Request && input.url.startsWith(window.location.origin + '/api/')) {
+      input = new Request(input.url.replace(window.location.origin, API_BASE), input);
+    }
+    return _origFetch(input, init);
+  };
+}
 
 function getAuthHeaders(extra = {}) {
   const headers = { ...extra };

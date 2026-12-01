@@ -4,56 +4,68 @@
    ============================================================================== */
 
 :root {
-  /* Core Foundation Colors (AIRA Productivity OS) */
-  --bg-primary: #090D18;
-  --bg-secondary: #141B2D;
-  --bg-tertiary: #171F33;
+  /* Core Foundation Colors (AIRA Futuristic Theme) */
+  --bg-primary: #05050F;
+  --bg-secondary: #0B1020;
+  --bg-tertiary: #11182B;
+  --bg-card: #11182B;
+  --bg-card-hover: #17213A;
 
   /* Glassmorphism Surfaces */
-  --surface: rgba(20, 27, 45, 0.78);
-  --surface-card: rgba(23, 31, 51, 0.85);
-  --surface-hover: rgba(34, 45, 74, 0.9);
-  --surface-elevated: rgba(28, 37, 61, 0.92);
-  --surface-input: rgba(9, 13, 24, 0.85);
+  --surface: rgba(11, 16, 32, 0.82);
+  --surface-card: rgba(17, 24, 43, 0.88);
+  --surface-hover: rgba(23, 33, 58, 0.94);
+  --surface-elevated: rgba(23, 33, 58, 0.96);
+  --surface-input: rgba(5, 5, 15, 0.85);
 
   /* Borders */
-  --border: rgba(255, 255, 255, 0.08);
+  --border-color: rgba(139, 92, 246, 0.18);
+  --border: rgba(139, 92, 246, 0.18);
   --border-light: rgba(255, 255, 255, 0.14);
-  --border-purple: rgba(108, 99, 255, 0.28);
-  --border-purple-glow: rgba(108, 99, 255, 0.5);
+  --border-purple: rgba(139, 92, 246, 0.32);
+  --border-purple-glow: rgba(139, 92, 246, 0.52);
 
-  /* Primary Accent System (#6C63FF Indigo-Purple) */
-  --purple-300: #A5B4FC;
-  --purple-400: #8B84FF;
-  --purple-500: #6C63FF;
-  --purple-600: #5A52E0;
-  --purple-700: #4A42C4;
-  --purple-800: #39329E;
-  --purple-900: #1E1B5E;
+  /* Accent Tokens */
+  --accent-purple: #8B5CF6;
+  --accent-violet: #A78BFA;
+  --accent-cyan: #22D3EE;
+  --accent-blue: #3B82F6;
+  --success: #22C55E;
+  --warning: #F59E0B;
+  --danger: #EF4444;
 
-  /* Secondary Accent System (#00C9A7 Emerald-Teal) */
-  --cyan-300: #5EEAD4;
-  --cyan-400: #00C9A7;
-  --cyan-500: #00B092;
-  --cyan-glow: rgba(0, 201, 167, 0.25);
+  /* Primary Accent System */
+  --purple-300: #C4B5FD;
+  --purple-400: #A78BFA;
+  --purple-500: #8B5CF6;
+  --purple-600: #7C3AED;
+  --purple-700: #6D28D9;
+  --purple-800: #5B21B6;
+  --purple-900: #2E1065;
+
+  /* Secondary Accent System (Cyan) */
+  --cyan-300: #67E8F9;
+  --cyan-400: #22D3EE;
+  --cyan-500: #06B6D4;
+  --cyan-glow: rgba(34, 211, 238, 0.25);
 
   /* Primary Gradient */
-  --gradient-primary: linear-gradient(90deg, #6C63FF 0%, #4F46E5 50%, #00C9A7 100%);
-  --gradient-hover: linear-gradient(90deg, #7C74FF 0%, #5A52E0 50%, #14D8B6 100%);
-  --gradient-text: linear-gradient(90deg, #F5F7FF 0%, #F5F7FF 55%, #A5B4FC 82%, #00C9A7 100%);
-  --gradient-cyan-purple: linear-gradient(135deg, #6C63FF, #00C9A7);
+  --gradient-primary: linear-gradient(90deg, #8B5CF6 0%, #6366F1 50%, #22D3EE 100%);
+  --gradient-hover: linear-gradient(90deg, #A78BFA 0%, #818CF8 50%, #67E8F9 100%);
+  --gradient-text: linear-gradient(90deg, #F8FAFC 0%, #F8FAFC 55%, #A78BFA 82%, #22D3EE 100%);
+  --gradient-cyan-purple: linear-gradient(135deg, #8B5CF6, #22D3EE);
 
   /* Priority Colors */
   --priority-low: #64748B;
-  --priority-medium: #6C63FF;
+  --priority-medium: #8B5CF6;
   --priority-high: #F59E0B;
-  --priority-urgent: #F43F5E;
+  --priority-urgent: #EF4444;
 
   /* Text Colors */
-  --text-primary: #F5F7FF;
-  --text-secondary: #D4DCF0;
-  --text-muted: #A0A8BD;
-  --text-dim: #737D96;
+  --text-primary: #F8FAFC;
+  --text-secondary: #A1A1AA;
+  --text-muted: #A1A1AA;
+  --text-dim: #71717A;
 
   /* Heatmap Purple Scale */
   --heat-0: #11101C;
@@ -83,6 +95,15 @@
   --glow-cyan: 0 0 20px rgba(34, 211, 238, 0.25);
 
   --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Ensure mobile-only elements are always hidden on desktop */
+.mobile-pill-nav,
+.mobile-drawer-backdrop,
+.mobile-brand-chip,
+.mobile-ai-toggle-btn,
+.mobile-drawer-actions {
+  display: none;
 }
 
 /* Base Reset & Atmospheric Background */

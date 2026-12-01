@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Query
 from datetime import date
 from backend.services import analytics_service
-from backend.database import db
+from backend.database import db, exam_db
 
 router = APIRouter(prefix="/api/calendar", tags=["Calendar"])
 
@@ -18,10 +18,19 @@ def get_calendar_month(
 @router.get("/date/{date_str}")
 def get_tasks_for_date(date_str: str):
     tasks = db.get_tasks(task_date=date_str, sort_by="time")
+    exams = [s for s in exam_db.get_subjects() if (s.get("exam_date") or "")[:10] == date_str]
+    study_sessions = db.get_study_sessions(date_str=date_str, limit=50)
+    from backend.database import study_planner_db
+    revisions = [r for r in study_planner_db._get_all_revisions_raw() if (r.get("due_date") or "")[:10] == date_str]
+    mock_tests = [m for m in study_planner_db.get_mock_tests() if (m.get("test_date") or "")[:10] == date_str]
     return {
         "date": date_str,
         "total": len(tasks),
         "completed": len([t for t in tasks if t.get("completed")]),
-        "tasks": tasks
+        "tasks": tasks,
+        "exams": exams,
+        "study_sessions": study_sessions,
+        "revisions": revisions,
+        "mock_tests": mock_tests,
     }
 

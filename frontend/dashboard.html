@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/tasks.css">
-  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/style.css?v=20261201c">
+  <link rel="stylesheet" href="css/dashboard.css?v=20261201c">
+  <link rel="stylesheet" href="css/tasks.css?v=20261201c">
+  <link rel="stylesheet" href="css/responsive.css?v=20261201c">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -160,54 +160,156 @@
             </div>
           </section>
 
-          <!-- 2. Horizontal Stats Bar (Monochromatic & Clean) -->
-          <section class="stats-bar">
-            <!-- Stat 1: Today's Tasks -->
+          <!-- 2. Productivity Overview (5 Statistic Cards) -->
+          <section class="stats-bar stats-bar-5">
+            <!-- Stat 1: Total Tasks -->
             <div class="stat-item">
               <div class="stat-icon-wrap">
-                <i class="fa-solid fa-circle-dot"></i>
+                <i class="fa-solid fa-layer-group"></i>
               </div>
               <div class="stat-meta">
-                <span class="stat-label">Today</span>
-                <span class="stat-value" id="bar-today-tasks">0 / 0</span>
-                <span class="stat-subtext">Tasks Completed</span>
+                <span class="stat-label">Total Tasks</span>
+                <span class="stat-value" id="ov-total-tasks">0</span>
+                <span class="stat-subtext">Today: <span id="bar-today-tasks">0 / 0</span></span>
               </div>
             </div>
 
-            <!-- Stat 2: Focus Time -->
+            <!-- Stat 2: Completed Tasks -->
             <div class="stat-item">
-              <div class="stat-icon-wrap">
-                <i class="fa-regular fa-clock"></i>
+              <div class="stat-icon-wrap" style="color: var(--success);">
+                <i class="fa-solid fa-circle-check"></i>
               </div>
               <div class="stat-meta">
-                <span class="stat-label">Focus</span>
-                <span class="stat-value" id="bar-focus-time">00h 00m</span>
-                <span class="stat-subtext">Study Time</span>
+                <span class="stat-label">Completed</span>
+                <span class="stat-value" id="ov-completed-tasks">0</span>
+                <span class="stat-subtext">Focus: <span id="bar-focus-time">00h 00m</span></span>
               </div>
             </div>
 
-            <!-- Stat 3: Streak -->
+            <!-- Stat 3: Pending Tasks -->
             <div class="stat-item">
-              <div class="stat-icon-wrap">
-                <i class="fa-solid fa-fire"></i>
+              <div class="stat-icon-wrap" style="color: var(--accent-violet);">
+                <i class="fa-regular fa-hourglass-half"></i>
               </div>
               <div class="stat-meta">
-                <span class="stat-label">Streak</span>
-                <span class="stat-value" id="bar-streak-days">0 Days</span>
-                <span class="stat-subtext">Keep going!</span>
+                <span class="stat-label">Pending</span>
+                <span class="stat-value" id="ov-pending-tasks">0</span>
+                <span class="stat-subtext">Streak: <span id="bar-streak-days">0 Days</span></span>
               </div>
             </div>
 
-            <!-- Stat 4: Productivity Score -->
+            <!-- Stat 4: Overdue Tasks -->
             <div class="stat-item">
-              <div class="stat-icon-wrap">
+              <div class="stat-icon-wrap" style="color: var(--danger);">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <div class="stat-meta">
+                <span class="stat-label">Overdue</span>
+                <span class="stat-value" id="ov-overdue-tasks">0</span>
+                <span class="stat-subtext">Needs attention</span>
+              </div>
+            </div>
+
+            <!-- Stat 5: Today's Productivity % -->
+            <div class="stat-item">
+              <div class="stat-icon-wrap" style="color: var(--cyan-400);">
                 <i class="fa-solid fa-chart-simple"></i>
               </div>
               <div class="stat-meta">
                 <span class="stat-label">Productivity</span>
                 <span class="stat-value" id="bar-productivity-score">0%</span>
-                <span class="stat-subtext" style="color: var(--cyan-400);">Current Score</span>
+                <span class="stat-subtext" style="color: var(--cyan-400);">Today's Score</span>
               </div>
+            </div>
+          </section>
+
+          <!-- 2b. Quick Actions Bar -->
+          <section class="quick-actions-strip" aria-label="Quick Actions">
+            <button type="button" class="quick-action-chip" data-open-task-modal>
+              <i class="fa-solid fa-plus"></i>
+              <span>Add New Task</span>
+            </button>
+            <a href="study.html" class="quick-action-chip">
+              <i class="fa-solid fa-stopwatch"></i>
+              <span>Start Focus Session</span>
+            </a>
+            <a href="notes.html" class="quick-action-chip">
+              <i class="fa-regular fa-note-sticky"></i>
+              <span>Add Note</span>
+            </a>
+            <a href="goals.html" class="quick-action-chip">
+              <i class="fa-solid fa-bullseye"></i>
+              <span>Create Goal</span>
+            </a>
+            <button type="button" class="quick-action-chip" id="customize-cards-btn">
+              <i class="fa-solid fa-sliders"></i>
+              <span>Customize Cards</span>
+            </button>
+          </section>
+
+          <!-- 2c. Semester Exam Alerts & Live Countdown Widget -->
+          <div id="dash-exam-alert-banner" class="dash-exam-alert" style="display: none;"></div>
+          <section class="dash-exams-section">
+            <div class="glass-panel dash-next-exam-card" id="dash-next-exam-card">
+              <div class="panel-header" style="margin-bottom: 10px;">
+                <h3 class="panel-title">
+                  <i class="fa-solid fa-graduation-cap" style="color: var(--cyan-400);"></i>
+                  Next Upcoming Exam
+                </h3>
+                <a href="exams.html" class="panel-action-link">Sem Exams →</a>
+              </div>
+              <div class="next-exam-main">
+                <div>
+                  <div class="next-exam-name" id="dash-next-exam-name">Loading...</div>
+                  <div class="next-exam-meta" id="dash-next-exam-meta">--</div>
+                </div>
+                <div class="next-exam-countdown" id="dash-next-exam-countdown">--d : --h : --m : --s</div>
+              </div>
+              <div class="next-exam-stats-row">
+                <span class="exam-pill">Total: <strong id="dash-exams-total">0</strong></span>
+                <span class="exam-pill" style="color: var(--success);">Completed: <strong id="dash-exams-completed">0</strong></span>
+                <span class="exam-pill" style="color: var(--cyan-400);">Remaining: <strong id="dash-exams-remaining">0</strong></span>
+              </div>
+              <div style="margin-top: 12px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:var(--text-muted); margin-bottom:5px;">
+                  <span>Exam Readiness &amp; Time Window</span>
+                  <span id="dash-next-exam-days-pill" style="color:var(--cyan-400); font-weight:700;">--</span>
+                </div>
+                <div style="height:6px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden;">
+                  <div id="dash-next-exam-progress" style="height:100%; width:0%; background:var(--gradient-primary); transition:width 0.4s ease;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-panel dash-upcoming-exams-card">
+              <div class="panel-header" style="margin-bottom: 10px;">
+                <h3 class="panel-title">
+                  <i class="fa-regular fa-calendar-days" style="color: var(--purple-400);"></i>
+                  Upcoming Exams
+                </h3>
+                <a href="exams.html" class="panel-action-link">Prep Tracker →</a>
+              </div>
+              <div class="dash-upcoming-exams-list" id="dash-upcoming-exams-list">
+                <!-- Populated by dashboard.js -->
+              </div>
+            </div>
+          </section>
+
+          <!-- 2d. Study Planner & Revision Summary -->
+          <section class="glass-panel" id="dash-study-planner-card" style="padding: 18px 20px;">
+            <div class="panel-header" style="margin-bottom: 12px;">
+              <h3 class="panel-title">
+                <i class="fa-solid fa-repeat" style="color: var(--cyan-400);"></i>
+                Study Planner &amp; Revisions
+              </h3>
+              <a href="study.html" class="panel-action-link">Open Study Planner →</a>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px;" id="dash-sp-summary-grid">
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);"><span style="font-size:0.72rem; color:var(--text-muted);">TODAY'S PLANS</span><div id="dash-sp-plans" style="font-size:1.25rem; font-weight:800; color:#fff;">0</div></div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);"><span style="font-size:0.72rem; color:var(--text-muted);">REVISIONS DUE</span><div id="dash-sp-revs" style="font-size:1.25rem; font-weight:800; color:#F472B6;">0</div></div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);"><span style="font-size:0.72rem; color:var(--text-muted);">OVERALL PREP</span><div id="dash-sp-prep" style="font-size:1.25rem; font-weight:800; color:var(--cyan-400);">0%</div></div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);"><span style="font-size:0.72rem; color:var(--text-muted);">PENDING CHAPTERS</span><div id="dash-sp-pending" style="font-size:1.25rem; font-weight:800; color:var(--purple-300);">0</div></div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);"><span style="font-size:0.72rem; color:var(--text-muted);">WEAK TOPICS</span><div id="dash-sp-weak" style="font-size:0.84rem; font-weight:600; color:var(--warning); margin-top:4px;">None</div></div>
             </div>
           </section>
 
@@ -221,7 +323,7 @@
                   <i class="fa-solid fa-chart-pie" style="color: var(--purple-400);"></i>
                   Today's Progress
                 </h3>
-                <a href="analytics.html" class="panel-action-link">View Details â†’</a>
+                <a href="analytics.html" class="panel-action-link">View Details →</a>
               </div>
 
               <div class="progress-content-wrap">
@@ -281,7 +383,7 @@
                   <i class="fa-solid fa-crosshairs" style="color: var(--purple-400);"></i>
                   Today's Mission
                 </h3>
-                <a href="tasks.html" class="panel-action-link">View All â†’</a>
+                <a href="tasks.html" class="panel-action-link">View All →</a>
               </div>
 
               <!-- Quick Add Mission -->
@@ -306,8 +408,36 @@
               </div>
             </div>
 
-            <!-- Column 3: Right Side (Study Focus + Consistency Engine) -->
+            <!-- Column 3: Right Side (Focus Widget + Study Focus + Consistency Engine) -->
             <div class="right-column-wrap">
+              <!-- Card 0: Functional Pomodoro Focus Widget -->
+              <div class="glass-panel dash-pomo-panel">
+                <div class="panel-header" style="margin-bottom: 10px;">
+                  <h3 class="panel-title">
+                    <i class="fa-solid fa-stopwatch" style="color: var(--cyan-400);"></i>
+                    Focus Timer
+                  </h3>
+                  <a href="study.html" class="panel-action-link">Full Focus →</a>
+                </div>
+                <div class="dash-pomo-presets" id="dash-pomo-presets">
+                  <button type="button" class="pomo-preset-btn active" data-mins="25" data-mode="Focus">25m</button>
+                  <button type="button" class="pomo-preset-btn" data-mins="5" data-mode="Short Break">5m</button>
+                  <button type="button" class="pomo-preset-btn" data-mins="50" data-mode="Deep Work">50m</button>
+                  <button type="button" class="pomo-preset-btn" data-mins="10" data-mode="Long Break">10m</button>
+                </div>
+                <div class="dash-pomo-body">
+                  <div class="dash-pomo-time" id="dash-pomo-time">25:00</div>
+                  <div class="dash-pomo-controls">
+                    <button type="button" class="btn btn-primary btn-sm" id="dash-pomo-toggle">
+                      <i class="fa-solid fa-play"></i> <span>Start</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="dash-pomo-reset" title="Reset Timer">
+                      <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <!-- Card A: Study Focus -->
               <div class="glass-panel study-focus-panel">
                 <div class="panel-header" style="margin-bottom: 0;">
@@ -315,7 +445,7 @@
                     <i class="fa-solid fa-book-bookmark" style="color: var(--purple-400);"></i>
                     Study Focus
                   </h3>
-                  <a href="study.html" class="panel-action-link">View Details â†’</a>
+                  <a href="study.html" class="panel-action-link">View Details →</a>
                 </div>
 
                 <div class="study-focus-hero">
@@ -343,14 +473,14 @@
                     <i class="fa-solid fa-atom" style="color: var(--purple-400);"></i>
                     Consistency Engine
                   </h3>
-                  <a href="streaks.html" class="panel-action-link">View Details â†’</a>
+                  <a href="streaks.html" class="panel-action-link">View Details →</a>
                 </div>
 
                 <div class="consistency-streak-row">
-                  <div class="streak-flame-bubble">ðŸ”¥</div>
+                  <div class="streak-flame-bubble">🔥</div>
                   <div class="streak-details">
                     <h3 id="engine-current-streak">0 Days</h3>
-                    <p>Current Streak &nbsp;â€¢&nbsp; Best: <span id="engine-best-streak" style="color: var(--text-primary);">0 Days</span></p>
+                    <p>Current Streak &nbsp;•&nbsp; Best: <span id="engine-best-streak" style="color: var(--text-primary);">0 Days</span></p>
                   </div>
                 </div>
 
@@ -424,7 +554,7 @@
                   <i class="fa-regular fa-calendar-check" style="color: var(--purple-400);"></i>
                   Upcoming Schedule
                 </h3>
-                <a href="calendar.html" class="panel-action-link">View All â†’</a>
+                <a href="calendar.html" class="panel-action-link">View All →</a>
               </div>
 
               <div class="timeline-list" id="upcoming-timeline-list">
@@ -558,7 +688,7 @@
 
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
-  <script src="js/common.js"></script>
-  <script src="js/dashboard.js"></script>
+  <script src="js/common.js?v=20261201c"></script>
+  <script src="js/dashboard.js?v=20261201c"></script>
 </body>
 </html>

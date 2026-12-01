@@ -70,7 +70,10 @@ def list_subjects():
 def add_subject(payload: SubjectCreate):
     if not payload.subject_name.strip():
         raise HTTPException(status_code=400, detail="Subject name is required")
-    return {"success": True, "subject": exam_db.create_subject(payload.dict())}
+    try:
+        return {"success": True, "subject": exam_db.create_subject(payload.dict())}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.put("/subjects/{subject_id}")

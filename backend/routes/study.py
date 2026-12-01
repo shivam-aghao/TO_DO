@@ -1,11 +1,12 @@
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
 from typing import Optional, List
 from backend.models.schemas import (
     SubjectCreate, SubjectUpdate, SubjectResponse,
     StudySessionCreate, StudySessionResponse,
     StudyGoalCreate, StudyGoalUpdate, StudyGoalResponse
 )
-from backend.database import db
+from backend.database import db, study_planner_db
 from backend.services import study_service
 
 router = APIRouter(prefix="/api/study", tags=["Study Mode"])
@@ -122,4 +123,155 @@ def delete_study_goal(goal_id: str):
     if not success:
         raise HTTPException(status_code=404, detail="Goal not found")
     return {"success": True, "message": "Goal deleted"}
+
+
+# --- Study Topics, Automatic Revisions, Daily Plans & Mock Tests ---
+
+class TopicCreateIn(BaseModel):
+    subject_name: str
+    unit_name: Optional[str] = "Unit 1"
+    chapter_title: str
+    difficulty: Optional[str] = "Medium"
+    status: Optional[str] = "Not Started"
+    notes: Optional[str] = ""
+    important_questions: Optional[str] = ""
+
+
+class TopicUpdateIn(BaseModel):
+    subject_name: Optional[str] = None
+    unit_name: Optional[str] = None
+    chapter_title: Optional[str] = None
+    difficulty: Optional[str] = None
+    status: Optional[str] = None
+    notes: Optional[str] = None
+    important_questions: Optional[str] = None
+
+
+class RevisionRescheduleIn(BaseModel):
+    due_date: str
+
+
+class StudyPlanCreateIn(BaseModel):
+    subject_name: str
+    unit_name: Optional[str] = ""
+    chapter_title: str
+    planned_date: Optional[str] = None
+    planned_time: Optional[str] = "16:00"
+    target_minutes: Optional[int] = 60
+    notes: Optional[str] = ""
+
+
+class MockTestCreateIn(BaseModel):
+    subject_name: str
+    unit_name: Optional[str] = ""
+    test_date: Optional[str] = None
+    total_marks: float
+    obtained_marks: float
+    mistakes: Optional[str] = ""
+    weak_topics: Optional[str] = ""
+    improvement_notes: Optional[str] = ""
+
+
+@router.get("/planner/overview")
+def get_study_planner_overview():
+    return study_planner_db.get_study_planner_overview()
+
+
+@router.get("/topics")
+def list_topics(subject_name: Optional[str] = Query(None)):
+    return study_planner_db.get_topics(subject_name=subject_name)
+
+
+@router.post("/topics", status_code=201)
+def create_topic(payload: TopicCreateIn):
+    if not payload.chapter_title.strip():
+        raise HTTPException(status_code=400, detail="Chapter/Topic title is required")
+    return study_planner_db.create_topic(payload.model_dump())
+
+
+@router.put("/topics/{topic_id}")
+def update_topic(topic_id: str, payload: TopicUpdateIn):
+    updated = study_planner_db.update_topic(topic_id, payload.model_dump(exclude_unset=True))
+    if not updated:
+        raise HTTPException(status_code=404, detail="Topic not found")
+    return updated
+
+
+@router.delete("/topics/{topic_id}")
+def delete_topic(topic_id: str):
+    if not study_planner_db.delete_topic(topic_id):
+        raise HTTPException(status_code=404, detail="Topic not found")
+    return {"success": True}
+
+
+@router.get("/revisions")
+def list_revisions():
+    return study_planner_db.get_revisions_grouped()
+
+
+@router.patch("/revisions/{rev_id}/complete")
+def complete_revision(rev_id: str):
+    updated = study_planner_db.complete_revision(rev_id)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Revision not found")
+    return updated
+
+
+@router.patch("/revisions/{rev_id}/reschedule")
+def reschedule_revision(rev_id: str, payload: RevisionRescheduleIn):
+    updated = study_planner_db.reschedule_revision(rev_id, payload.due_date)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Revision not found")
+    return updated
+
+
+@router.get("/suggestions")
+def get_study_suggestions():
+    return study_planner_db.get_exam_study_suggestions()
+
+
+@router.get("/plans")
+def list_study_plans(planned_date: Optional[str] = Query(None)):
+    return study_planner_db.get_study_plans(planned_date=planned_date)
+
+
+@router.post("/plans", status_code=201)
+def create_study_plan(payload: StudyPlanCreateIn):
+    if not payload.chapter_title.strip():
+        raise HTTPException(status_code=400, detail="Chapter title is required")
+    return study_planner_db.create_study_plan(payload.model_dump())
+
+
+@router.patch("/plans/{plan_id}/toggle")
+def toggle_study_plan(plan_id: str):
+    updated = study_planner_db.toggle_study_plan(plan_id)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Study plan not found")
+    return updated
+
+
+@router.delete("/plans/{plan_id}")
+def delete_study_plan(plan_id: str):
+    if not study_planner_db.delete_study_plan(plan_id):
+        raise HTTPException(status_code=404, detail="Study plan not found")
+    return {"success": True}
+
+
+@router.get("/mock-tests")
+def list_mock_tests():
+    return study_planner_db.get_mock_tests()
+
+
+@router.post("/mock-tests", status_code=201)
+def create_mock_test(payload: MockTestCreateIn):
+    if payload.total_marks <= 0:
+        raise HTTPException(status_code=400, detail="Total marks must be positive")
+    return study_planner_db.create_mock_test(payload.model_dump())
+
+
+@router.delete("/mock-tests/{test_id}")
+def delete_mock_test(test_id: str):
+    if not study_planner_db.delete_mock_test(test_id):
+        raise HTTPException(status_code=404, detail="Mock test not found")
+    return {"success": True}
 

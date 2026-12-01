@@ -90,6 +90,203 @@
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
 }
 
+.stats-bar.stats-bar-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+@media (max-width: 1200px) {
+  .stats-bar.stats-bar-5 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.quick-actions-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.quick-action-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-full);
+  background: var(--bg-card, rgba(17, 24, 43, 0.88));
+  border: 1px solid var(--border-color, rgba(139, 92, 246, 0.18));
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: var(--transition);
+  min-height: 40px;
+}
+
+.quick-action-chip i {
+  color: var(--accent-cyan, #22D3EE);
+}
+
+.quick-action-chip:hover {
+  background: var(--bg-card-hover, rgba(23, 33, 58, 0.94));
+  border-color: var(--accent-purple, #8B5CF6);
+  transform: translateY(-1px);
+}
+
+.dash-pomo-panel {
+  padding: 18px 20px;
+}
+
+.dash-pomo-presets {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.pomo-preset-btn {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.pomo-preset-btn.active {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: var(--accent-purple, #8B5CF6);
+  color: #FFFFFF;
+}
+
+.dash-pomo-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dash-pomo-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: 0.02em;
+}
+
+.dash-pomo-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Semester Exam Dashboard Widget */
+.dash-exam-alert {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #FDE68A;
+  font-size: 0.88rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dash-exams-section {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 960px) {
+  .dash-exams-section {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dash-next-exam-card,
+.dash-upcoming-exams-card {
+  padding: 20px;
+}
+
+.dash-next-exam-card {
+  border-color: rgba(34, 211, 238, 0.3);
+  background: linear-gradient(135deg, rgba(17, 24, 43, 0.94), rgba(30, 27, 94, 0.55));
+}
+
+.next-exam-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.next-exam-name {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.next-exam-meta {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.next-exam-countdown {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--cyan-400);
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(34, 211, 238, 0.1);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+}
+
+.next-exam-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.exam-pill {
+  font-size: 0.78rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.dash-upcoming-exams-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 155px;
+  overflow-y: auto;
+}
+
+.dash-upcoming-exam-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+}
+
 .stat-item {
   padding: 18px 24px;
   display: flex;

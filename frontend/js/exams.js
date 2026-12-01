@@ -3,6 +3,8 @@
  */
 (function () {
   let subjectsCache = [];
+  let examFilterMode = 'all';
+  let examSearchQuery = '';
 
   document.addEventListener('DOMContentLoaded', () => {
     bindEvents();
@@ -27,12 +29,31 @@
     document.getElementById('subj-modal-cancel')?.addEventListener('click', () => subjModal.classList.remove('active'));
     addSubjBtn?.addEventListener('click', () => {
       subjForm.reset();
+      const editId = document.getElementById('ex-edit-id');
+      if (editId) editId.value = '';
+      setText('ex-modal-title', 'ADD SEMESTER EXAM SUBJECT');
+      const unitsInput = document.getElementById('ex-units-count');
+      if (unitsInput) unitsInput.disabled = false;
       const d = new Date();
       d.setDate(d.getDate() + 5);
       document.getElementById('ex-date').value = d.toISOString().split('T')[0];
       subjModal.classList.add('active');
     });
     subjForm?.addEventListener('submit', handleCreateSubject);
+
+    document.getElementById('ex-search-input')?.addEventListener('input', (e) => {
+      examSearchQuery = (e.target.value || '').trim().toLowerCase();
+      renderSubjectsAndTimetable();
+    });
+
+    document.querySelectorAll('.ex-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ex-filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        examFilterMode = btn.getAttribute('data-ex-filter') || 'all';
+        renderSubjectsAndTimetable();
+      });
+    });
 
     // Log Study Hours Modal
     const logBtn = document.getElementById('btn-log-hours');
@@ -119,15 +140,63 @@
     try {
       const res = await fetch('/api/exams/subjects');
       subjectsCache = await res.json();
-      const grid = document.getElementById('ex-subjects-grid');
-      if (!grid) return;
+      renderSubjectsAndTimetable();
+    } catch (err) {
+      console.error(err);
+    }
+  }
 
-      if (subjectsCache.length === 0) {
-        grid.innerHTML = `<div class="ex-card" style="grid-column: 1/-1; text-align: center; color: var(--text-dim); padding: 40px;">No semester subjects added yet. Click "+ Add Subject" to start planning!</div>`;
-        return;
+  function renderSubjectsAndTimetable() {
+    const grid = document.getElementById('ex-subjects-grid');
+    if (!grid) return;
+
+    const filtered = subjectsCache.filter(s => {
+      if (examFilterMode === 'upcoming' && s.days_left < 0) return false;
+      if (examFilterMode === 'past' && s.days_left >= 0) return false;
+      if (examSearchQuery) {
+        const hay = `${s.subject_name || ''} ${s.subject_code || ''}`.toLowerCase();
+        if (!hay.includes(examSearchQuery)) return false;
       }
+      return true;
+    });
 
-      grid.innerHTML = subjectsCache.map(s => {
+    const tb = document.getElementById('ex-timetable-body');
+    if (tb) {
+      if (!filtered.length) {
+        tb.innerHTML = '<tr><td colspan="7" style="padding: 16px 8px; color: var(--text-muted);">No matching exams found.</td></tr>';
+      } else {
+        const nextUpcoming = subjectsCache.find(x => x.days_left >= 0);
+        tb.innerHTML = filtered.map(s => {
+          const isNext = nextUpcoming && nextUpcoming.id === s.id;
+          const cdTxt = s.days_left < 0 ? 'Completed' : (s.days_left === 0 ? 'TODAY' : `${s.days_left}d left`);
+          const statusColor = s.prep_status === 'Completed' ? 'var(--success)' : (s.prep_status === 'In Progress' ? 'var(--cyan-400)' : 'var(--text-muted)');
+          return `
+            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); ${isNext ? 'background: rgba(34,211,238,0.06);' : ''}">
+              <td style="padding: 10px 8px; font-family: 'JetBrains Mono', monospace;">${s.exam_date}</td>
+              <td style="padding: 10px 8px;">${s.exam_time || '10:00'}</td>
+              <td style="padding: 10px 8px; font-weight: 700; color: #fff;">
+                ${escapeHtml(s.subject_name)}
+                ${isNext ? '<span style="margin-left:6px; font-size:0.68rem; padding:2px 6px; border-radius:999px; background:rgba(34,211,238,0.18); color:var(--cyan-400);">NEXT</span>' : ''}
+              </td>
+              <td style="padding: 10px 8px; color: ${s.days_left <= 3 && s.days_left >= 0 ? '#F472B6' : 'var(--cyan-400)'}; font-weight:600;">${cdTxt}</td>
+              <td style="padding: 10px 8px;">${s.readiness_pct}% (${s.completed_units}/${s.total_units})</td>
+              <td style="padding: 10px 8px;"><span style="color:${statusColor}; font-weight:600;">${escapeHtml(s.prep_status || 'Not Started')}</span></td>
+              <td style="padding: 10px 8px; white-space: nowrap;">
+                <button class="btn btn-secondary btn-sm" onclick="window.openEditExamModal('${s.id}')" title="Edit Exam" style="padding:4px 8px;"><i class="fa-solid fa-pen"></i></button>
+                <button class="btn btn-secondary btn-sm" onclick="window.deleteExamSubject('${s.id}')" title="Delete Exam" style="padding:4px 8px;"><i class="fa-solid fa-trash-can"></i></button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div class="ex-card" style="grid-column: 1/-1; text-align: center; color: var(--text-dim); padding: 40px;">No semester subjects match your filter. Click "+ Add Subject" to add one!</div>`;
+      return;
+    }
+
+      grid.innerHTML = filtered.map(s => {
         const cdClass = s.days_left <= 3 ? 'cd-urgent' : (s.days_left <= 7 ? 'cd-soon' : 'cd-safe');
         const cdText = s.days_left < 0 ? 'Completed' : (s.days_left === 0 ? 'EXAM TODAY' : `${s.days_left} Days Left`);
 
@@ -166,8 +235,14 @@
                   <span><i class="fa-solid fa-flag"></i> ${s.priority}</span>
                 </div>
               </div>
-              <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <span class="ex-countdown-pill ${cdClass}">${cdText}</span>
+                <button class="btn btn-secondary btn-sm" onclick="window.openEditExamModal('${s.id}')" title="Edit Exam" style="padding: 5px 8px;">
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                <button class="btn btn-secondary btn-sm" onclick="window.createStudyTaskForSubject('${s.id}')" title="Create Study Task in Tasks" style="padding: 5px 8px;">
+                  <i class="fa-solid fa-list-check"></i>
+                </button>
                 <button class="btn btn-secondary btn-sm" onclick="window.deleteExamSubject('${s.id}')" title="Delete Subject" style="padding: 5px 8px;">
                   <i class="fa-solid fa-trash-can"></i>
                 </button>
@@ -200,12 +275,15 @@
             </div>
 
             ${s.cheat_sheet ? `<div class="ex-cheat-box"><strong style="color: var(--purple-300); font-size: 0.72rem; text-transform: uppercase;">Quick Formula / Notes:</strong><br>${escapeHtml(s.cheat_sheet)}</div>` : ''}
+            <div style="display: flex; gap: 8px; margin-top: 6px;">
+              <button class="btn btn-secondary btn-sm" onclick="window.editSubjectNotes('${s.id}')" style="flex: 1;">
+                <i class="fa-regular fa-note-sticky"></i> ${s.cheat_sheet ? 'Edit Notes' : 'Add Notes'}
+              </button>
+              <span style="font-size: 0.75rem; align-self: center; color: var(--text-muted);">Status: <strong style="color: var(--cyan-400);">${escapeHtml(s.prep_status || 'Not Started')}</strong></span>
+            </div>
           </div>
         `;
       }).join('');
-    } catch (err) {
-      console.error(err);
-    }
   }
 
   async function loadPlanner() {
@@ -290,8 +368,29 @@
     }
   }
 
+  window.openEditExamModal = function (subjectId) {
+    const subj = subjectsCache.find(s => s.id === subjectId);
+    if (!subj) return;
+    document.getElementById('ex-edit-id').value = subj.id;
+    setText('ex-modal-title', `EDIT EXAM: ${subj.subject_name}`);
+    document.getElementById('ex-name').value = subj.subject_name || '';
+    document.getElementById('ex-code').value = subj.subject_code || '';
+    document.getElementById('ex-date').value = subj.exam_date || '';
+    document.getElementById('ex-time').value = subj.exam_time || '10:00';
+    document.getElementById('ex-prio').value = subj.priority || 'High';
+    document.getElementById('ex-hours').value = subj.target_hours || 15;
+    const unitsInput = document.getElementById('ex-units-count');
+    if (unitsInput) {
+      unitsInput.value = subj.total_units || 5;
+      unitsInput.disabled = true;
+    }
+    document.getElementById('ex-cheat').value = subj.cheat_sheet || '';
+    document.getElementById('subject-modal-overlay').classList.add('active');
+  };
+
   async function handleCreateSubject(e) {
     e.preventDefault();
+    const editId = document.getElementById('ex-edit-id')?.value || '';
     const payload = {
       subject_name: document.getElementById('ex-name').value.trim(),
       subject_code: document.getElementById('ex-code').value.trim(),
@@ -299,18 +398,30 @@
       exam_time: document.getElementById('ex-time').value || '10:00',
       priority: document.getElementById('ex-prio').value,
       target_hours: parseFloat(document.getElementById('ex-hours').value || '15'),
-      num_units: parseInt(document.getElementById('ex-units-count').value || '5', 10),
       cheat_sheet: document.getElementById('ex-cheat').value.trim()
     };
-    const res = await fetch('/api/exams/subjects', {
-      method: 'POST',
+    if (!editId) {
+      payload.num_units = parseInt(document.getElementById('ex-units-count').value || '5', 10);
+    }
+
+    const url = editId ? `/api/exams/subjects/${editId}` : '/api/exams/subjects';
+    const method = editId ? 'PUT' : 'POST';
+    const res = await fetch(url, {
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
     if (res.ok) {
       document.getElementById('subject-modal-overlay').classList.remove('active');
-      if (window.showToast) window.showToast('Exam subject added!', 'success');
+      if (window.showToast) window.showToast(editId ? 'Exam updated!' : 'Exam subject added!', 'success');
       refreshAll();
+    } else {
+      let msg = 'Failed to save exam.';
+      try {
+        const err = await res.json();
+        if (err && err.detail) msg = err.detail;
+      } catch (_) {}
+      if (window.showToast) window.showToast(msg, 'error');
     }
   }
 
@@ -381,6 +492,38 @@
   window.deleteExamSubject = async function (subjectId) {
     if (!confirm('Delete this exam subject and all its units?')) return;
     await fetch(`/api/exams/subjects/${subjectId}`, { method: 'DELETE' });
+    refreshAll();
+  };
+
+  window.createStudyTaskForSubject = async function (subjectId) {
+    const subj = subjectsCache.find(s => s.id === subjectId);
+    if (!subj) return;
+    const pendingUnit = (subj.units || []).find(u => !u.reading_done);
+    const defaultTitle = pendingUnit ? `Study ${subj.subject_name}: ${pendingUnit.unit_name}` : `Revise ${subj.subject_name} for Exam`;
+    const title = prompt(`Create study task for ${subj.subject_name}:`, defaultTitle);
+    if (!title || !title.trim()) return;
+    const todayStr = new Date().toISOString().split('T')[0];
+    await api.post('/api/tasks', {
+      title: title.trim(),
+      task_date: todayStr,
+      priority: subj.days_left <= 3 ? 'Urgent' : 'High',
+      category: 'Study',
+      notes: `Exam: ${subj.subject_name} (${subj.exam_date})`
+    });
+    if (window.showToast) window.showToast('Study task added to Tasks & Study Mode!', 'success');
+  };
+
+  window.editSubjectNotes = async function (subjectId) {
+    const subj = subjectsCache.find(s => s.id === subjectId);
+    if (!subj) return;
+    const updated = prompt(`Personal notes / key formulas for ${subj.subject_name}:`, subj.cheat_sheet || '');
+    if (updated === null) return;
+    await fetch(`/api/exams/subjects/${subjectId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cheat_sheet: updated })
+    });
+    if (window.showToast) window.showToast('Subject notes saved!', 'success');
     refreshAll();
   };
 

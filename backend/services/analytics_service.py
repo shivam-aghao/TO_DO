@@ -27,32 +27,22 @@ def calculate_productivity_score(completed: int, total: int, high_prio_comp: int
 
 def get_dashboard_summary() -> Dict[str, Any]:
     today_str = date.today().isoformat()
-    conn = db.get_connection()
-    cursor = conn.cursor()
+    all_tasks = db.get_tasks()
 
-    # Today's tasks
-    cursor.execute("""
-        SELECT 
-            COUNT(*) as total,
-            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as completed,
-            SUM(CASE WHEN LOWER(priority) IN ('high', 'urgent') THEN 1 ELSE 0 END) as high_tot,
-            SUM(CASE WHEN LOWER(priority) IN ('high', 'urgent') AND completed = 1 THEN 1 ELSE 0 END) as high_comp
-        FROM tasks
-        WHERE task_date = ?
-    """, (today_str,))
-    today_row = cursor.fetchone()
-
-    today_total = today_row["total"] or 0
-    today_comp = today_row["completed"] or 0
-    high_tot = today_row["high_tot"] or 0
-    high_comp = today_row["high_comp"] or 0
+    today_tasks = [t for t in all_tasks if t.get("task_date") == today_str]
+    today_total = len(today_tasks)
+    today_comp = sum(1 for t in today_tasks if t.get("completed"))
+    high_tot = sum(1 for t in today_tasks if str(t.get("priority", "")).lower() in ("high", "urgent"))
+    high_comp = sum(1 for t in today_tasks if str(t.get("priority", "")).lower() in ("high", "urgent") and t.get("completed"))
     today_progress = round((today_comp / today_total * 100.0), 1) if today_total > 0 else 0.0
 
-    # All-time completed tasks
-    cursor.execute("SELECT COUNT(*) FROM tasks WHERE completed = 1")
-    total_completed = cursor.fetchone()[0]
-
-    conn.close()
+    total_tasks = len(all_tasks)
+    total_completed = sum(1 for t in all_tasks if t.get("completed"))
+    pending_tasks = total_tasks - total_completed
+    overdue_tasks = sum(
+        1 for t in all_tasks
+        if not t.get("completed") and t.get("task_date") and str(t.get("task_date")) < today_str
+    )
 
     streak_data = calculate_streaks()
     curr_streak = streak_data["current_streak"]
@@ -60,6 +50,10 @@ def get_dashboard_summary() -> Dict[str, Any]:
     prod_score = calculate_productivity_score(today_comp, today_total, high_comp, high_tot, curr_streak)
 
     return {
+        "total_tasks": total_tasks,
+        "completed_tasks": total_completed,
+        "pending_tasks": pending_tasks,
+        "overdue_tasks": overdue_tasks,
         "today_completed": today_comp,
         "today_total": today_total,
         "today_progress_percent": today_progress,
@@ -269,6 +263,29 @@ def get_calendar_month(year: int, month: int) -> Dict[str, Any]:
     day_map = {r["task_date"]: {"total": r["total"], "completed": r["completed"]} for r in cursor.fetchall()}
     conn.close()
 
+    from backend.database import exam_db, study_planner_db
+    exams_by_date: Dict[str, List[Dict[str, Any]]] = {}
+    revs_by_date: Dict[str, int] = {}
+    for r in study_planner_db._get_all_revisions_raw():
+        if r.get("status") != "Completed" and r.get("due_date"):
+            rd = r["due_date"][:10]
+            revs_by_date[rd] = revs_by_date.get(rd, 0) + 1
+    seen_exam_keys = set()
+    for ex in exam_db.get_subjects():
+        ed = (ex.get("exam_date") or "")[:10]
+        key = (ed, ex.get("subject_name", ""))
+        if ed and key not in seen_exam_keys:
+            seen_exam_keys.add(key)
+            exams_by_date.setdefault(ed, []).append({
+                "id": ex["id"],
+                "subject_name": ex["subject_name"],
+                "subject_code": ex.get("subject_code", ""),
+                "exam_time": ex.get("exam_time", "10:00"),
+                "readiness_pct": ex.get("readiness_pct", 0),
+                "prep_status": ex.get("prep_status", "Not Started"),
+                "color": ex.get("color", "#8B5CF6"),
+            })
+
     days_data = []
     for day in range(1, num_days + 1):
         d_str = f"{year:04d}-{month:02d}-{day:02d}"
@@ -292,7 +309,9 @@ def get_calendar_month(year: int, month: int) -> Dict[str, Any]:
             "total_tasks": t,
             "completed_tasks": c,
             "completion_rate": rate,
-            "indicator": indicator
+            "indicator": indicator,
+            "exams": exams_by_date.get(d_str, []),
+            "revisions_due": revs_by_date.get(d_str, 0)
         })
 
     month_name = calendar.month_name[month]

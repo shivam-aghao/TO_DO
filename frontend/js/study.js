@@ -50,6 +50,43 @@ function setupTimerModeButtons() {
       resetTimer();
     });
   });
+
+  // Quick presets (25m Focus, 5m Short Break, 50m Deep Work, 10m Long Break) & Custom input
+  const customInput = document.getElementById('custom-timer-minutes-input');
+  document.querySelectorAll('#study-quick-presets [data-preset-mins]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (timerState === 'running' && !confirm('Switch preset and reset timer?')) return;
+      const mins = parseInt(btn.getAttribute('data-preset-mins'), 10) || 25;
+      const phase = btn.getAttribute('data-preset-phase') || 'study';
+      clearInterval(timerInterval);
+      timerState = 'stopped';
+      if (phase === 'short_break') {
+        timerMode = 'pomodoro';
+        pomodoroPhase = 'short_break';
+        pomodoroSettings.shortBreak = mins;
+      } else if (phase === 'long_break') {
+        timerMode = 'pomodoro';
+        pomodoroPhase = 'long_break';
+        pomodoroSettings.longBreak = mins;
+      } else if (phase === 'deep') {
+        timerMode = 'custom';
+        if (customInput) customInput.value = mins;
+      } else {
+        timerMode = 'pomodoro';
+        pomodoroPhase = 'study';
+        pomodoroSettings.study = mins;
+      }
+      modeBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-timer-mode') === timerMode));
+      resetTimer();
+    });
+  });
+  if (customInput) {
+    customInput.addEventListener('change', () => {
+      timerMode = 'custom';
+      modeBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-timer-mode') === 'custom'));
+      if (timerState !== 'running') resetTimer();
+    });
+  }
 }
 
 function setupTimerControls() {

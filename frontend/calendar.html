@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Calendar â€” AIRA</title>
+  <title>Calendar Ã¢â‚¬â€ AIRA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261201c">
   <link rel="stylesheet" href="css/dashboard.css">
   <link rel="stylesheet" href="css/tasks.css">
   <link rel="stylesheet" href="css/calendar.css">
-  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/responsive.css?v=20261201c">
 </head>
 <body>
   <div class="app-container">
@@ -127,7 +127,13 @@
           <div class="calendar-card">
             <div class="calendar-nav-header">
               <h2 class="calendar-month-title" id="cal-month-title">October 2026</h2>
-              <div class="calendar-nav-actions">
+              <div class="calendar-nav-actions" style="flex-wrap: wrap; gap: 8px;">
+                <div class="mission-tabs" id="cal-view-tabs" style="margin: 0;">
+                  <button type="button" class="mission-tab active" data-cal-view="month">Month</button>
+                  <button type="button" class="mission-tab" data-cal-view="week">Week</button>
+                  <button type="button" class="mission-tab" data-cal-view="day">Day</button>
+                  <button type="button" class="mission-tab" data-cal-view="agenda">Agenda</button>
+                </div>
                 <button class="btn btn-secondary btn-icon-btn" id="cal-prev-btn" title="Previous Month">
                   <i class="fa-solid fa-chevron-left"></i>
                 </button>
@@ -142,6 +148,10 @@
 
             <!-- Productivity Legend -->
             <div class="calendar-legend">
+              <div class="legend-item">
+                <span class="legend-dot" style="background:#EC4899;"></span>
+                <span>Semester Exam</span>
+              </div>
               <div class="legend-item">
                 <span class="legend-dot high"></span>
                 <span>Highly Productive (80%+)</span>
@@ -256,7 +266,7 @@
 
           <label class="checkbox-label">
             <input type="checkbox" id="task-is-focus">
-            <span>Set as one of Today's Focus tasks â­</span>
+            <span>Set as one of Today's Focus tasks Ã¢Â­Â</span>
           </label>
         </div>
         <div class="modal-footer">
@@ -307,8 +317,8 @@
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/theme.js"></script>
-  <script src="js/common.js"></script>
-  <script src="js/calendar.js"></script>
+  <script src="js/common.js?v=20261201c"></script>
+  <script src="js/calendar.js?v=20261201b"></script>
 </body>
 </html>
 

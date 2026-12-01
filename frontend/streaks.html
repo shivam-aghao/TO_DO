@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261201c">
   <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/responsive.css?v=20261201c">
 </head>
 <body>
   <div class="app-container">
@@ -116,91 +116,99 @@
       </header>
 
       <main class="page-content">
-        <div style="max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px;">
+        <div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px;">
 
-          <!-- Side-by-Side Streak Heroes -->
-          <div class="streaks-two-col-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
-            <!-- Task Streak Hero -->
-            <div class="dashboard-card" style="border-top: 4px solid var(--warning); text-align: center; padding: 32px 24px;">
-              <div style="font-size: 3rem; margin-bottom: 8px;">ðŸ”¥</div>
-              <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Task Streak</span>
-              <div style="font-size: 3.5rem; font-weight: 900; color: var(--warning); line-height: 1.1; margin: 8px 0;" id="task-streak-big">0 Days</div>
-              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 16px;">
-                Requires at least 1 completed task per day.
-              </p>
-              <div style="display: flex; justify-content: center; gap: 20px; font-size: 0.85rem; padding-top: 14px; border-top: 1px solid var(--border-color);">
-                <span>Best: <strong id="task-streak-best" style="color: var(--text-primary);">0 Days</strong></span>
-                <span>Active Days: <strong id="task-active-days" style="color: var(--text-primary);">0</strong></span>
+          <!-- 1. Streak Overview Hero & KPIs -->
+          <div class="dashboard-card" style="padding: 26px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px;">
+              <div style="display:flex; align-items:center; gap:18px;">
+                <div style="width:72px; height:72px; border-radius:20px; background:linear-gradient(135deg, rgba(139,92,246,0.25), rgba(34,211,238,0.2)); border:1px solid rgba(139,92,246,0.4); display:flex; align-items:center; justify-content:center; font-size:2.2rem;">🔥</div>
+                <div>
+                  <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em;">Current Streak</span>
+                  <div id="st-current-big" style="font-size:2.6rem; font-weight:900; color:#fff; line-height:1.1;">0 Days</div>
+                  <div id="st-today-pill" style="font-size:0.82rem; margin-top:4px; color:var(--text-secondary);">Today: Checking...</div>
+                </div>
               </div>
-            </div>
-
-            <!-- Study Streak Hero -->
-            <div class="dashboard-card" style="border-top: 4px solid var(--primary); text-align: center; padding: 32px 24px;">
-              <div style="font-size: 3rem; margin-bottom: 8px;">ðŸ“š</div>
-              <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Study Streak</span>
-              <div style="font-size: 3.5rem; font-weight: 900; color: var(--primary); line-height: 1.1; margin: 8px 0;" id="study-streak-big">0 Days</div>
-              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 16px;">
-                Requires at least 30 minutes of study per day.
-              </p>
-              <div style="display: flex; justify-content: center; gap: 20px; font-size: 0.85rem; padding-top: 14px; border-top: 1px solid var(--border-color);">
-                <span>Best: <strong id="study-streak-best" style="color: var(--text-primary);">0 Days</strong></span>
-                <span>Active Days: <strong id="study-active-days" style="color: var(--text-primary);">0</strong></span>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:12px; flex:1; min-width:260px;">
+                <div class="kpi-card" style="padding:14px;"><span style="font-size:0.72rem; color:var(--text-muted);">LONGEST STREAK</span><strong id="st-best" style="font-size:1.3rem; color:var(--cyan-400);">0 Days</strong></div>
+                <div class="kpi-card" style="padding:14px;"><span style="font-size:0.72rem; color:var(--text-muted);">ACTIVE DAYS</span><strong id="st-total-days" style="font-size:1.3rem; color:#fff;">0 Days</strong></div>
+                <div class="kpi-card" style="padding:14px;"><span style="font-size:0.72rem; color:var(--text-muted);">LAST ACTIVE</span><strong id="st-last-active" style="font-size:1rem; color:var(--purple-300);">--</strong></div>
+                <div class="kpi-card" style="padding:14px;"><span style="font-size:0.72rem; color:var(--text-muted);">MONTHLY RATE</span><strong id="st-monthly-pct" style="font-size:1.3rem; color:var(--success);">0%</strong></div>
               </div>
             </div>
           </div>
 
-          <!-- Milestones & Badges -->
-          <div class="dashboard-card">
-            <div class="card-title-row">
-              <h3 class="card-title"><i class="fa-solid fa-medal" style="color: var(--warning);"></i> Consistency Milestones</h3>
+          <!-- 2. Weekly Mon-Sun Tracker + Settings -->
+          <div class="streaks-two-col-grid" style="display:grid; grid-template-columns: 1.2fr 1fr; gap:20px;">
+            <div class="dashboard-card" style="padding:22px;">
+              <div class="card-title-row" style="margin-bottom:14px;">
+                <h3 class="card-title"><i class="fa-solid fa-calendar-week" style="color:var(--cyan-400);"></i> Weekly Streak Tracker (Mon–Sun)</h3>
+                <span id="st-weekly-summary" style="font-size:0.82rem; color:var(--cyan-400); font-weight:700;">0 / 5 Days (0%)</span>
+              </div>
+              <div id="st-week-row" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:8px; margin-bottom:16px;"></div>
+              <div style="height:8px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden;">
+                <div id="st-weekly-bar" style="height:100%; width:0%; background:var(--gradient-primary); transition:width 0.4s ease;"></div>
+              </div>
             </div>
-            
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px;">
-              <div class="kpi-card" style="align-items: center; text-align: center; padding: 20px;">
-                <div style="font-size: 2rem; margin-bottom: 6px;">ðŸ¥‰</div>
-                <strong style="font-size: 1rem;">7 Days</strong>
-                <span style="font-size: 0.75rem; color: var(--success); margin-top: 4px;"><i class="fa-solid fa-check"></i> Unlocked</span>
-              </div>
 
-              <div class="kpi-card" style="align-items: center; text-align: center; padding: 20px;">
-                <div style="font-size: 2rem; margin-bottom: 6px;">ðŸ¥ˆ</div>
-                <strong style="font-size: 1rem;">14 Days</strong>
-                <span style="font-size: 0.75rem; color: var(--warning); margin-top: 4px;" id="badge-14-status">Almost there</span>
+            <div class="dashboard-card" style="padding:22px;">
+              <div class="card-title-row" style="margin-bottom:12px;">
+                <h3 class="card-title"><i class="fa-solid fa-sliders" style="color:var(--purple-400);"></i> Streak Rules &amp; Reminders</h3>
               </div>
-
-              <div class="kpi-card" style="align-items: center; text-align: center; padding: 20px;">
-                <div style="font-size: 2rem; margin-bottom: 6px;">ðŸ¥‡</div>
-                <strong style="font-size: 1rem;">30 Days</strong>
-                <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Locked</span>
-              </div>
-
-              <div class="kpi-card" style="align-items: center; text-align: center; padding: 20px;">
-                <div style="font-size: 2rem; margin-bottom: 6px;">ðŸ’Ž</div>
-                <strong style="font-size: 1rem;">50 Days</strong>
-                <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Locked</span>
-              </div>
-
-              <div class="kpi-card" style="align-items: center; text-align: center; padding: 20px;">
-                <div style="font-size: 2rem; margin-bottom: 6px;">ðŸ‘‘</div>
-                <strong style="font-size: 1rem;">100 Days</strong>
-                <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Mastery</span>
-              </div>
+              <form id="streak-settings-form" style="display:flex; flex-direction:column; gap:10px; font-size:0.85rem;">
+                <div style="display:flex; flex-wrap:wrap; gap:12px;">
+                  <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" name="qtype" value="tasks" checked> Tasks</label>
+                  <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" name="qtype" value="study_sessions" checked> Study Sessions</label>
+                  <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" name="qtype" value="habits" checked> Habits</label>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                  <div>
+                    <label style="font-size:0.74rem; color:var(--text-muted);">Weekly Goal (Days)</label>
+                    <input type="number" id="st-set-goal" class="form-input" min="1" max="7" value="5" style="min-height:38px;">
+                  </div>
+                  <div>
+                    <label style="font-size:0.74rem; color:var(--text-muted);">Timezone</label>
+                    <select id="st-set-tz" class="form-select" style="min-height:38px;">
+                      <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+                      <option value="UTC">UTC</option>
+                      <option value="America/New_York">America/New_York</option>
+                      <option value="Europe/London">Europe/London</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                  <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="st-set-rem" checked> Daily Streak Reminder</label>
+                  <input type="time" id="st-set-rem-time" class="form-input" value="20:00" style="width:auto; min-height:36px;">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Save Streak Settings</button>
+              </form>
             </div>
           </div>
 
-          <!-- Streak Mechanics Explanation Card -->
-          <div class="dashboard-card">
-            <div class="card-title-row">
-              <h3 class="card-title"><i class="fa-solid fa-circle-question" style="color: var(--info);"></i> How Streaks Work</h3>
+          <!-- 3. Yearly Activity Heatmap + Day Breakdown -->
+          <div class="dashboard-card" style="padding:22px;">
+            <div class="card-title-row" style="margin-bottom:14px;">
+              <h3 class="card-title"><i class="fa-brands fa-github" style="color:var(--purple-400);"></i> Yearly Activity Heatmap</h3>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" class="btn btn-secondary btn-sm" id="hm-prev-year"><i class="fa-solid fa-chevron-left"></i></button>
+                <strong id="hm-year-label">2026</strong>
+                <button type="button" class="btn btn-secondary btn-sm" id="hm-next-year"><i class="fa-solid fa-chevron-right"></i></button>
+              </div>
             </div>
-            <div style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.6; display: flex; flex-direction: column; gap: 12px;">
-              <p>
-                <strong>Strict Date-Based Calculations:</strong> Streaks are computed directly from database timestamps. If a day passes without completing the minimum required tasks or study time, the active streak resets cleanly to 0.
-              </p>
-              <p>
-                <strong>Separation of Concerns:</strong> Your Todo list task streak and your Study Mode streak are completely independent. Editing or duplicating tasks does not artificially increase streaks.
-              </p>
+            <div style="overflow-x:auto; padding-bottom:6px;">
+              <div id="st-yearly-heatmap" style="display:grid; grid-template-rows:repeat(7, 13px); grid-auto-flow:column; gap:4px; min-width:720px;"></div>
             </div>
+            <div id="st-day-inspector" style="margin-top:14px; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.03); border:1px solid var(--border); font-size:0.84rem; color:var(--text-secondary);">
+              Click any day square above to inspect completed tasks, study sessions, and habits for that date.
+            </div>
+          </div>
+
+          <!-- 4. Milestones & Achievements -->
+          <div class="dashboard-card" style="padding:22px;">
+            <div class="card-title-row" style="margin-bottom:14px;">
+              <h3 class="card-title"><i class="fa-solid fa-medal" style="color:var(--warning);"></i> Streak Milestones &amp; Achievements</h3>
+            </div>
+            <div id="st-achievements-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:14px;"></div>
           </div>
 
         </div>
@@ -213,33 +221,126 @@
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/theme.js"></script>
-  <script src="js/common.js"></script>
+  <script src="js/common.js?v=20261201c"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', async () => {
+    let heatmapYear = new Date().getFullYear();
+
+    async function loadStreaksPage() {
+      const user = window.getCurrentUser ? window.getCurrentUser() : null;
+      const uidParam = user && user.id ? `?user_id=${encodeURIComponent(user.id)}` : '';
       try {
-        const [taskStreak, studyStreak] = await Promise.all([
-          api.get('/api/dashboard/streaks'),
-          api.get('/api/study/streak')
-        ]);
-
-        document.getElementById('task-streak-big').textContent = `${taskStreak.current_streak} Days`;
-        document.getElementById('task-streak-best').textContent = `${taskStreak.best_streak} Days`;
-        document.getElementById('task-active-days').textContent = taskStreak.total_active_days;
-
-        document.getElementById('study-streak-big').textContent = `${studyStreak.current_streak} Days`;
-        document.getElementById('study-streak-best').textContent = `${studyStreak.best_streak} Days`;
-        document.getElementById('study-active-days').textContent = studyStreak.total_active_days;
-
-        if (studyStreak.current_streak >= 14 || taskStreak.current_streak >= 14) {
-          const b14 = document.getElementById('badge-14-status');
-          if (b14) {
-            b14.innerHTML = '<i class="fa-solid fa-check"></i> Unlocked';
-            b14.style.color = 'var(--success)';
-          }
-        }
+        const st = await api.get(`/api/dashboard/streaks${uidParam}`);
+        renderStreakOverview(st);
+        await loadHeatmapYear(heatmapYear, uidParam);
       } catch (err) {
         console.error('Failed to load streaks page:', err);
+        showToast('Failed to load streak data', 'error');
       }
+    }
+
+    function renderStreakOverview(st) {
+      document.getElementById('st-current-big').textContent = `${st.current_streak} Day${st.current_streak === 1 ? '' : 's'}`;
+      document.getElementById('st-best').textContent = `${st.best_streak} Days`;
+      document.getElementById('st-total-days').textContent = `${st.total_active_days} Days`;
+      document.getElementById('st-last-active').textContent = st.last_active_date || 'Never';
+      document.getElementById('st-monthly-pct').textContent = `${st.monthly_pct ?? 0}%`;
+
+      const pill = document.getElementById('st-today-pill');
+      if (st.is_active_today) {
+        pill.innerHTML = '<span style="color:var(--success); font-weight:700;"><i class="fa-solid fa-circle-check"></i> Today: Completed</span>';
+      } else {
+        pill.innerHTML = '<span style="color:var(--warning); font-weight:700;"><i class="fa-regular fa-clock"></i> Today: Not Completed Yet</span>';
+      }
+
+      // Weekly tracker
+      document.getElementById('st-weekly-summary').textContent = `${st.weekly_active_days} / ${st.weekly_goal} Days (${st.weekly_pct}%)`;
+      document.getElementById('st-weekly-bar').style.width = `${st.weekly_pct}%`;
+      const weekRow = document.getElementById('st-week-row');
+      weekRow.innerHTML = (st.weekly_tracker || []).map(w => `
+        <div onclick="inspectDay('${w.date}')" style="cursor:pointer; text-align:center; padding:10px 4px; border-radius:12px; border:1px solid ${w.is_today ? 'var(--cyan-400)' : 'var(--border)'}; background:${w.active ? 'rgba(139,92,246,0.2)' : 'rgba(255,255,255,0.03)'};">
+          <div style="font-size:0.72rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">${w.day.toUpperCase()}</div>
+          <div style="font-size:1.1rem; color:${w.active ? 'var(--cyan-400)' : 'var(--text-dim)'};">
+            <i class="fa-solid ${w.active ? 'fa-fire' : 'fa-minus'}"></i>
+          </div>
+        </div>
+      `).join('');
+
+      // Achievements
+      const achGrid = document.getElementById('st-achievements-grid');
+      achGrid.innerHTML = (st.achievements || []).map(a => `
+        <div class="kpi-card" style="align-items:center; text-align:center; padding:18px; border-color:${a.unlocked ? 'rgba(34,211,238,0.45)' : 'var(--border)'}; opacity:${a.unlocked ? '1' : '0.6'};">
+          <div style="font-size:1.7rem; margin-bottom:6px; color:${a.unlocked ? 'var(--cyan-400)' : 'var(--text-dim)'};"><i class="fa-solid ${a.icon}"></i></div>
+          <strong style="font-size:0.95rem;">${a.title}</strong>
+          <span style="font-size:0.76rem; color:var(--text-muted);">${a.days} Day${a.days === 1 ? '' : 's'}</span>
+          <span style="font-size:0.74rem; margin-top:6px; color:${a.unlocked ? 'var(--success)' : 'var(--text-dim)'}; font-weight:600;">
+            ${a.unlocked ? `<i class="fa-solid fa-check"></i> Unlocked (${a.unlocked_at || ''})` : 'Locked'}
+          </span>
+        </div>
+      `).join('');
+
+      // Populate settings form
+      const cfg = st.settings || {};
+      const qtypes = new Set(cfg.qualifying_activity_types || ['tasks', 'study_sessions', 'habits']);
+      document.querySelectorAll('input[name="qtype"]').forEach(cb => { cb.checked = qtypes.has(cb.value); });
+      document.getElementById('st-set-goal').value = cfg.weekly_goal || 5;
+      document.getElementById('st-set-tz').value = cfg.timezone || 'Asia/Kolkata';
+      document.getElementById('st-set-rem').checked = cfg.reminder_enabled !== false;
+      document.getElementById('st-set-rem-time').value = cfg.reminder_time || '20:00';
+    }
+
+    async function loadHeatmapYear(year, uidParam = '') {
+      document.getElementById('hm-year-label').textContent = year;
+      const sep = uidParam ? '&' : '?';
+      const hm = await api.get(`/api/dashboard/streaks/heatmap${uidParam}${sep}year=${year}`);
+      const grid = document.getElementById('st-yearly-heatmap');
+      const colors = ['rgba(255,255,255,0.05)', '#2E1065', '#5B21B6', '#7C3AED', '#22D3EE'];
+      grid.innerHTML = (hm.days || []).map(d => `
+        <div onclick="inspectDay('${d.date}')" title="${d.date}: ${d.count} qualifying activit${d.count === 1 ? 'y' : 'ies'}"
+             style="width:13px; height:13px; border-radius:3px; cursor:pointer; background:${colors[d.level] || colors[0]}; border:${d.is_today ? '1.5px solid #22D3EE' : '1px solid rgba(255,255,255,0.04)'};"></div>
+      `).join('');
+    }
+
+    window.inspectDay = async function(dateStr) {
+      const box = document.getElementById('st-day-inspector');
+      box.textContent = `Loading activity for ${dateStr}...`;
+      try {
+        const d = await api.get(`/api/dashboard/streaks/day/${dateStr}`);
+        const parts = [];
+        if (d.tasks.length) parts.push(`<strong>Tasks (${d.tasks.length}):</strong> ${d.tasks.map(t => t.title).join(', ')}`);
+        if (d.study_sessions.length) parts.push(`<strong>Study Sessions (${d.study_sessions.length}):</strong> ${d.study_sessions.map(s => `${s.duration_minutes}m`).join(', ')}`);
+        if (d.habits.length) parts.push(`<strong>Habits (${d.habits.length}):</strong> ${d.habits.map(h => h.title).join(', ')}`);
+        box.innerHTML = parts.length
+          ? `<div style="font-weight:700; color:#fff; margin-bottom:4px;">${dateStr}</div>${parts.join('<br>')}`
+          : `<strong style="color:#fff;">${dateStr}:</strong> No completed qualifying activities recorded.`;
+      } catch (e) {
+        box.textContent = 'Failed to load day breakdown.';
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('hm-prev-year')?.addEventListener('click', () => { heatmapYear--; loadHeatmapYear(heatmapYear); });
+      document.getElementById('hm-next-year')?.addEventListener('click', () => { heatmapYear++; loadHeatmapYear(heatmapYear); });
+      document.getElementById('streak-settings-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const user = window.getCurrentUser ? window.getCurrentUser() : null;
+        const qtypes = Array.from(document.querySelectorAll('input[name="qtype"]:checked')).map(c => c.value);
+        try {
+          const updated = await api.put('/api/dashboard/streaks/settings', {
+            qualifying_activity_types: qtypes,
+            weekly_goal: parseInt(document.getElementById('st-set-goal').value || '5', 10),
+            timezone: document.getElementById('st-set-tz').value,
+            reminder_enabled: document.getElementById('st-set-rem').checked,
+            reminder_time: document.getElementById('st-set-rem-time').value,
+            user_id: user && user.id ? user.id : null
+          });
+          renderStreakOverview(updated);
+          await loadHeatmapYear(heatmapYear);
+          showToast('Streak settings saved & recalculated!', 'success');
+        } catch (err) {
+          showToast('Failed to save streak settings', 'error');
+        }
+      });
+      loadStreaksPage();
     });
   </script>
 </body>

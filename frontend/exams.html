@@ -1,17 +1,17 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semester Exams // Planner â€” AIRA</title>
+  <title>Semester Exams // Planner Ã¢â‚¬â€ AIRA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261201c">
   <link rel="stylesheet" href="css/dashboard.css">
   <link rel="stylesheet" href="css/exams.css">
-  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/responsive.css?v=20261201c">
 </head>
 <body>
   <div class="app-container">
@@ -163,7 +163,7 @@
           <div class="ex-middle-grid">
             <div class="ex-card ex-insight-card">
               <div class="ex-card-title" style="color: var(--cyan-400);">
-                <i class="fa-solid fa-sparkles"></i> âœ¦ AIRA EXAM INSIGHT
+                <i class="fa-solid fa-sparkles"></i> Ã¢Å“Â¦ AIRA EXAM INSIGHT
               </div>
               <div id="ex-insight-body" style="font-size: 0.92rem; line-height: 1.6; color: var(--text-secondary);">
                 Analyzing exam schedule...
@@ -203,6 +203,39 @@
             </div>
           </div>
 
+          <!-- Semester Examination Timetable -->
+          <div class="ex-card" style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+              <div class="ex-card-title" style="margin: 0;">
+                <i class="fa-solid fa-table-list" style="color: var(--cyan-400);"></i> Semester Examination Timetable
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <input type="text" id="ex-search-input" class="lc-input" placeholder="Search subject or code..." style="min-width: 190px; padding: 6px 12px; font-size: 0.82rem;">
+                <button type="button" class="btn btn-secondary btn-sm ex-filter-btn active" data-ex-filter="all">All</button>
+                <button type="button" class="btn btn-secondary btn-sm ex-filter-btn" data-ex-filter="upcoming">Upcoming</button>
+                <button type="button" class="btn btn-secondary btn-sm ex-filter-btn" data-ex-filter="past">Past</button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem;">
+                <thead>
+                  <tr style="border-bottom: 1px solid var(--border); color: var(--text-muted); text-align: left;">
+                    <th style="padding: 10px 8px;">Date</th>
+                    <th style="padding: 10px 8px;">Time</th>
+                    <th style="padding: 10px 8px;">Subject</th>
+                    <th style="padding: 10px 8px;">Countdown</th>
+                    <th style="padding: 10px 8px;">Syllabus</th>
+                    <th style="padding: 10px 8px;">Status</th>
+                    <th style="padding: 10px 8px;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="ex-timetable-body">
+                  <tr><td colspan="7" style="padding: 16px 8px; color: var(--text-muted);">Loading timetable...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           <!-- Subjects & Units Section -->
           <div>
             <div class="ex-card-title" style="margin-bottom: 16px;">
@@ -220,11 +253,12 @@
   <div class="lc-modal-overlay" id="subject-modal-overlay">
     <div class="lc-modal-card">
       <div class="lc-modal-header">
-        <h3 class="lc-modal-title">ADD SEMESTER EXAM SUBJECT</h3>
+        <h3 class="lc-modal-title" id="ex-modal-title">ADD SEMESTER EXAM SUBJECT</h3>
         <button class="lc-modal-close" id="subj-modal-close">&times;</button>
       </div>
       <form id="subject-form">
         <div class="lc-modal-body">
+          <input type="hidden" id="ex-edit-id">
           <div class="lc-field-row">
             <div class="lc-field-group">
               <label class="lc-field-label">Subject Name *</label>
@@ -317,7 +351,7 @@
 
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
-  <script src="js/common.js"></script>
-  <script src="js/exams.js"></script>
+  <script src="js/common.js?v=20261201c"></script>
+  <script src="js/exams.js?v=20261201b"></script>
 </body>
 </html>

@@ -10,6 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
   setupMissionTabs();
   setupTrendPills();
   setupGlobalDate();
+  setupDashboardPomodoro();
+  setupCardCustomization();
   loadDashboard();
 });
 
@@ -33,7 +35,11 @@ window.loadDashboard = async function() {
       combinedScore,
       upcomingTasks,
       trendData,
-      heatmapData
+      heatmapData,
+      examOverview,
+      examSubjects,
+      streakData,
+      studyPlannerOverview
     ] = await Promise.all([
       api.get('/api/dashboard/stats').catch(() => ({})),
       api.get('/api/dashboard/today').catch(() => ({})),
@@ -43,25 +49,42 @@ window.loadDashboard = async function() {
       api.get('/api/study/score').catch(() => ({})),
       api.get('/api/tasks?status=upcoming').catch(() => []),
       api.get(`/api/analytics?days=${currentTrendDays}`).catch(() => ({})),
-      api.get('/api/analytics/heatmap').catch(() => ({}))
+      api.get('/api/analytics/heatmap').catch(() => ({})),
+      api.get('/api/exams/overview').catch(() => null),
+      api.get('/api/exams/subjects').catch(() => null),
+      api.get('/api/dashboard/streaks').catch(() => null),
+      api.get('/api/study/planner/overview').catch(() => null)
     ]);
 
-    renderStatsBar(stats, studyToday, combinedScore);
-    renderProgressRing(stats, studyToday, combinedScore);
-    renderMissionTasks(todayData.all_tasks || []);
-    renderStudyFocusCard(studyToday, studyWeekly);
-    renderConsistencyEngine(stats, studyStreak, heatmapData);
-    renderProductivityTrendChart(trendData);
-    renderPurpleHeatmap(heatmapData);
-    renderUpcomingSchedule(upcomingTasks || []);
+    const safeRun = (fn, name) => { try { fn(); } catch (e) { console.error(`Dashboard widget [${name}] error:`, e); } };
+    safeRun(() => renderStatsBar(stats, studyToday, combinedScore), 'stats');
+    safeRun(() => renderProgressRing(stats, studyToday, combinedScore), 'progress');
+    safeRun(() => renderMissionTasks(todayData.all_tasks || []), 'mission');
+    safeRun(() => renderStudyFocusCard(studyToday, studyWeekly), 'study');
+    safeRun(() => renderConsistencyEngine(stats, streakData || studyStreak, heatmapData), 'consistency');
+    safeRun(() => renderProductivityTrendChart(trendData), 'trend');
+    safeRun(() => renderPurpleHeatmap(heatmapData), 'heatmap');
+    safeRun(() => renderUpcomingSchedule(upcomingTasks || []), 'schedule');
+    safeRun(() => renderDashboardExams(examOverview, examSubjects || []), 'exams');
+    safeRun(() => renderDashboardStudyPlanner(studyPlannerOverview), 'study_planner');
   } catch (err) {
     console.error('Error loading dashboard:', err);
     showToast('Failed to load dashboard data', 'error');
   }
 };
 
-// 1. Horizontal Stats Bar
+// 1. Horizontal Stats Bar (5 Overview Cards + Legacy IDs)
 function renderStatsBar(stats, studyToday, combinedScore) {
+  const ovTotal = document.getElementById('ov-total-tasks');
+  const ovComp = document.getElementById('ov-completed-tasks');
+  const ovPending = document.getElementById('ov-pending-tasks');
+  const ovOverdue = document.getElementById('ov-overdue-tasks');
+
+  if (ovTotal) ovTotal.textContent = stats.total_tasks ?? 0;
+  if (ovComp) ovComp.textContent = stats.completed_tasks ?? stats.total_completed ?? 0;
+  if (ovPending) ovPending.textContent = stats.pending_tasks ?? 0;
+  if (ovOverdue) ovOverdue.textContent = stats.overdue_tasks ?? 0;
+
   const barTasks = document.getElementById('bar-today-tasks');
   const barFocus = document.getElementById('bar-focus-time');
   const barStreak = document.getElementById('bar-streak-days');
@@ -513,4 +536,356 @@ async function renderLeetCodeDashboardCard() {
   } catch (e) {
     console.debug('LeetCode card load skipped:', e);
   }
+}
+
+// 8. Dashboard Pomodoro Focus Widget
+function setupDashboardPomodoro() {
+  const timeEl = document.getElementById('dash-pomo-time');
+  const toggleBtn = document.getElementById('dash-pomo-toggle');
+  const resetBtn = document.getElementById('dash-pomo-reset');
+  const presetBtns = document.querySelectorAll('#dash-pomo-presets .pomo-preset-btn');
+  if (!timeEl || !toggleBtn || !resetBtn) return;
+
+  let totalMinutes = 25;
+  let secondsLeft = totalMinutes * 60;
+  let modeName = 'Focus';
+  let timerId = null;
+
+  const formatTime = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  const render = () => {
+    timeEl.textContent = formatTime(secondsLeft);
+    toggleBtn.innerHTML = timerId
+      ? '<i class="fa-solid fa-pause"></i> <span>Pause</span>'
+      : '<i class="fa-solid fa-play"></i> <span>Start</span>';
+  };
+
+  const playChime = () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      [523.25, 659.25, 783.99].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.12, ctx.currentTime + i * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.14);
+        osc.stop(ctx.currentTime + i * 0.14 + 0.45);
+      });
+    } catch (e) {}
+  };
+
+  const stopTimer = () => {
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+  };
+
+  presetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopTimer();
+      presetBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      totalMinutes = parseInt(btn.getAttribute('data-mins'), 10) || 25;
+      modeName = btn.getAttribute('data-mode') || 'Focus';
+      secondsLeft = totalMinutes * 60;
+      render();
+    });
+  });
+
+  toggleBtn.addEventListener('click', () => {
+    if (timerId) {
+      stopTimer();
+      render();
+      return;
+    }
+    timerId = setInterval(async () => {
+      secondsLeft -= 1;
+      if (secondsLeft <= 0) {
+        stopTimer();
+        secondsLeft = 0;
+        render();
+        playChime();
+        const isBreak = modeName.toLowerCase().includes('break');
+        if (!isBreak) {
+          try {
+            await api.post('/api/study/sessions', {
+              duration_minutes: totalMinutes,
+              session_type: 'pomodoro',
+              notes: `Dashboard ${modeName}`,
+              completed: true
+            });
+            showToast(`${modeName} (${totalMinutes}m) saved!`, 'success');
+            if (window.loadDashboard) window.loadDashboard();
+          } catch (e) {
+            showToast(`${modeName} complete!`, 'info');
+          }
+        } else {
+          showToast(`${modeName} complete! Ready to focus.`, 'info');
+        }
+        secondsLeft = totalMinutes * 60;
+        render();
+        return;
+      }
+      render();
+    }, 1000);
+    render();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    stopTimer();
+    secondsLeft = totalMinutes * 60;
+    render();
+  });
+
+  render();
+}
+
+// 9. Dashboard Semester Exams & Live Countdown Widget
+let _examCountdownInterval = null;
+function formatExamDateLong(dateStr) {
+  if (!dateStr) return '--';
+  try {
+    const dt = new Date(`${dateStr.slice(0, 10)}T00:00:00+05:30`);
+    return dt.toLocaleDateString('en-US', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+  } catch (_) {
+    return dateStr;
+  }
+}
+
+function formatExamTime12h(hhmm) {
+  if (!hhmm) return '11:00 AM';
+  const [hStr, mStr] = String(hhmm).split(':');
+  let h = parseInt(hStr, 10);
+  const m = parseInt(mStr || '0', 10);
+  if (isNaN(h)) return hhmm;
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
+}
+
+function renderDashboardExams(overview, subjectsFallback = []) {
+  const totalEl = document.getElementById('dash-exams-total');
+  const compEl = document.getElementById('dash-exams-completed');
+  const remEl = document.getElementById('dash-exams-remaining');
+  const nameEl = document.getElementById('dash-next-exam-name');
+  const metaEl = document.getElementById('dash-next-exam-meta');
+  const cdEl = document.getElementById('dash-next-exam-countdown');
+  const listEl = document.getElementById('dash-upcoming-exams-list');
+  const alertEl = document.getElementById('dash-exam-alert-banner');
+
+  if (overview === null && subjectsFallback === null) {
+    if (nameEl) nameEl.textContent = 'Unable to load exams';
+    if (metaEl) metaEl.innerHTML = 'Database request failed. <button type="button" class="btn btn-secondary btn-sm" onclick="window.loadDashboard()" style="margin-left:8px; padding:3px 10px;">Retry</button>';
+    if (cdEl) cdEl.textContent = '--';
+    if (listEl) listEl.innerHTML = '<div style="color:var(--danger); font-size:0.84rem; padding:10px 0;">Failed to load upcoming exams. <button type="button" class="btn btn-secondary btn-sm" onclick="window.loadDashboard()">Retry</button></div>';
+    return;
+  }
+
+  const subjects = Array.isArray(subjectsFallback) ? subjectsFallback : [];
+  const upcomingFromSubs = subjects.filter(s => (s.days_left ?? 0) >= 0);
+  const completedFromSubs = subjects.filter(s => (s.days_left ?? 0) < 0);
+
+  const upcoming = (overview?.upcoming_exams && overview.upcoming_exams.length)
+    ? [...overview.upcoming_exams]
+    : [...upcomingFromSubs];
+  upcoming.sort((a, b) => (a.exam_date || '').localeCompare(b.exam_date || ''));
+
+  const totalCount = overview?.total_subjects ?? subjects.length;
+  const compCount = overview?.completed_exams ?? completedFromSubs.length;
+  const remCount = overview?.remaining_exams ?? upcoming.length;
+
+  if (totalEl) totalEl.textContent = totalCount;
+  if (compEl) compEl.textContent = compCount;
+  if (remEl) remEl.textContent = remCount;
+
+  const nearest = overview?.nearest_exam || upcoming[0] || null;
+  if (_examCountdownInterval) clearInterval(_examCountdownInterval);
+
+  if (nearest && nameEl && metaEl && cdEl) {
+    const matchedSub = subjects.find(s => s.subject_name === nearest.subject_name && s.exam_date === nearest.exam_date);
+    const examTime = nearest.exam_time || matchedSub?.exam_time || '11:00';
+    nameEl.textContent = nearest.subject_name;
+    metaEl.textContent = `${formatExamDateLong(nearest.exam_date)} • ${formatExamTime12h(examTime)} • Readiness: ${nearest.readiness_pct ?? 0}%`;
+
+    const daysPill = document.getElementById('dash-next-exam-days-pill');
+    const progBar = document.getElementById('dash-next-exam-progress');
+    if (daysPill) {
+      daysPill.textContent = nearest.days_left < 0 ? 'Completed' : (nearest.days_left === 0 ? 'Exam Today' : `${nearest.days_left} Days Left`);
+    }
+    if (progBar) {
+      const readiness = Math.min(100, Math.max(0, Number(nearest.readiness_pct ?? 0)));
+      progBar.style.width = `${readiness}%`;
+    }
+
+    const targetMs = new Date(`${nearest.exam_date}T${examTime.padStart(5, '0')}:00+05:30`).getTime();
+    const tick = () => {
+      const diff = targetMs - Date.now();
+      if (diff <= 0) {
+        cdEl.textContent = nearest.days_left === 0 ? 'Exam Started / Today' : 'Completed';
+        if (_examCountdownInterval) {
+          clearInterval(_examCountdownInterval);
+          _examCountdownInterval = null;
+        }
+        return;
+      }
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      cdEl.textContent = `${String(d).padStart(2, '0')}d : ${String(h).padStart(2, '0')}h : ${String(m).padStart(2, '0')}m : ${String(s).padStart(2, '0')}s`;
+    };
+    tick();
+    _examCountdownInterval = setInterval(tick, 1000);
+  } else if (nameEl) {
+    nameEl.textContent = 'No upcoming examinations';
+    if (metaEl) metaEl.textContent = 'Add your exam timetable in Sem Exams.';
+    if (cdEl) cdEl.textContent = '--';
+  }
+
+  if (alertEl) {
+    const urgent = upcoming.filter(ex => ex.days_left >= 0 && ex.days_left <= 7);
+    if (urgent.length > 0) {
+      const first = urgent[0];
+      const msg = first.days_left === 0
+        ? `Exam TODAY: ${first.subject_name} (${first.exam_date})`
+        : first.days_left === 1
+          ? `Exam TOMORROW: ${first.subject_name} (${first.exam_date})`
+          : `Upcoming Exam Alert: ${first.subject_name} in ${first.days_left} days (${first.exam_date})`;
+      alertEl.style.display = 'flex';
+      alertEl.innerHTML = `<span><i class="fa-solid fa-bell"></i> ${msg}</span><a href="exams.html" style="color:var(--cyan-400); text-decoration:none;">Open Prep Tracker →</a>`;
+    } else {
+      alertEl.style.display = 'none';
+    }
+  }
+
+  if (listEl) {
+    if (!upcoming.length) {
+      listEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.84rem; padding:10px 0;">All exams completed or none scheduled.</div>';
+      return;
+    }
+    listEl.innerHTML = upcoming.slice(0, 5).map((ex, idx) => `
+      <div class="dash-upcoming-exam-row" style="${idx === 0 ? 'border-color: rgba(34,211,238,0.45); background: rgba(34,211,238,0.06);' : ''}">
+        <div>
+          <div style="font-weight:700; font-size:0.88rem; color:#fff;">${ex.subject_name} ${idx === 0 ? '<span style="font-size:0.65rem; padding:2px 6px; border-radius:999px; background:rgba(34,211,238,0.2); color:var(--cyan-400); margin-left:4px;">NEXT</span>' : ''}</div>
+          <div style="font-size:0.74rem; color:var(--text-muted);">${ex.exam_date} • ${formatExamTime12h(ex.exam_time)} • ${ex.days_left === 0 ? 'Exam Today' : `${ex.days_left}d left`}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.78rem; font-weight:700; color:var(--cyan-400);">${ex.readiness_pct}%</div>
+          <div style="font-size:0.68rem; color:var(--text-muted);">${ex.prep_status || 'Not Started'}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function renderDashboardStudyPlanner(sp) {
+  if (!sp) return;
+  const plansEl = document.getElementById('dash-sp-plans');
+  const revsEl = document.getElementById('dash-sp-revs');
+  const prepEl = document.getElementById('dash-sp-prep');
+  const pendEl = document.getElementById('dash-sp-pending');
+  const weakEl = document.getElementById('dash-sp-weak');
+
+  if (plansEl) plansEl.textContent = (sp.today_plans || []).length;
+  const dueRevs = (sp.today_revisions || []).length + (sp.overdue_revisions || []).length;
+  if (revsEl) revsEl.textContent = dueRevs;
+  if (prepEl) prepEl.textContent = `${sp.overall_preparation_pct ?? 0}%`;
+  if (pendEl) pendEl.textContent = sp.pending_chapters ?? 0;
+  if (weakEl) weakEl.textContent = (sp.weak_topics && sp.weak_topics.length) ? sp.weak_topics.slice(0, 2).join(', ') : 'None';
+}
+
+// 10. Dashboard Card Customization (Persisted in /api/settings/preferences)
+function setupCardCustomization() {
+  const btn = document.getElementById('customize-cards-btn');
+  if (!btn) return;
+
+  const sections = [
+    { key: 'stats', selector: '.stats-bar', label: 'Task & Productivity Overview' },
+    { key: 'exams', selector: '.dash-exams-section', label: 'Exam Countdown & Upcoming Exams' },
+    { key: 'core', selector: '.dashboard-columns-grid', label: 'Progress, Mission & Focus Timer' },
+    { key: 'bottom', selector: '.bottom-columns-grid', label: 'Trend, Heatmap & Upcoming Schedule' },
+  ];
+
+  const applyHidden = (hiddenKeys = []) => {
+    sections.forEach(s => {
+      const el = document.querySelector(s.selector);
+      if (el) el.style.display = hiddenKeys.includes(s.key) ? 'none' : '';
+    });
+  };
+
+  let currentPrefs = {};
+  (async () => {
+    try {
+      const prefs = await api.get('/api/settings/preferences');
+      currentPrefs = prefs || {};
+      const hidden = (prefs?.appearance?.hidden_cards) || [];
+      applyHidden(hidden);
+    } catch (_) {}
+  })();
+
+  let modal = document.getElementById('customize-cards-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'customize-cards-modal';
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal-card" style="max-width:440px;">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-sliders" style="color:var(--cyan-400);"></i> Customize Dashboard Cards</h3>
+          <button type="button" class="modal-close" id="cust-cards-close">&times;</button>
+        </div>
+        <div class="modal-body" id="cust-cards-list"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cust-cards-cancel">Close</button>
+          <button type="button" class="btn btn-primary" id="cust-cards-save">Save Layout</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  const close = () => { modal.classList.remove('active'); document.body.style.overflow = ''; };
+  document.getElementById('cust-cards-close')?.addEventListener('click', close);
+  document.getElementById('cust-cards-cancel')?.addEventListener('click', close);
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+
+  btn.addEventListener('click', () => {
+    const hidden = (currentPrefs?.appearance?.hidden_cards) || [];
+    const list = document.getElementById('cust-cards-list');
+    list.innerHTML = sections.map(s => `
+      <label class="checkbox-label" style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border); display:flex; align-items:center; gap:10px; cursor:pointer;">
+        <input type="checkbox" data-card-key="${s.key}" ${!hidden.includes(s.key) ? 'checked' : ''}>
+        <span>${s.label}</span>
+      </label>
+    `).join('');
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  });
+
+  document.getElementById('cust-cards-save')?.addEventListener('click', async () => {
+    const hidden = [];
+    modal.querySelectorAll('input[data-card-key]').forEach(cb => {
+      if (!cb.checked) hidden.push(cb.getAttribute('data-card-key'));
+    });
+    applyHidden(hidden);
+    currentPrefs.appearance = { ...(currentPrefs.appearance || {}), hidden_cards: hidden };
+    try {
+      await api.put('/api/settings/preferences', { appearance: currentPrefs.appearance });
+      showToast('Dashboard layout saved!', 'success');
+    } catch (_) {
+      showToast('Layout updated locally.', 'info');
+    }
+    close();
+  });
 }

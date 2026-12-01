@@ -508,25 +508,45 @@ def get_live_notifications() -> List[Dict[str, Any]]:
             "link": "tasks.html"
         })
 
-    # 2. Upcoming Semester Exams within 3 days
+    # 2. Upcoming Semester Exams (7 days, 3 days, 1 day, and exam day)
     try:
-        cur.execute("""
-        SELECT id, subject_name, exam_date FROM exam_subjects
-        WHERE exam_date >= ? AND exam_date <= ?
-        ORDER BY exam_date ASC LIMIT 3
-        """, (today_str, soon_str))
-        for r in cur.fetchall():
+        from backend.database import exam_db
+        for ex in exam_db.get_subjects():
+            d_left = ex.get("days_left")
+            if d_left is None or d_left < 0 or d_left > 7:
+                continue
+            if d_left == 0:
+                title = f"Exam TODAY: {ex['subject_name']}"
+            elif d_left == 1:
+                title = f"Exam Tomorrow: {ex['subject_name']}"
+            else:
+                title = f"Exam in {d_left} Days: {ex['subject_name']}"
             notifs.append({
-                "id": f"exam-{r['id']}",
+                "id": f"exam-{ex['id']}-{d_left}",
                 "type": "exam",
-                "title": f"Upcoming Exam: {r['subject_name']}",
-                "subtitle": f"Scheduled on {r['exam_date']}",
+                "title": title,
+                "subtitle": f"{ex['exam_date']} at {ex.get('exam_time', '10:00')} • Readiness: {ex.get('readiness_pct', 0)}%",
                 "link": "exams.html"
             })
     except Exception:
         pass
 
-    # 3. Goals due soon
+    # 3. Streak Reminder (if enabled and no qualifying activity today)
+    try:
+        from backend.services import streak_service
+        st = streak_service.calculate_streaks()
+        if st.get("settings", {}).get("reminder_enabled") and not st.get("is_active_today"):
+            notifs.append({
+                "id": f"streak-reminder-{st.get('today_date', today_str)}",
+                "type": "streak",
+                "title": "Keep Your Streak Alive!",
+                "subtitle": f"Complete a qualifying activity today (Current streak: {st.get('current_streak', 0)}d)",
+                "link": "streaks.html"
+            })
+    except Exception:
+        pass
+
+    # 4. Goals due soon
     cur.execute("""
     SELECT id, title, deadline FROM user_goals
     WHERE completed = 0 AND deadline IS NOT NULL AND deadline <= ?

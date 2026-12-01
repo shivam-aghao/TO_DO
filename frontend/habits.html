@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Habit Tracker â€” AIRA</title>
+  <title>Habit Tracker Ã¢â‚¬â€ AIRA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261201c">
   <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/responsive.css?v=20261201c">
   <style>
     .habits-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; margin-top: 20px; }
     .habit-card { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
@@ -87,6 +87,15 @@
           <button class="btn btn-primary" id="hero-add-habit-btn"><i class="fa-solid fa-plus"></i> New Habit</button>
         </div>
 
+        <!-- Habit Statistics Bar -->
+        <div class="stats-bar" id="habit-stats-bar" style="margin-bottom: 20px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+          <div class="stat-item"><div class="stat-meta"><span class="stat-label">Total Habits</span><span class="stat-value" id="hab-stat-total">0</span></div></div>
+          <div class="stat-item"><div class="stat-meta"><span class="stat-label">Done Today</span><span class="stat-value" id="hab-stat-done" style="color: var(--success);">0</span></div></div>
+          <div class="stat-item"><div class="stat-meta"><span class="stat-label">Missed Today</span><span class="stat-value" id="hab-stat-missed" style="color: var(--warning);">0</span></div></div>
+          <div class="stat-item"><div class="stat-meta"><span class="stat-label">Best Streak</span><span class="stat-value" id="hab-stat-best">0d</span></div></div>
+          <div class="stat-item"><div class="stat-meta"><span class="stat-label">Avg Weekly Rate</span><span class="stat-value" id="hab-stat-avg" style="color: var(--cyan-400);">0%</span></div></div>
+        </div>
+
         <div id="habits-grid" class="habits-grid"></div>
       </main>
     </div>
@@ -133,34 +142,58 @@
   <div class="toast-container" id="toast-container"></div>
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
-  <script src="js/common.js"></script>
+  <script src="js/common.js?v=20261201c"></script>
   <script>
     const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     async function loadHabits() {
       const res = await fetch('/api/habits');
       const habits = await res.json();
+      const todayIso = new Date().toISOString().split('T')[0];
+
+      // Update Habit Statistics Bar
+      const total = habits.length;
+      const doneToday = habits.filter(h => h.completed_today).length;
+      const missedToday = Math.max(0, total - doneToday);
+      const bestStreak = habits.reduce((mx, h) => Math.max(mx, h.best_streak || h.streak || 0), 0);
+      const avgRate = total ? Math.round(habits.reduce((s, h) => s + (h.completion_rate || 0), 0) / total) : 0;
+      document.getElementById('hab-stat-total').textContent = total;
+      document.getElementById('hab-stat-done').textContent = doneToday;
+      document.getElementById('hab-stat-missed').textContent = missedToday;
+      document.getElementById('hab-stat-best').textContent = `${bestStreak}d`;
+      document.getElementById('hab-stat-avg').textContent = `${avgRate}%`;
+
       const grid = document.getElementById('habits-grid');
       if (!habits.length) {
         grid.innerHTML = `<div class="glass-panel" style="grid-column:1/-1; text-align:center; padding:42px; color:var(--text-muted);">No habits created yet. Click <strong>New Habit</strong> to build your daily routine!</div>`;
         return;
       }
-      grid.innerHTML = habits.map(h => `
+      grid.innerHTML = habits.map(h => {
+        const missedDays = (h.week_status || []).filter(w => !w.done && w.date < todayIso).length;
+        return `
         <div class="glass-panel habit-card">
           <div class="habit-top">
             <div class="habit-title-wrap">
               <div class="habit-icon"><i class="fa-solid ${h.icon || 'fa-check-double'}"></i></div>
               <div>
                 <div class="habit-title">${h.title}</div>
-                <div class="habit-meta">${h.category} â€¢ ðŸ”¥ ${h.streak} day streak â€¢ ${h.completion_rate}% this week</div>
+                <div class="habit-meta">${h.category} â€¢ ðŸ”¥ ${h.streak}d streak (Best: ${h.best_streak || h.streak}d) â€¢ ${missedDays} missed</div>
               </div>
             </div>
             <button class="action-btn" onclick="deleteHabit('${h.id}')" title="Delete"><i class="fa-solid fa-trash-can"></i></button>
           </div>
+          <div style="margin: 2px 0 6px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-muted); margin-bottom:4px;">
+              <span>Weekly Progress</span><span>${h.completion_rate}%</span>
+            </div>
+            <div style="height:6px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden;">
+              <div style="height:100%; width:${Math.min(100, h.completion_rate || 0)}%; background:var(--gradient-primary); border-radius:999px;"></div>
+            </div>
+          </div>
           <div class="habit-week-row">
             ${h.week_status.map((w, i) => `
-              <button type="button" class="habit-day-btn ${w.done ? 'done' : ''}" onclick="toggleHabit('${h.id}', '${w.date}')">
+              <button type="button" class="habit-day-btn ${w.done ? 'done' : ''}" style="${!w.done && w.date < todayIso ? 'border-color: rgba(239,68,68,0.4);' : ''}" onclick="toggleHabit('${h.id}', '${w.date}')">
                 <span>${DAY_LABELS[i]}</span>
-                <span class="habit-day-dot"><i class="fa-solid fa-check"></i></span>
+                <span class="habit-day-dot"><i class="fa-solid ${w.done ? 'fa-check' : (w.date < todayIso ? 'fa-xmark' : 'fa-minus')}"></i></span>
               </button>
             `).join('')}
           </div>
@@ -169,7 +202,8 @@
             ${h.completed_today ? 'Completed Today' : 'Mark Done Today'}
           </button>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
     window.toggleHabit = async (id, logDate = null) => {
       await fetch(`/api/habits/${id}/toggle`, {

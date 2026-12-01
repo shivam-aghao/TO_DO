@@ -118,6 +118,27 @@
   border-color: var(--cyan-400);
 }
 
+.calendar-day-cell.has-exam {
+  border-color: rgba(236, 72, 153, 0.55);
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.14), rgba(139, 92, 246, 0.12));
+}
+
+.cal-exam-chip {
+  display: inline-block;
+  margin: 4px 0 2px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #FBCFE8;
+  background: rgba(236, 72, 153, 0.28);
+  border: 1px solid rgba(236, 72, 153, 0.45);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
 .calendar-day-cell.empty {
   background: transparent;
   border-color: transparent;

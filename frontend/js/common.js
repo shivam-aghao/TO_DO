@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupMobilePillNav();
   setupNotifications();
   setupGlobalModals();
+  setupGlobalSearch();
   populateCategorySelects();
 });
 
@@ -544,10 +545,17 @@ async function handleCsvUploadSubmit() {
 
 async function populateCategorySelects() {
   try {
-    const categories = await api.get('/api/settings/categories');
+    const [categories, exams] = await Promise.all([
+      api.get('/api/settings/categories').catch(() => []),
+      api.get('/api/exams/subjects').catch(() => [])
+    ]);
     const select = document.getElementById('task-category');
-    if (select && categories.length > 0) {
-      select.innerHTML = categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+    if (select) {
+      const names = new Set((categories || []).map(c => c.name));
+      (exams || []).forEach(ex => { if (ex.subject_name) names.add(ex.subject_name); });
+      if (names.size > 0) {
+        select.innerHTML = Array.from(names).map(n => `<option value="${n}">${n}</option>`).join('');
+      }
     }
   } catch (e) {
     // defaults already in HTML
@@ -743,19 +751,19 @@ window.applyAppearancePreferences = function (app) {
     document.body.style.backgroundColor = '#F5F8FA';
     document.body.style.color = '#101C25';
   } else {
-    root.style.setProperty('--bg-primary', '#090D18');
-    root.style.setProperty('--bg-secondary', '#141B2D');
-    root.style.setProperty('--bg-tertiary', '#171F33');
-    root.style.setProperty('--surface', 'rgba(20, 27, 45, 0.78)');
-    root.style.setProperty('--surface-card', 'rgba(23, 31, 51, 0.85)');
-    root.style.setProperty('--surface-hover', 'rgba(34, 45, 74, 0.9)');
-    root.style.setProperty('--surface-input', 'rgba(9, 13, 24, 0.85)');
-    root.style.setProperty('--text-primary', '#F5F7FF');
-    root.style.setProperty('--text-secondary', '#D4DCF0');
-    root.style.setProperty('--text-muted', '#A0A8BD');
-    root.style.setProperty('--border', 'rgba(255, 255, 255, 0.08)');
-    document.body.style.backgroundColor = '#090D18';
-    document.body.style.color = '#F5F7FF';
+    root.style.setProperty('--bg-primary', '#05050F');
+    root.style.setProperty('--bg-secondary', '#0B1020');
+    root.style.setProperty('--bg-tertiary', '#11182B');
+    root.style.setProperty('--surface', 'rgba(11, 16, 32, 0.82)');
+    root.style.setProperty('--surface-card', 'rgba(17, 24, 43, 0.88)');
+    root.style.setProperty('--surface-hover', 'rgba(23, 33, 58, 0.94)');
+    root.style.setProperty('--surface-input', 'rgba(5, 5, 15, 0.85)');
+    root.style.setProperty('--text-primary', '#F8FAFC');
+    root.style.setProperty('--text-secondary', '#A1A1AA');
+    root.style.setProperty('--text-muted', '#A1A1AA');
+    root.style.setProperty('--border', 'rgba(139, 92, 246, 0.18)');
+    document.body.style.backgroundColor = '#05050F';
+    document.body.style.color = '#F8FAFC';
   }
 
   if (app.accent) {
@@ -784,5 +792,117 @@ async function applySavedAppearance() {
       if (prefs.appearance) window.applyAppearancePreferences(prefs.appearance);
     }
   } catch (e) {}
+}
+
+// Global Search (Ctrl+K or Topbar Search Button)
+function setupGlobalSearch() {
+  const path = window.location.pathname.toLowerCase();
+  if (path.endsWith('/index.html') || path === '/' || path.endsWith('/login.html')) return;
+
+  const topbarRight = document.querySelector('.topbar-right');
+  if (topbarRight && !document.getElementById('global-search-trigger')) {
+    const searchBtn = document.createElement('button');
+    searchBtn.id = 'global-search-trigger';
+    searchBtn.type = 'button';
+    searchBtn.className = 'btn-icon-btn';
+    searchBtn.title = 'Global Search (Ctrl+K)';
+    searchBtn.setAttribute('aria-label', 'Global Search');
+    searchBtn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i>';
+    topbarRight.prepend(searchBtn);
+  }
+
+  let modal = document.getElementById('global-search-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'global-search-modal';
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal-card" style="max-width: 540px;">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-magnifying-glass" style="color: var(--cyan-400);"></i> Global Search</h3>
+          <button type="button" class="modal-close" id="global-search-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <input type="text" id="global-search-input" class="form-input" placeholder="Search tasks, habits, notes, goals..." autocomplete="off">
+          <div id="global-search-results" style="display:flex; flex-direction:column; gap:8px; max-height:320px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  const input = document.getElementById('global-search-input');
+  const resultsEl = document.getElementById('global-search-results');
+
+  const openSearch = async () => {
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    if (input) {
+      input.value = '';
+      setTimeout(() => input.focus(), 60);
+    }
+    resultsEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem;">Type to search across tasks, habits, notes, and goals...</div>';
+  };
+
+  const closeSearch = () => {
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+  };
+
+  document.getElementById('global-search-trigger')?.addEventListener('click', openSearch);
+  document.getElementById('global-search-close')?.addEventListener('click', closeSearch);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeSearch(); });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openSearch();
+    } else if (e.key === 'Escape' && modal.classList.contains('active')) {
+      closeSearch();
+    }
+  });
+
+  let debounceTimer = null;
+  input?.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(async () => {
+      const q = input.value.trim().toLowerCase();
+      if (!q) {
+        resultsEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem;">Type to search across tasks, habits, notes, and goals...</div>';
+        return;
+      }
+      try {
+        const [tasks, habits, notes, goals] = await Promise.all([
+          api.get('/api/tasks').catch(() => []),
+          api.get('/api/habits').catch(() => []),
+          api.get('/api/notes').catch(() => []),
+          api.get('/api/goals').catch(() => [])
+        ]);
+        const items = [];
+        tasks.filter(t => (t.title || '').toLowerCase().includes(q)).slice(0, 5)
+          .forEach(t => items.push({ type: 'Task', title: t.title, sub: `${t.task_date || ''} • ${t.priority}`, href: 'tasks.html' }));
+        habits.filter(h => (h.title || '').toLowerCase().includes(q)).slice(0, 3)
+          .forEach(h => items.push({ type: 'Habit', title: h.title, sub: `${h.category} • ${h.streak}d streak`, href: 'habits.html' }));
+        notes.filter(n => (n.title || '').toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q)).slice(0, 3)
+          .forEach(n => items.push({ type: 'Note', title: n.title, sub: n.category || 'General', href: 'notes.html' }));
+        goals.filter(g => (g.title || '').toLowerCase().includes(q)).slice(0, 3)
+          .forEach(g => items.push({ type: 'Goal', title: g.title, sub: `${g.timeframe} • ${g.current_value}/${g.target_value}`, href: 'goals.html' }));
+
+        if (!items.length) {
+          resultsEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem; padding:12px 0;">No matching items found.</div>';
+          return;
+        }
+        resultsEl.innerHTML = items.map(it => `
+          <a href="${it.href}" style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border); text-decoration:none; color:var(--text-primary);">
+            <div>
+              <div style="font-weight:600; font-size:0.88rem;">${it.title}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">${it.sub}</div>
+            </div>
+            <span style="font-size:0.7rem; padding:3px 8px; border-radius:999px; background:rgba(139,92,246,0.2); color:var(--purple-300);">${it.type}</span>
+          </a>
+        `).join('');
+      } catch (e) {}
+    }, 180);
+  });
 }
 

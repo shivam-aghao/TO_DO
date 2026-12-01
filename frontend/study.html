@@ -1,19 +1,19 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Study Mode â€” AIRA</title>
+  <title>Study Mode Ã¢â‚¬â€ AIRA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261201c">
   <link rel="stylesheet" href="css/dashboard.css">
   <link rel="stylesheet" href="css/tasks.css">
   <link rel="stylesheet" href="css/analytics.css">
   <link rel="stylesheet" href="css/study.css">
-  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/responsive.css?v=20261201c">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -135,8 +135,20 @@
             <!-- Mode Selector -->
             <div class="timer-modes">
               <button class="timer-mode-btn active" data-timer-mode="pomodoro">Pomodoro (25/5)</button>
-              <button class="timer-mode-btn" data-timer-mode="custom">Custom Timer (45m)</button>
+              <button class="timer-mode-btn" data-timer-mode="custom">Custom Timer</button>
               <button class="timer-mode-btn" data-timer-mode="stopwatch">Stopwatch</button>
+            </div>
+
+            <!-- Quick Duration Presets & Custom Input -->
+            <div class="timer-modes" id="study-quick-presets" style="margin-top: -8px; margin-bottom: 14px; flex-wrap: wrap;">
+              <button type="button" class="timer-mode-btn" data-preset-mins="25" data-preset-phase="study">25m Focus</button>
+              <button type="button" class="timer-mode-btn" data-preset-mins="5" data-preset-phase="short_break">5m Short Break</button>
+              <button type="button" class="timer-mode-btn" data-preset-mins="50" data-preset-phase="deep">50m Deep Work</button>
+              <button type="button" class="timer-mode-btn" data-preset-mins="10" data-preset-phase="long_break">10m Long Break</button>
+              <div style="display: inline-flex; align-items: center; gap: 6px; margin-left: 4px;">
+                <input type="number" id="custom-timer-minutes-input" class="form-input" value="45" min="1" max="180" style="width: 72px; min-height: 36px; padding: 4px 8px; text-align: center;" title="Custom minutes">
+                <span style="font-size: 0.78rem; color: var(--text-muted);">min</span>
+              </div>
             </div>
 
             <!-- Subject & Task selector -->
@@ -380,7 +392,7 @@
             </div>
 
             <div class="heatmap-footer">
-              <span>Intensity scale: 0h (Empty), &lt;1h, 1â€“2h, 2â€“4h, 4+h</span>
+              <span>Intensity scale: 0h (Empty), &lt;1h, 1Ã¢â‚¬â€œ2h, 2Ã¢â‚¬â€œ4h, 4+h</span>
               <div class="heatmap-legend">
                 <span>0h</span>
                 <span class="legend-square heatmap-cell" data-level="0"></span>
@@ -390,6 +402,81 @@
                 <span class="legend-square heatmap-cell" data-level="4"></span>
                 <span>4h+</span>
               </div>
+            </div>
+          </div>
+
+          <!-- 7. Semester Study Planner, Revision Manager & Mock Tests -->
+          <div class="dashboard-card" id="study-planner-hub" style="margin-top: 24px;">
+            <div class="card-title-row" style="flex-wrap: wrap; gap: 10px;">
+              <h3 class="card-title"><i class="fa-solid fa-layer-group" style="color: var(--cyan-400);"></i> Semester Study Planner &amp; Revision Manager</h3>
+              <div class="mission-tabs" id="sp-tabs" style="margin: 0;">
+                <button type="button" class="mission-tab active" data-sp-tab="topics">Topics &amp; Chapters</button>
+                <button type="button" class="mission-tab" data-sp-tab="revisions">Revision Manager <span id="sp-rev-badge" style="color:#F472B6;"></span></button>
+                <button type="button" class="mission-tab" data-sp-tab="plans">Daily Planner &amp; Suggestions</button>
+                <button type="button" class="mission-tab" data-sp-tab="mocks">Mock Tests</button>
+              </div>
+            </div>
+
+            <!-- Tab 1: Topics & Chapters -->
+            <div id="sp-pane-topics" class="sp-pane" style="margin-top: 16px;">
+              <form id="sp-topic-form" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:16px;">
+                <select id="sp-topic-subject" class="form-select" required></select>
+                <input type="text" id="sp-topic-unit" class="form-input" placeholder="Unit (e.g. Unit 1)" value="Unit 1">
+                <input type="text" id="sp-topic-title" class="form-input" placeholder="Chapter / Topic Title *" required>
+                <select id="sp-topic-diff" class="form-select">
+                  <option value="Easy">Easy</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Hard">Hard</option>
+                </select>
+                <select id="sp-topic-status" class="form-select">
+                  <option value="Not Started">Not Started</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed (Auto-Revisions)</option>
+                </select>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add Topic</button>
+              </form>
+              <div id="sp-topics-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+
+            <!-- Tab 2: Automatic Revision Manager -->
+            <div id="sp-pane-revisions" class="sp-pane" style="display:none; margin-top: 16px;">
+              <div id="sp-revisions-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+            </div>
+
+            <!-- Tab 3: Daily Study Planner & Exam Suggestions -->
+            <div id="sp-pane-plans" class="sp-pane" style="display:none; margin-top: 16px;">
+              <form id="sp-plan-form" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:16px;">
+                <select id="sp-plan-subject" class="form-select" required></select>
+                <input type="text" id="sp-plan-chapter" class="form-input" placeholder="Chapter / Study Focus *" required>
+                <input type="date" id="sp-plan-date" class="form-input" required>
+                <input type="time" id="sp-plan-time" class="form-input" value="16:00">
+                <input type="number" id="sp-plan-mins" class="form-input" value="60" min="10" step="5" placeholder="Target mins">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-calendar-plus"></i> Schedule</button>
+              </form>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
+                <div>
+                  <h4 style="margin-bottom:10px; color:var(--cyan-400);">Exam-Prioritized Suggestions</h4>
+                  <div id="sp-suggestions-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+                <div>
+                  <h4 style="margin-bottom:10px; color:#fff;">Scheduled Study Plans</h4>
+                  <div id="sp-plans-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 4: Mock Tests & Weak Topics -->
+            <div id="sp-pane-mocks" class="sp-pane" style="display:none; margin-top: 16px;">
+              <form id="sp-mock-form" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:16px;">
+                <select id="sp-mock-subject" class="form-select" required></select>
+                <input type="text" id="sp-mock-unit" class="form-input" placeholder="Unit / Topic">
+                <input type="date" id="sp-mock-date" class="form-input" required>
+                <input type="number" id="sp-mock-obt" class="form-input" placeholder="Obtained Marks *" required step="0.5">
+                <input type="number" id="sp-mock-tot" class="form-input" placeholder="Total Marks *" value="100" required step="0.5">
+                <input type="text" id="sp-mock-weak" class="form-input" placeholder="Weak topics (comma-separated)">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Record Test</button>
+              </form>
+              <div id="sp-mocks-list" style="display:flex; flex-direction:column; gap:8px;"></div>
             </div>
           </div>
 
@@ -431,11 +518,11 @@
   <div class="modal-overlay" id="session-complete-modal">
     <div class="modal-card" style="max-width: 480px;">
       <div class="modal-header">
-        <h3>ðŸŽ‰ Session Complete!</h3>
+        <h3>Ã°Å¸Å½â€° Session Complete!</h3>
         <button class="modal-close" id="celebrate-modal-close">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="celebrate-icon">ðŸ†</div>
+        <div class="celebrate-icon">Ã°Å¸Ââ€ </div>
         <p style="text-align: center; color: var(--text-secondary); margin-bottom: 20px;">
           Outstanding work! Your study time has been permanently recorded.
         </p>
@@ -451,7 +538,7 @@
           </div>
           <div class="summary-stat-row">
             <span style="color: var(--text-secondary);">Current Study Streak:</span>
-            <span class="summary-stat-val" id="celebrate-streak" style="color: var(--warning);">12 Days ðŸ”¥</span>
+            <span class="summary-stat-val" id="celebrate-streak" style="color: var(--warning);">12 Days Ã°Å¸â€Â¥</span>
           </div>
           <div class="summary-stat-row">
             <span style="color: var(--text-secondary);">Today's Total Study:</span>
@@ -571,8 +658,9 @@
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/theme.js"></script>
-  <script src="js/common.js"></script>
+  <script src="js/common.js?v=20261201c"></script>
   <script src="js/study.js"></script>
+  <script src="js/study_planner.js?v=20261201c"></script>
 </body>
 </html>
 

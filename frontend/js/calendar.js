@@ -2,12 +2,38 @@
 let currentCalYear = new Date().getFullYear();
 let currentCalMonth = new Date().getMonth() + 1; // 1-12
 let selectedDateStr = new Date().toISOString().split('T')[0];
+let currentCalView = 'month';
+let lastMonthData = null;
+
+function formatExamTimeShort(hhmm) {
+  if (!hhmm) return '';
+  const parts = String(hhmm).split(':');
+  let h = parseInt(parts[0], 10);
+  const m = parseInt(parts[1] || '0', 10);
+  if (isNaN(h)) return hhmm;
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return m ? `${h}:${String(m).padStart(2, '0')} ${ampm}` : `${h} ${ampm}`;
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   setupCalendarNav();
+  setupViewTabs();
   loadCalendar();
   loadDateTasks(selectedDateStr);
 });
+
+function setupViewTabs() {
+  const tabs = document.querySelectorAll('#cal-view-tabs [data-cal-view]');
+  tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabs.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentCalView = btn.getAttribute('data-cal-view') || 'month';
+      renderActiveCalendarView();
+    });
+  });
+}
 
 function setupCalendarNav() {
   const prevBtn = document.getElementById('cal-prev-btn');
@@ -55,17 +81,104 @@ window.loadCalendar = async function() {
 
   try {
     const data = await api.get(`/api/calendar/month?year=${currentCalYear}&month=${currentCalMonth}`);
+    lastMonthData = data;
     
     if (monthTitle) {
       monthTitle.textContent = `${data.month_name} ${data.year}`;
     }
 
-    renderCalendarGrid(data);
+    renderActiveCalendarView();
   } catch (err) {
     console.error('Failed to load calendar:', err);
     showToast('Failed to load calendar', 'error');
   }
 };
+
+async function renderActiveCalendarView() {
+  const gridContainer = document.getElementById('calendar-grid');
+  if (!gridContainer || !lastMonthData) return;
+
+  if (currentCalView === 'month') {
+    gridContainer.style.display = 'grid';
+    renderCalendarGrid(lastMonthData);
+    return;
+  }
+
+  gridContainer.style.display = 'block';
+  if (currentCalView === 'week') {
+    const base = new Date(selectedDateStr + 'T00:00:00');
+    const dayIdx = (base.getDay() + 6) % 7; // Mon=0
+    const monday = new Date(base);
+    monday.setDate(base.getDate() - dayIdx);
+    const weekDays = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      weekDays.push(d.toISOString().split('T')[0]);
+    }
+    const [exams, allTasks] = await Promise.all([
+      api.get('/api/exams/subjects').catch(() => []),
+      api.get('/api/tasks').catch(() => [])
+    ]);
+    gridContainer.innerHTML = `<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
+      ${weekDays.map(ds => {
+        const dayEx = (exams || []).filter(e => (e.exam_date || '').slice(0, 10) === ds);
+        const dayTasks = (allTasks || []).filter(t => t.task_date === ds);
+        const dt = new Date(ds + 'T00:00:00');
+        const label = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        return `
+          <div class="calendar-day-cell ${ds === selectedDateStr ? 'selected' : ''} ${dayEx.length ? 'has-exam' : ''}" onclick="selectCalendarDate('${ds}')" style="min-height:130px;">
+            <div style="font-weight:700; font-size:0.82rem; color:#fff; margin-bottom:6px;">${label}</div>
+            ${dayEx.map(ex => `<div class="cal-exam-chip">${escapeHtml(ex.subject_name)} Exam – ${formatExamTimeShort(ex.exam_time)}</div>`).join('')}
+            ${dayTasks.slice(0, 3).map(t => `<div style="font-size:0.74rem; color:var(--text-secondary); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">• ${escapeHtml(t.title)}</div>`).join('')}
+            ${dayTasks.length > 3 ? `<div style="font-size:0.7rem; color:var(--text-muted);">+${dayTasks.length - 3} more</div>` : ''}
+          </div>
+        `;
+      }).join('')}
+    </div>`;
+  } else if (currentCalView === 'day') {
+    const dData = await api.get(`/api/calendar/date/${selectedDateStr}`).catch(() => ({ tasks: [], exams: [], study_sessions: [] }));
+    gridContainer.innerHTML = `
+      <div style="padding: 8px 0;">
+        <h3 style="margin-bottom: 12px; color: #fff;">Schedule for ${selectedDateStr}</h3>
+        ${(dData.exams || []).map(ex => `
+          <div style="padding:14px; border-radius:12px; background:rgba(236,72,153,0.12); border:1px solid rgba(236,72,153,0.4); margin-bottom:10px;">
+            <strong style="color:#FBCFE8;">${escapeHtml(ex.subject_name)} Examination – ${formatExamTimeShort(ex.exam_time)}</strong>
+            <div style="font-size:0.82rem; color:var(--text-secondary); margin-top:4px;">Units: ${ex.completed_units}/${ex.total_units} • Readiness: ${ex.readiness_pct}% • ${ex.days_left < 0 ? 'Completed' : ex.days_left + 'd left'}</div>
+          </div>
+        `).join('')}
+        ${(dData.tasks || []).length ? dData.tasks.map(t => `
+          <div style="padding:10px 14px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid var(--border); margin-bottom:8px; display:flex; justify-content:space-between;">
+            <span>${escapeHtml(t.title)}</span>
+            <span style="font-size:0.78rem; color:var(--cyan-400);">${t.start_time || 'Anytime'} • ${t.priority}</span>
+          </div>
+        `).join('') : '<div style="color:var(--text-muted); font-size:0.86rem;">No tasks on this date.</div>'}
+      </div>
+    `;
+  } else if (currentCalView === 'agenda') {
+    const [exams, tasks] = await Promise.all([
+      api.get('/api/exams/subjects').catch(() => []),
+      api.get('/api/tasks?status=upcoming').catch(() => [])
+    ]);
+    const items = [];
+    (exams || []).forEach(ex => items.push({ date: ex.exam_date, kind: 'Exam', title: `${ex.subject_name} Exam – ${formatExamTimeShort(ex.exam_time)}`, sub: `${ex.completed_units}/${ex.total_units} units • ${ex.readiness_pct}% ready`, color: '#EC4899' }));
+    (tasks || []).slice(0, 20).forEach(t => items.push({ date: t.task_date || 'Unscheduled', kind: 'Task', title: t.title, sub: `${t.category} • ${t.priority}`, color: '#8B5CF6' }));
+    items.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    gridContainer.innerHTML = items.length ? `
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${items.map(it => `
+          <div onclick="selectCalendarDate('${it.date}')" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:10px; background:rgba(255,255,255,0.03); border-left:3px solid ${it.color};">
+            <div>
+              <div style="font-weight:700; color:#fff;">${escapeHtml(it.title)}</div>
+              <div style="font-size:0.76rem; color:var(--text-muted);">${it.date} • ${escapeHtml(it.sub)}</div>
+            </div>
+            <span style="font-size:0.72rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.08);">${it.kind}</span>
+          </div>
+        `).join('')}
+      </div>
+    ` : '<div style="color:var(--text-muted); padding:20px;">No upcoming agenda items.</div>';
+  }
+}
 
 function renderCalendarGrid(data) {
   const gridContainer = document.getElementById('calendar-grid');
@@ -86,16 +199,25 @@ function renderCalendarGrid(data) {
   data.days.forEach(d => {
     const isToday = d.date === todayStr;
     const isSelected = d.date === selectedDateStr;
+    const exams = d.exams || [];
+    const hasExam = exams.length > 0;
+    const examChips = exams.map(ex =>
+      `<span class="cal-exam-chip" title="Exam: ${ex.subject_name} (${ex.readiness_pct}% ready)">${ex.subject_name} – ${formatExamTimeShort(ex.exam_time)}</span>`
+    ).join('');
+    const revChip = d.revisions_due > 0
+      ? `<span class="cal-exam-chip" style="background:rgba(34,211,238,0.18); border-color:rgba(34,211,238,0.45); color:#67E8F9;">Rev (${d.revisions_due})</span>`
+      : '';
 
     html += `
-      <div class="calendar-day-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" 
+      <div class="calendar-day-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''} ${hasExam ? 'has-exam' : ''}" 
            onclick="selectCalendarDate('${d.date}')" id="day-${d.date}">
         <div class="cell-top">
           <span class="cell-number">${d.day}</span>
           <span class="cell-indicator ${d.indicator}" title="${d.indicator} productivity"></span>
         </div>
+        ${examChips}${revChip}
         <div class="cell-bottom">
-          <span>${d.total_tasks > 0 ? `${d.completed_tasks}/${d.total_tasks}` : '-'}</span>
+          <span>${d.total_tasks > 0 ? `${d.completed_tasks}/${d.total_tasks}` : (hasExam ? 'Exam' : '-')}</span>
           ${d.total_tasks > 0 ? `<span class="cell-completion-pct">${Math.round(d.completion_rate)}%</span>` : ''}
         </div>
       </div>
@@ -138,17 +260,72 @@ async function loadDateTasks(dateStr) {
 
     if (!tasksContainer) return;
 
-    if (data.tasks.length === 0) {
+    const exams = data.exams || [];
+    const studySessions = data.study_sessions || [];
+    const revisions = data.revisions || [];
+    const mockTests = data.mock_tests || [];
+    const examHtml = exams.map(ex => `
+      <div class="focus-card cal-inspector-exam-card" style="border-left: 3px solid #EC4899; background: rgba(236, 72, 153, 0.08);">
+        <div class="focus-info" style="width:100%;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div class="focus-title"><i class="fa-solid fa-graduation-cap" style="color:#F472B6;"></i> ${escapeHtml(ex.subject_name)} Exam – ${formatExamTimeShort(ex.exam_time)}</div>
+            <a href="exams.html" style="font-size:0.74rem; color:var(--cyan-400); text-decoration:none; font-weight:600;">Prep Tracker →</a>
+          </div>
+          <div class="focus-meta" style="margin-top:4px; flex-wrap:wrap; gap:8px;">
+            <span><i class="fa-regular fa-calendar"></i> ${ex.exam_date}</span>
+            <span>Units: <strong>${ex.completed_units ?? 0}/${ex.total_units ?? 0}</strong></span>
+            <span>${ex.days_left < 0 ? 'Completed' : (ex.days_left === 0 ? 'TODAY' : `${ex.days_left} Days Left`)}</span>
+            <span>Readiness: <strong style="color:var(--cyan-400);">${ex.readiness_pct ?? 0}%</strong></span>
+          </div>
+          ${ex.cheat_sheet ? `<div style="font-size:0.76rem; color:var(--text-secondary); margin-top:6px;">Notes: ${escapeHtml(ex.cheat_sheet)}</div>` : ''}
+          <div style="height:5px; border-radius:999px; background:rgba(255,255,255,0.08); margin-top:8px; overflow:hidden;">
+            <div style="height:100%; width:${Math.min(100, ex.readiness_pct ?? 0)}%; background:linear-gradient(90deg, #EC4899, #22D3EE);"></div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    if (data.tasks.length === 0 && exams.length === 0 && studySessions.length === 0 && revisions.length === 0 && mockTests.length === 0) {
       tasksContainer.innerHTML = `
         <div class="empty-state" style="padding: 24px 0;">
           <i class="fa-regular fa-calendar-xmark empty-state-icon" style="font-size: 2rem;"></i>
-          <p>No tasks scheduled for this day.</p>
+          <p>No tasks, exams, revisions, or study sessions for this day.</p>
         </div>
       `;
       return;
     }
 
-    tasksContainer.innerHTML = data.tasks.map(t => `
+    const revHtml = revisions.map(r => `
+      <div class="focus-card" style="border-left: 3px solid #A78BFA; background: rgba(167, 139, 250, 0.08);">
+        <div class="focus-info">
+          <div class="focus-title"><i class="fa-solid fa-repeat" style="color:#A78BFA;"></i> ${escapeHtml(r.chapter_title)} (${escapeHtml(r.subject_name)})</div>
+          <div class="focus-meta"><span>${escapeHtml(r.label)}</span> • <strong>${escapeHtml(r.status)}</strong></div>
+        </div>
+      </div>
+    `).join('');
+
+    const mockHtml = mockTests.map(m => `
+      <div class="focus-card" style="border-left: 3px solid #F59E0B; background: rgba(245, 158, 11, 0.08);">
+        <div class="focus-info">
+          <div class="focus-title"><i class="fa-solid fa-file-pen" style="color:#F59E0B;"></i> Mock Test: ${escapeHtml(m.subject_name)}</div>
+          <div class="focus-meta"><span>Score: ${m.obtained_marks}/${m.total_marks} (${m.percentage}%)</span></div>
+        </div>
+      </div>
+    `).join('');
+
+    const studyHtml = studySessions.map(ss => `
+      <div class="focus-card" style="border-left: 3px solid var(--cyan-400); background: rgba(34, 211, 238, 0.06);">
+        <div class="focus-info">
+          <div class="focus-title"><i class="fa-solid fa-stopwatch" style="color:var(--cyan-400);"></i> Study Session (${ss.duration_minutes || 0} min)</div>
+          <div class="focus-meta">
+            <span>${escapeHtml(ss.session_type || 'pomodoro')}</span>
+            ${ss.notes ? `<span>• ${escapeHtml(ss.notes)}</span>` : ''}
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    const tasksHtml = data.tasks.map(t => `
       <div class="focus-card ${t.completed ? 'completed' : ''}" style="border-left-color: ${t.completed ? 'var(--success)' : 'var(--primary)'};">
         <input type="checkbox" class="focus-checkbox" ${t.completed ? 'checked' : ''} onchange="toggleCalendarTaskComplete('${t.id}')">
         <div class="focus-info">
@@ -161,6 +338,8 @@ async function loadDateTasks(dateStr) {
         </div>
       </div>
     `).join('');
+
+    tasksContainer.innerHTML = examHtml + revHtml + mockHtml + studyHtml + tasksHtml;
   } catch (err) {
     console.error('Failed to load date tasks:', err);
   }

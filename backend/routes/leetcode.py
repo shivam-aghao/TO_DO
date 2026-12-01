@@ -48,7 +48,7 @@ def get_streak():
     return leetcode_db.calculate_streak()
 
 @router.get("/progress")
-def get_progress(range: str = Query("30D", regex="^(7D|30D|90D|1Y)$")):
+def get_progress(range: str = Query("30D", pattern="^(7D|30D|90D|1Y)$")):
     """Returns daily and cumulative timeline points for progress charts."""
     return leetcode_db.get_progress_graph_data(range_type=range)
 

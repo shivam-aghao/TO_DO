@@ -512,3 +512,9 @@ DROP POLICY IF EXISTS "Users manage own mock_tests" ON public.mock_tests;
 CREATE POLICY "Users manage own mock_tests" ON public.mock_tests
     FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
+-- =============================================================================
+-- PHASE 4: MDM 3 & MDM 4 SUBJECT LINKING
+-- =============================================================================
+ALTER TABLE public.exam_subjects
+    ADD COLUMN IF NOT EXISTS linked_syllabus_subject TEXT DEFAULT '';
+

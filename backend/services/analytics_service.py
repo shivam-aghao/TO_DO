@@ -280,6 +280,7 @@ def get_calendar_month(year: int, month: int) -> Dict[str, Any]:
                 "id": ex["id"],
                 "subject_name": ex["subject_name"],
                 "subject_code": ex.get("subject_code", ""),
+                "linked_syllabus_subject": ex.get("linked_syllabus_subject", ""),
                 "exam_time": ex.get("exam_time", "10:00"),
                 "readiness_pct": ex.get("readiness_pct", 0),
                 "prep_status": ex.get("prep_status", "Not Started"),

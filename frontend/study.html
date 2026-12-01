@@ -413,7 +413,12 @@
           <!-- 7. Semester Study Planner, Revision Manager & Mock Tests -->
           <div class="dashboard-card" id="study-planner-hub" style="margin-top: 24px;">
             <div class="card-title-row" style="flex-wrap: wrap; gap: 10px;">
-              <h3 class="card-title"><i class="fa-solid fa-layer-group" style="color: var(--cyan-400);"></i> Semester Study Planner &amp; Revision Manager</h3>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h3 class="card-title"><i class="fa-solid fa-layer-group" style="color: var(--cyan-400);"></i> Semester Study Planner &amp; Revision Manager</h3>
+                <button type="button" class="btn btn-secondary btn-sm" id="sp-open-custom-subject-btn">
+                  <i class="fa-solid fa-plus"></i> Custom Subject
+                </button>
+              </div>
               <div class="mission-tabs" id="sp-tabs" style="margin: 0;">
                 <button type="button" class="mission-tab active" data-sp-tab="progress">Subject Progress</button>
                 <button type="button" class="mission-tab" data-sp-tab="topics">Topics &amp; Chapters</button>
@@ -678,6 +683,46 @@
     </div>
   </div>
 
+  <!-- Custom Subject & Syllabus Modal (Study Mode) -->
+  <div class="modal-overlay" id="sp-custom-subject-modal">
+    <div class="modal-content" style="max-width: 640px;">
+      <div class="modal-header">
+        <h3 id="sp-cs-modal-title"><i class="fa-solid fa-wand-magic-sparkles" style="color: var(--cyan-400);"></i> Custom Subject &amp; Syllabus</h3>
+        <button class="modal-close" id="sp-cs-modal-close">&times;</button>
+      </div>
+      <form id="sp-cs-form">
+        <input type="hidden" id="sp-cs-prev-name" value="">
+        <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Subject Name *</label>
+              <input type="text" id="sp-cs-name" class="form-input" placeholder="e.g. Embedded Systems Design" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Examination Date</label>
+              <input type="date" id="sp-cs-exam-date" class="form-input">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Link to Exam Record (Optional)</label>
+            <select id="sp-cs-exam-select" class="form-select">
+              <option value="">Create / Update Standalone Exam Record</option>
+            </select>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin: 10px 0 8px;">
+            <label class="form-label" style="margin:0;">Units &amp; Topics</label>
+            <button type="button" class="btn btn-secondary btn-sm" id="sp-cs-add-unit-btn">+ Add Unit</button>
+          </div>
+          <div id="sp-cs-units-builder" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="sp-cs-cancel-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Custom Subject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast-container" id="toast-container"></div>
 
   <script src="js/api.js?v=20261201d"></script>
@@ -686,7 +731,7 @@
   <script src="js/common.js?v=20261201d"></script>
   <script src="js/realtime.js?v=20261201e"></script>
   <script src="js/study.js"></script>
-  <script src="js/study_planner.js?v=20261201d"></script>
+  <script src="js/study_planner.js?v=20261201g"></script>
   <script src="js/pwa.js?v=20261201f"></script>
 </body>
 </html>

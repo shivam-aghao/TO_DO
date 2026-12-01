@@ -689,6 +689,27 @@ def create_subject(data: Dict[str, Any]) -> Dict[str, Any]:
     conn.close()
     return subject
 
+
+def ensure_study_subject(name: str, color: str = "#8B5CF6", target_weekly_hours: float = 8.0) -> Optional[Dict[str, Any]]:
+    """Idempotently ensures a subject exists in Study Mode's subjects list for the current user."""
+    clean = (name or "").strip()
+    if not clean:
+        return None
+    existing = get_subjects()
+    for s in existing:
+        if (s.get("name") or "").strip().lower() == clean.lower():
+            return s
+    try:
+        return create_subject({
+            "name": clean,
+            "icon": "book",
+            "color": color or "#8B5CF6",
+            "description": "Linked semester exam subject",
+            "target_weekly_hours": target_weekly_hours,
+        })
+    except Exception:
+        return None
+
 def update_subject(sub_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     existing = get_subject_by_id(sub_id)
     if not existing:

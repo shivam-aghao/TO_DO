@@ -86,7 +86,9 @@
           <div>
             <div style="font-weight:800; font-size:0.98rem; color:#fff;">${s.subject_name}</div>
             <div style="font-size:0.74rem; color:var(--text-muted);">
-              ${s.exam_date ? `Exam: ${s.exam_date} (${s.days_left >= 0 ? s.days_left + 'd left' : 'Completed'})` : 'Unlinked (MDM / Elective)'}
+              ${s.exam_date
+                ? `<span style="color:var(--cyan-300); font-weight:600;">${s.linked_exam_name ? s.linked_exam_name + ' • ' : ''}Exam: ${s.exam_date} (${s.days_left >= 0 ? s.days_left + 'd left' : 'Completed'})</span>`
+                : `<span>Unlinked (MDM / Elective) • <a href="exams.html" style="color:var(--cyan-400); text-decoration:none; font-weight:600;">Link to Exam →</a></span>`}
             </div>
           </div>
           <span style="font-weight:800; color:var(--cyan-400); font-size:0.95rem;">${s.preparation_pct}%</span>
@@ -109,9 +111,12 @@
             </div>
           `).join('')}
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="window.spOpenSubjectTopics('${s.subject_name.replace(/'/g, "\\'")}')" style="width:100%; margin-top:4px;">
-          View All ${s.total_topics} Topics →
-        </button>
+        <div style="display:flex; gap:8px; margin-top:4px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="window.spOpenSubjectTopics('${s.subject_name.replace(/'/g, "\\'")}')" style="flex:1;">
+            View All ${s.total_topics} Topics →
+          </button>
+          ${s.is_custom ? `<button type="button" class="btn btn-secondary btn-sm" onclick="window.spOpenCustomSubjectModal('${s.subject_name.replace(/'/g, "\\'")}')" title="Edit Custom Syllabus"><i class="fa-solid fa-pen-to-square"></i></button>` : ''}
+        </div>
       </div>
     `).join('');
   }
@@ -352,4 +357,151 @@
     await api.delete(`/api/study/mock-tests/${id}`);
     loadStudyPlannerAll();
   };
+
+  // Custom Subject & Syllabus Builder in Study Mode
+  document.getElementById('sp-open-custom-subject-btn')?.addEventListener('click', () => window.spOpenCustomSubjectModal());
+  document.getElementById('sp-cs-modal-close')?.addEventListener('click', () => document.getElementById('sp-custom-subject-modal')?.classList.remove('active'));
+  document.getElementById('sp-cs-cancel-btn')?.addEventListener('click', () => document.getElementById('sp-custom-subject-modal')?.classList.remove('active'));
+  document.getElementById('sp-cs-add-unit-btn')?.addEventListener('click', () => spAddCustomUnitRow());
+  document.getElementById('sp-cs-form')?.addEventListener('submit', spHandleSaveCustomSubject);
+
+  window.spOpenCustomSubjectModal = async (existingSubjectName = '') => {
+    const modal = document.getElementById('sp-custom-subject-modal');
+    const form = document.getElementById('sp-cs-form');
+    if (!modal || !form) return;
+    form.reset();
+
+    document.getElementById('sp-cs-prev-name').value = existingSubjectName || '';
+    document.getElementById('sp-cs-name').value = existingSubjectName || '';
+    const titleEl = document.getElementById('sp-cs-modal-title');
+    if (titleEl) {
+      titleEl.innerHTML = existingSubjectName
+        ? `<i class="fa-solid fa-pen-to-square" style="color: var(--cyan-400);"></i> Edit Syllabus: ${existingSubjectName}`
+        : `<i class="fa-solid fa-wand-magic-sparkles" style="color: var(--cyan-400);"></i> Custom Subject &amp; Syllabus`;
+    }
+
+    const examSel = document.getElementById('sp-cs-exam-select');
+    if (examSel) {
+      examSel.innerHTML = '<option value="">Create / Update Standalone Exam Record</option>' +
+        examSubjects.map(ex => `<option value="${ex.id}">${ex.subject_name} (${ex.exam_date})</option>`).join('');
+      const match = subjectProgressCache.find(s => s.subject_name.toLowerCase() === (existingSubjectName || '').toLowerCase());
+      if (match?.linked_exam_id) examSel.value = match.linked_exam_id;
+      if (match?.exam_date) document.getElementById('sp-cs-exam-date').value = match.exam_date;
+    }
+    if (!existingSubjectName) {
+      document.getElementById('sp-cs-exam-date').value = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+    }
+
+    const builder = document.getElementById('sp-cs-units-builder');
+    builder.innerHTML = '';
+    if (existingSubjectName) {
+      const existingTopics = allTopicsCache.filter(t => t.subject_name.toLowerCase() === existingSubjectName.toLowerCase());
+      const byUnit = {};
+      existingTopics.forEach(t => {
+        const un = t.unit_name || 'Unit 1';
+        if (!byUnit[un]) byUnit[un] = [];
+        byUnit[un].push({ chapter_title: t.chapter_title, difficulty: t.difficulty || 'Medium' });
+      });
+      const entries = Object.entries(byUnit);
+      if (entries.length) {
+        entries.forEach(([un, tlist]) => spAddCustomUnitRow(un, tlist));
+      } else {
+        spAddCustomUnitRow('Unit 1', [{ chapter_title: '', difficulty: 'Medium' }]);
+      }
+    } else {
+      spAddCustomUnitRow('Unit 1', [{ chapter_title: '', difficulty: 'Medium' }]);
+    }
+
+    modal.classList.add('active');
+  };
+
+  function spAddCustomUnitRow(unitName = '', topicsList = []) {
+    const builder = document.getElementById('sp-cs-units-builder');
+    if (!builder) return;
+    const idx = builder.children.length + 1;
+    const div = document.createElement('div');
+    div.className = 'sp-cs-unit-block';
+    div.style.cssText = 'padding:10px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:8px;';
+    div.innerHTML = `
+      <div style="display:flex; gap:8px; align-items:center;">
+        <input type="text" class="form-input sp-cs-unit-name" placeholder="Unit ${idx}: Title" value="${(unitName || `Unit ${idx}`).replace(/"/g, '&quot;')}" required style="flex:1;">
+        <button type="button" class="btn btn-secondary btn-sm sp-cs-add-topic">+ Topic</button>
+        <button type="button" class="btn btn-secondary btn-sm sp-cs-remove-unit" style="color:#F87171;">&times;</button>
+      </div>
+      <div class="sp-cs-topics-list" style="display:flex; flex-direction:column; gap:6px; padding-left:10px;"></div>
+    `;
+    builder.appendChild(div);
+    const topicsWrap = div.querySelector('.sp-cs-topics-list');
+    const items = topicsList.length ? topicsList : [{ chapter_title: '', difficulty: 'Medium' }];
+    items.forEach(tp => spAddCustomTopicRow(topicsWrap, tp.chapter_title || '', tp.difficulty || 'Medium'));
+    div.querySelector('.sp-cs-add-topic').addEventListener('click', () => spAddCustomTopicRow(topicsWrap));
+    div.querySelector('.sp-cs-remove-unit').addEventListener('click', () => div.remove());
+  }
+
+  function spAddCustomTopicRow(container, title = '', difficulty = 'Medium') {
+    const row = document.createElement('div');
+    row.className = 'sp-cs-topic-row';
+    row.style.cssText = 'display:flex; gap:6px; align-items:center;';
+    row.innerHTML = `
+      <input type="text" class="form-input sp-cs-topic-title" placeholder="Chapter / Topic title" value="${(title || '').replace(/"/g, '&quot;')}" required style="flex:1;">
+      <select class="form-select sp-cs-topic-diff" style="width:110px;">
+        <option value="Easy" ${difficulty === 'Easy' ? 'selected' : ''}>Easy</option>
+        <option value="Medium" ${difficulty === 'Medium' ? 'selected' : ''}>Medium</option>
+        <option value="Hard" ${difficulty === 'Hard' ? 'selected' : ''}>Hard</option>
+      </select>
+      <button type="button" class="btn btn-secondary btn-sm sp-cs-remove-topic" style="color:#F87171;">&times;</button>
+    `;
+    row.querySelector('.sp-cs-remove-topic').addEventListener('click', () => row.remove());
+    container.appendChild(row);
+  }
+
+  async function spHandleSaveCustomSubject(e, allowDuplicate = false) {
+    if (e && e.preventDefault) e.preventDefault();
+    const subjectName = document.getElementById('sp-cs-name').value.trim();
+    const examDate = document.getElementById('sp-cs-exam-date').value || null;
+    const prevName = document.getElementById('sp-cs-prev-name').value.trim() || null;
+    const linkExamId = document.getElementById('sp-cs-exam-select').value || null;
+
+    const units = [];
+    document.querySelectorAll('#sp-cs-units-builder .sp-cs-unit-block').forEach(uEl => {
+      const uname = uEl.querySelector('.sp-cs-unit-name')?.value.trim();
+      if (!uname) return;
+      const topics = [];
+      uEl.querySelectorAll('.sp-cs-topic-row').forEach(tEl => {
+        const title = tEl.querySelector('.sp-cs-topic-title')?.value.trim();
+        const diff = tEl.querySelector('.sp-cs-topic-diff')?.value || 'Medium';
+        if (title) topics.push({ chapter_title: title, difficulty: diff });
+      });
+      units.push({ unit_name: uname, topics });
+    });
+
+    const res = await fetch('/api/study/custom-subject', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        subject_name: subjectName,
+        exam_date: examDate,
+        link_exam_id: linkExamId,
+        previous_subject_name: prevName,
+        allow_duplicate: allowDuplicate,
+        units,
+      })
+    });
+    if (res.status === 409) {
+      const conflict = await res.json();
+      if (confirm(`${conflict.detail}\n\nLink "${subjectName}" to both exams anyway?`)) {
+        return spHandleSaveCustomSubject(null, true);
+      }
+      return;
+    }
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      showToast(err.detail || 'Failed to save custom subject', 'error');
+      return;
+    }
+    document.getElementById('sp-custom-subject-modal')?.classList.remove('active');
+    showToast(`Saved "${subjectName}" & synced across Study Mode, Planner & Calendar!`, 'success');
+    await loadStudyPlannerAll();
+    if (typeof loadStudySubjects === 'function') loadStudySubjects();
+  }
 })();

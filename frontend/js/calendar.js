@@ -201,9 +201,10 @@ function renderCalendarGrid(data) {
     const isSelected = d.date === selectedDateStr;
     const exams = d.exams || [];
     const hasExam = exams.length > 0;
-    const examChips = exams.map(ex =>
-      `<span class="cal-exam-chip" title="Exam: ${ex.subject_name} (${ex.readiness_pct}% ready)">${ex.subject_name} – ${formatExamTimeShort(ex.exam_time)}</span>`
-    ).join('');
+    const examChips = exams.map(ex => {
+      const label = ex.linked_syllabus_subject ? `${ex.subject_name} (${ex.linked_syllabus_subject})` : ex.subject_name;
+      return `<span class="cal-exam-chip" title="Exam: ${escapeHtml(label)} (${ex.readiness_pct}% ready)">${escapeHtml(label)} – ${formatExamTimeShort(ex.exam_time)}</span>`;
+    }).join('');
     const revChip = d.revisions_due > 0
       ? `<span class="cal-exam-chip" style="background:rgba(34,211,238,0.18); border-color:rgba(34,211,238,0.45); color:#67E8F9;">Rev (${d.revisions_due})</span>`
       : '';
@@ -268,7 +269,7 @@ async function loadDateTasks(dateStr) {
       <div class="focus-card cal-inspector-exam-card" style="border-left: 3px solid #EC4899; background: rgba(236, 72, 153, 0.08);">
         <div class="focus-info" style="width:100%;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <div class="focus-title"><i class="fa-solid fa-graduation-cap" style="color:#F472B6;"></i> ${escapeHtml(ex.subject_name)} Exam – ${formatExamTimeShort(ex.exam_time)}</div>
+            <div class="focus-title"><i class="fa-solid fa-graduation-cap" style="color:#F472B6;"></i> ${escapeHtml(ex.linked_syllabus_subject ? `${ex.subject_name} (${ex.linked_syllabus_subject})` : ex.subject_name)} Exam – ${formatExamTimeShort(ex.exam_time)}</div>
             <a href="exams.html" style="font-size:0.74rem; color:var(--cyan-400); text-decoration:none; font-weight:600;">Prep Tracker →</a>
           </div>
           <div class="focus-meta" style="margin-top:4px; flex-wrap:wrap; gap:8px;">

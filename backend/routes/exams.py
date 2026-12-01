@@ -152,6 +152,58 @@ def log_study_hours(payload: StudyLogCreate):
     return {"success": True, "log": exam_db.log_study_hours(payload.subject_id, payload.hours, payload.log_date, payload.notes or "")}
 
 
+class LinkSyllabusPayload(BaseModel):
+    syllabus_subject: str = ""
+    allow_duplicate: bool = False
+
+
+@router.get("/linkable-subjects")
+def get_linkable_subjects():
+    from backend.database import study_planner_db
+    topics = study_planner_db.get_topics()
+    core_opts = ["Introduction to Microprocessors", "Microcontroller Applications"]
+    seen = {c.lower() for c in core_opts}
+    # Include any custom subjects (exclude the 5 non-MDM core subjects)
+    fixed_core = {"compiler design", "dbms", "cao", "dss", "industrial robotics and automation"}
+    custom_opts = []
+    for t in topics:
+        sn = (t.get("subject_name") or "").strip()
+        if sn and sn.lower() not in seen and sn.lower() not in fixed_core:
+            seen.add(sn.lower())
+            custom_opts.append(sn)
+    return {
+        "presets": core_opts,
+        "custom_subjects": custom_opts,
+    }
+
+
+@router.post("/subjects/{subject_id}/link-syllabus")
+def link_subject_syllabus(subject_id: str, payload: LinkSyllabusPayload):
+    from fastapi.responses import JSONResponse
+    try:
+        updated = exam_db.link_exam_syllabus(
+            subject_id=subject_id,
+            syllabus_subject=payload.syllabus_subject,
+            allow_duplicate=payload.allow_duplicate,
+        )
+        return {"success": True, "subject": updated}
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        msg = str(e)
+        if msg.startswith("DUPLICATE_LINK|"):
+            _, conflict_id, conflict_name = msg.split("|", 2)
+            return JSONResponse(
+                status_code=409,
+                content={
+                    "detail": f"'{payload.syllabus_subject}' is already linked to {conflict_name}.",
+                    "conflict_exam_id": conflict_id,
+                    "conflict_exam_name": conflict_name,
+                },
+            )
+        raise HTTPException(status_code=400, detail=msg)
+
+
 @router.get("/heatmap")
 def get_heatmap(days: int = Query(90, ge=30, le=180)):
     return exam_db.get_exam_heatmap(days_back=days)

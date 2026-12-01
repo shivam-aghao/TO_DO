@@ -79,6 +79,11 @@ def init_exam_tables():
     )
     """)
 
+    cursor.execute("PRAGMA table_info(exam_subjects)")
+    cols = {row[1] for row in cursor.fetchall()}
+    if "linked_syllabus_subject" not in cols:
+        cursor.execute("ALTER TABLE exam_subjects ADD COLUMN linked_syllabus_subject TEXT DEFAULT ''")
+
     conn.commit()
     conn.close()
     seed_semester_timetable()
@@ -130,8 +135,59 @@ def _compute_subject_readiness(units: List[Dict[str, Any]], pyqs: List[Dict[str,
     return round((earned_points / total_points) * 100, 1) if total_points > 0 else 0.0
 
 
+NON_MDM_SYLLABUS_ALIASES = {
+    "oe": "Industrial Robotics and Automation",
+    "open elective": "Industrial Robotics and Automation",
+    "cd": "Compiler Design",
+    "dbms": "DBMS",
+    "cao": "CAO",
+    "dss": "DSS",
+}
+
+
+def _get_mdm_links_map(user_id: Optional[str] = None) -> Dict[str, str]:
+    """Reads per-user exam->syllabus link map from user_preferences (Supabase-backed with RLS)."""
+    try:
+        from backend.database import settings_db
+        prefs = settings_db.get_preferences(user_id=user_id)
+        if isinstance(prefs, dict):
+            raw = prefs.get("mdm_subject_links")
+            if isinstance(raw, dict):
+                return {str(k): str(v or "") for k, v in raw.items()}
+    except Exception:
+        pass
+    return {}
+
+
+def _save_mdm_link_to_prefs(exam_id: str, syllabus_subject: str, user_id: Optional[str] = None) -> None:
+    try:
+        from backend.database import settings_db
+        prefs = settings_db.get_preferences(user_id=user_id) or {}
+        links = dict(prefs.get("mdm_subject_links") or {})
+        if syllabus_subject:
+            links[str(exam_id)] = syllabus_subject
+        else:
+            links.pop(str(exam_id), None)
+        settings_db.save_preferences({"mdm_subject_links": links}, user_id=user_id)
+    except Exception as exc:
+        logger.warning(f"Failed saving mdm_subject_links to preferences: {exc}")
+
+
 def _enrich_exam_subjects(subjects: List[Dict[str, Any]], units_by_sub: Dict[str, List[Dict[str, Any]]], pyqs_by_sub: Dict[str, List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
     today = ist_today()
+    links_map = _get_mdm_links_map()
+    try:
+        from backend.database import study_planner_db
+        all_topics = study_planner_db.get_topics()
+    except Exception:
+        all_topics = []
+
+    topics_by_subject: Dict[str, List[Dict[str, Any]]] = {}
+    for t in all_topics:
+        sname_key = (t.get("subject_name") or "").strip().lower()
+        if sname_key:
+            topics_by_subject.setdefault(sname_key, []).append(t)
+
     for subj in subjects:
         sid = subj["id"]
         units = units_by_sub.get(sid, [])
@@ -156,7 +212,98 @@ def _enrich_exam_subjects(subjects: List[Dict[str, Any]], units_by_sub: Dict[str
             subj["prep_status"] = "In Progress"
         else:
             subj["prep_status"] = "Not Started"
+
+        explicit_link = (subj.get("linked_syllabus_subject") or links_map.get(str(sid)) or "").strip()
+        subj["linked_syllabus_subject"] = explicit_link
+
+        sname_low = (subj.get("subject_name") or "").strip().lower()
+        is_mdm = sname_low in ("mdm 3", "mdm 4", "mdm3", "mdm4")
+        resolved_syllabus = explicit_link
+        if not resolved_syllabus and not is_mdm:
+            if sname_low in topics_by_subject:
+                resolved_syllabus = (subj.get("subject_name") or "").strip()
+            elif sname_low in NON_MDM_SYLLABUS_ALIASES:
+                resolved_syllabus = NON_MDM_SYLLABUS_ALIASES[sname_low]
+
+        subj["resolved_syllabus_subject"] = resolved_syllabus
+        matched_topics = topics_by_subject.get(resolved_syllabus.lower(), []) if resolved_syllabus else []
+
+        units_grouped: Dict[str, List[Dict[str, Any]]] = {}
+        for t in matched_topics:
+            un = t.get("unit_name") or "Unit 1"
+            units_grouped.setdefault(un, []).append(t)
+
+        syllabus_units = []
+        for uname, ulist in units_grouped.items():
+            utot = len(ulist)
+            ucomp = sum(1 for x in ulist if x.get("status") == "Completed")
+            syllabus_units.append({
+                "unit_name": uname,
+                "total": utot,
+                "completed": ucomp,
+                "pct": round((ucomp / utot) * 100, 1) if utot > 0 else 0.0,
+                "topics": [
+                    {
+                        "id": x["id"],
+                        "chapter_title": x["chapter_title"],
+                        "difficulty": x.get("difficulty", "Medium"),
+                        "status": x.get("status", "Not Started"),
+                    }
+                    for x in ulist
+                ],
+            })
+
+        tot_t = len(matched_topics)
+        comp_t = sum(1 for x in matched_topics if x.get("status") == "Completed")
+        subj["syllabus_units"] = syllabus_units
+        subj["syllabus_progress"] = {
+            "total_topics": tot_t,
+            "completed_topics": comp_t,
+            "preparation_pct": round((comp_t / tot_t) * 100, 1) if tot_t > 0 else 0.0,
+        }
     return subjects
+
+
+def link_exam_syllabus(subject_id: str, syllabus_subject: str, allow_duplicate: bool = False) -> Dict[str, Any]:
+    """Links (or unlinks) an exam record (e.g. MDM 3 / MDM 4) to a syllabus subject with duplicate guard."""
+    all_subs = get_subjects()
+    target_exam = next((s for s in all_subs if s["id"] == subject_id), None)
+    if not target_exam:
+        raise LookupError("Exam subject not found")
+
+    clean_syllabus = (syllabus_subject or "").strip()
+    if clean_syllabus and not allow_duplicate:
+        for other in all_subs:
+            if other["id"] == subject_id:
+                continue
+            other_link = (other.get("linked_syllabus_subject") or other.get("resolved_syllabus_subject") or "").strip()
+            if other_link and other_link.lower() == clean_syllabus.lower():
+                raise ValueError(f"DUPLICATE_LINK|{other['id']}|{other['subject_name']}")
+
+    uid = get_effective_user_id()
+    _save_mdm_link_to_prefs(subject_id, clean_syllabus, user_id=uid)
+
+    client = get_supabase_client()
+    if client:
+        try:
+            client.table("exam_subjects").update({"linked_syllabus_subject": clean_syllabus}).eq("id", subject_id).eq("user_id", uid).execute()
+        except Exception:
+            pass
+    else:
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute("UPDATE exam_subjects SET linked_syllabus_subject = ? WHERE id = ?", (clean_syllabus, subject_id))
+        conn.commit()
+        conn.close()
+
+    if clean_syllabus:
+        try:
+            from backend.database import db as core_db
+            core_db.ensure_study_subject(clean_syllabus, color=target_exam.get("color") or "#8B5CF6")
+        except Exception:
+            pass
+
+    return next((s for s in get_subjects() if s["id"] == subject_id), target_exam)
 
 
 def get_subjects() -> List[Dict[str, Any]]:

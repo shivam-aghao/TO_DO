@@ -360,10 +360,16 @@ def generate_revisions_for_topic(topic_id: str, user_id: Optional[str] = None) -
         except Exception:
             pass
 
-    # Find exam date for subject
+    # Find exam date for subject (direct match or linked MDM syllabus subject)
     final_date = base_date + timedelta(days=14)
+    topic_sub_low = topic["subject_name"].strip().lower()
     for ex in exam_db.get_subjects():
-        if ex["subject_name"].strip().lower() == topic["subject_name"].strip().lower():
+        ex_names = {
+            (ex.get("subject_name") or "").strip().lower(),
+            (ex.get("linked_syllabus_subject") or "").strip().lower(),
+            (ex.get("resolved_syllabus_subject") or "").strip().lower(),
+        }
+        if topic_sub_low in ex_names:
             try:
                 ed = datetime.strptime(ex["exam_date"][:10], "%Y-%m-%d").date()
                 final_date = ed - timedelta(days=1) if ed > base_date else ed
@@ -700,8 +706,9 @@ def get_exam_study_suggestions() -> List[Dict[str, Any]]:
         if s.get("days_left", 0) < 0:
             continue
         sname = s["subject_name"]
-        sub_topics = [t for t in topics if t["subject_name"].lower() == sname.lower() and t["status"] != "Completed"]
-        sub_revs = [r for r in pending_revs if r["subject_name"].lower() == sname.lower()]
+        target_name = (s.get("linked_syllabus_subject") or s.get("resolved_syllabus_subject") or sname).strip()
+        sub_topics = [t for t in topics if t["subject_name"].lower() == target_name.lower() and t["status"] != "Completed"]
+        sub_revs = [r for r in pending_revs if r["subject_name"].lower() == target_name.lower()]
         days_left = max(1, s.get("days_left", 1))
         hard_count = sum(1 for t in sub_topics if t.get("difficulty") == "Hard")
         priority_score = round((100.0 / days_left) + len(sub_topics) * 3 + hard_count * 4 + len(sub_revs) * 5 + (100 - s.get("readiness_pct", 0)) * 0.2, 1)
@@ -711,10 +718,11 @@ def get_exam_study_suggestions() -> List[Dict[str, Any]]:
         elif sub_topics:
             chapter = f"Study: {sub_topics[0]['chapter_title']} ({sub_topics[0]['unit_name']})"
         else:
-            chapter = f"{sname} Unit & PYQ Practice"
+            chapter = f"{target_name} Unit & PYQ Practice"
 
         suggestions.append({
-            "subject_name": sname,
+            "subject_name": target_name,
+            "exam_name": sname,
             "exam_date": s["exam_date"],
             "days_left": s.get("days_left", 0),
             "chapter_title": chapter,
@@ -732,10 +740,15 @@ def get_subject_progress_summary() -> List[Dict[str, Any]]:
     revs = _get_all_revisions_raw()
     exams = exam_db.get_subjects()
     exam_map = {}
+    linked_map = {}
     for ex in exams:
         exam_map[ex["subject_name"].strip().lower()] = ex
+        for lk in (ex.get("linked_syllabus_subject"), ex.get("resolved_syllabus_subject")):
+            if lk:
+                linked_map[lk.strip().lower()] = ex
 
     alias_map = {s["subject_name"]: s.get("exam_alias") for s in SEMESTER_SYLLABUS}
+    seeded_names = {s["subject_name"].strip().lower() for s in SEMESTER_SYLLABUS}
 
     # Group topics by subject -> unit
     by_subj: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
@@ -770,13 +783,20 @@ def get_subject_progress_summary() -> List[Dict[str, Any]]:
         prep_pct = round((completed_topics / total_topics) * 100, 1) if total_topics > 0 else 0.0
 
         alias = alias_map.get(sname)
-        linked_exam = exam_map.get(sname.lower()) or (exam_map.get(alias.lower()) if alias else None)
+        linked_exam = (
+            linked_map.get(sname.lower())
+            or exam_map.get(sname.lower())
+            or (exam_map.get(alias.lower()) if alias else None)
+        )
 
         result.append({
             "subject_name": sname,
             "exam_alias": alias,
+            "linked_exam_id": linked_exam["id"] if linked_exam else None,
+            "linked_exam_name": linked_exam["subject_name"] if linked_exam else None,
             "exam_date": linked_exam["exam_date"] if linked_exam else None,
             "days_left": linked_exam.get("days_left") if linked_exam else None,
+            "is_custom": sname.strip().lower() not in seeded_names,
             "total_units": len(unit_bars),
             "completed_units": completed_units,
             "total_topics": total_topics,
@@ -895,4 +915,128 @@ def get_study_planner_overview() -> Dict[str, Any]:
         "overall_preparation_pct": overall_prep,
         "weak_topics": list(dict.fromkeys(weak_topics))[:6],
         "suggestions": get_exam_study_suggestions(),
+    }
+
+
+def save_custom_subject_syllabus(
+    subject_name: str,
+    units: List[Dict[str, Any]],
+    exam_date: Optional[str] = None,
+    exam_time: str = "14:00",
+    link_exam_id: Optional[str] = None,
+    previous_subject_name: Optional[str] = None,
+    allow_duplicate: bool = False,
+    update_exam_date: bool = False,
+) -> Dict[str, Any]:
+    """Creates or updates a custom subject's syllabus, preserves topic progress, and links exam/Study Mode."""
+    clean_name = (subject_name or "").strip()
+    if not clean_name:
+        raise ValueError("Subject name is required")
+
+    prev_name = (previous_subject_name or clean_name).strip()
+    existing_topics = [
+        t for t in get_topics()
+        if (t.get("subject_name") or "").strip().lower() in {clean_name.lower(), prev_name.lower()}
+    ]
+    existing_by_key = {
+        ((t.get("unit_name") or "").strip().lower(), (t.get("chapter_title") or "").strip().lower()): t
+        for t in existing_topics
+    }
+
+    desired_keys = set()
+    created_count = 0
+    updated_count = 0
+    for u_idx, u in enumerate(units or []):
+        uname = (u.get("unit_name") or f"Unit {u_idx + 1}").strip()
+        if not uname:
+            continue
+        for ch in (u.get("topics") or []):
+            if isinstance(ch, str):
+                ctitle = ch.strip()
+                diff = "Medium"
+            else:
+                ctitle = (ch.get("chapter_title") or ch.get("title") or "").strip()
+                diff = ch.get("difficulty") or "Medium"
+            if not ctitle:
+                continue
+            key = (uname.lower(), ctitle.lower())
+            desired_keys.add(key)
+            if key in existing_by_key:
+                old_t = existing_by_key[key]
+                upd_fields: Dict[str, Any] = {}
+                if old_t.get("subject_name") != clean_name:
+                    upd_fields["subject_name"] = clean_name
+                if old_t.get("difficulty") != diff:
+                    upd_fields["difficulty"] = diff
+                if upd_fields:
+                    update_topic(old_t["id"], upd_fields)
+                    updated_count += 1
+            else:
+                create_topic({
+                    "subject_name": clean_name,
+                    "unit_name": uname,
+                    "chapter_title": ctitle,
+                    "difficulty": diff,
+                    "status": "Not Started",
+                })
+                created_count += 1
+
+    # Remove topics deleted from syllabus during editing
+    deleted_count = 0
+    for key, old_t in existing_by_key.items():
+        if key not in desired_keys:
+            if delete_topic(old_t["id"]):
+                deleted_count += 1
+
+    # Link to an existing exam (e.g. MDM 3 / MDM 4) or create/update an exam record if exam_date provided
+    linked_exam = None
+    if link_exam_id:
+        linked_exam = exam_db.link_exam_syllabus(link_exam_id, clean_name, allow_duplicate=allow_duplicate)
+        if update_exam_date and exam_date:
+            exam_db.update_subject(link_exam_id, {"exam_date": exam_date[:10], "exam_time": exam_time or "14:00"})
+            linked_exam = next((s for s in exam_db.get_subjects() if s["id"] == link_exam_id), linked_exam)
+    elif exam_date:
+        all_exams = exam_db.get_subjects()
+        match_exam = next(
+            (
+                e for e in all_exams
+                if (e.get("linked_syllabus_subject") or "").strip().lower() in {clean_name.lower(), prev_name.lower()}
+                or (e.get("subject_name") or "").strip().lower() in {clean_name.lower(), prev_name.lower()}
+            ),
+            None,
+        )
+        if match_exam:
+            exam_db.update_subject(match_exam["id"], {
+                "subject_name": clean_name,
+                "exam_date": exam_date[:10],
+                "exam_time": exam_time or match_exam.get("exam_time") or "14:00",
+            })
+            linked_exam = exam_db.link_exam_syllabus(match_exam["id"], clean_name, allow_duplicate=True)
+        else:
+            unit_names = [(u.get("unit_name") or f"Unit {i + 1}").strip() for i, u in enumerate(units or []) if (u.get("unit_name") or "").strip()]
+            created_exam = exam_db.create_subject({
+                "subject_name": clean_name,
+                "subject_code": "CUSTOM",
+                "exam_date": exam_date[:10],
+                "exam_time": exam_time or "14:00",
+                "priority": "High",
+                "target_hours": max(6.0, float(len(unit_names) * 3)),
+                "color": "#22D3EE",
+                "unit_names": unit_names or ["Unit 1"],
+            })
+            linked_exam = exam_db.link_exam_syllabus(created_exam["id"], clean_name, allow_duplicate=True)
+
+    try:
+        from backend.database import db as core_db
+        core_db.ensure_study_subject(clean_name, color=(linked_exam or {}).get("color") or "#22D3EE")
+    except Exception:
+        pass
+
+    return {
+        "success": True,
+        "subject_name": clean_name,
+        "created_topics": created_count,
+        "updated_topics": updated_count,
+        "deleted_topics": deleted_count,
+        "linked_exam": linked_exam,
     }

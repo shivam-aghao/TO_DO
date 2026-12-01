@@ -291,3 +291,55 @@ def delete_mock_test(test_id: str):
         raise HTTPException(status_code=404, detail="Mock test not found")
     return {"success": True}
 
+
+class CustomTopicIn(BaseModel):
+    chapter_title: str
+    difficulty: Optional[str] = "Medium"
+
+
+class CustomUnitIn(BaseModel):
+    unit_name: str
+    topics: List[CustomTopicIn] = []
+
+
+class CustomSubjectSaveIn(BaseModel):
+    subject_name: str
+    exam_date: Optional[str] = None
+    exam_time: Optional[str] = "14:00"
+    link_exam_id: Optional[str] = None
+    previous_subject_name: Optional[str] = None
+    allow_duplicate: bool = False
+    update_exam_date: bool = False
+    units: List[CustomUnitIn] = []
+
+
+@router.post("/custom-subject")
+def save_custom_subject(payload: CustomSubjectSaveIn):
+    from fastapi.responses import JSONResponse
+    if not payload.subject_name.strip():
+        raise HTTPException(status_code=400, detail="Subject name is required")
+    try:
+        return study_planner_db.save_custom_subject_syllabus(
+            subject_name=payload.subject_name,
+            units=[u.model_dump() for u in payload.units],
+            exam_date=payload.exam_date,
+            exam_time=payload.exam_time or "14:00",
+            link_exam_id=payload.link_exam_id,
+            previous_subject_name=payload.previous_subject_name,
+            allow_duplicate=payload.allow_duplicate,
+            update_exam_date=payload.update_exam_date,
+        )
+    except ValueError as e:
+        msg = str(e)
+        if msg.startswith("DUPLICATE_LINK|"):
+            _, conflict_id, conflict_name = msg.split("|", 2)
+            return JSONResponse(
+                status_code=409,
+                content={
+                    "detail": f"'{payload.subject_name}' is already linked to {conflict_name}.",
+                    "conflict_exam_id": conflict_id,
+                    "conflict_exam_name": conflict_name,
+                },
+            )
+        raise HTTPException(status_code=400, detail=msg)
+

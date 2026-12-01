@@ -61,6 +61,10 @@ def _merge_preferences(saved: Dict[str, Any], updated_at: str) -> Dict[str, Any]
     merged = {}
     for sec, def_vals in DEFAULT_PREFERENCES.items():
         merged[sec] = {**def_vals, **(saved.get(sec) or {})}
+    if isinstance(saved.get("mdm_subject_links"), dict):
+        merged["mdm_subject_links"] = dict(saved["mdm_subject_links"])
+    else:
+        merged["mdm_subject_links"] = {}
     merged["updated_at"] = updated_at
     return merged
 
@@ -105,6 +109,9 @@ def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any
         if sec in data and isinstance(data[sec], dict):
             current[sec] = {**current.get(sec, DEFAULT_PREFERENCES[sec]), **data[sec]}
 
+    if "mdm_subject_links" in data and isinstance(data["mdm_subject_links"], dict):
+        current["mdm_subject_links"] = dict(data["mdm_subject_links"])
+
     # Sync runtime settings
     if current["profile"].get("full_name"):
         settings.USER_NAME = current["profile"]["full_name"]
@@ -115,6 +122,8 @@ def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any
 
     now_str = datetime.now().isoformat()
     payload = {k: current[k] for k in ["profile", "appearance", "notifications", "productivity"]}
+    if isinstance(current.get("mdm_subject_links"), dict):
+        payload["mdm_subject_links"] = current["mdm_subject_links"]
 
     client = get_supabase_client()
     if client:

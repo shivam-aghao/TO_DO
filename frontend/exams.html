@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -208,6 +208,26 @@
             </div>
           </div>
 
+          <!-- MDM 3 & MDM 4 Subject Linking Hub -->
+          <div class="ex-card" id="mdm-linking-panel" style="margin-bottom: 20px; border: 1px solid rgba(34,211,238,0.28); background: linear-gradient(135deg, rgba(17,23,42,0.96), rgba(23,29,52,0.92));">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+              <div>
+                <div class="ex-card-title" style="margin: 0; color: #F8FAFC;">
+                  <i class="fa-solid fa-link" style="color: var(--cyan-400);"></i> MDM 3 &amp; MDM 4 Subject Linking
+                </div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 3px;">
+                  Select which subject belongs to MDM 3 (31 Dec 2026) and MDM 4 (04 Jan 2027), or create a Custom Subject.
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-open-custom-subject">
+                <i class="fa-solid fa-plus"></i> Custom Subject
+              </button>
+            </div>
+            <div id="mdm-linking-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px;">
+              <div style="color: var(--text-muted); font-size: 0.85rem;">Loading MDM exam records...</div>
+            </div>
+          </div>
+
           <!-- Semester Examination Timetable -->
           <div class="ex-card" style="margin-bottom: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
@@ -352,13 +372,56 @@
     </div>
   </div>
 
+  <!-- Custom Subject & Syllabus Builder Modal -->
+  <div class="lc-modal-overlay" id="custom-subject-modal-overlay">
+    <div class="lc-modal-card" style="max-width: 660px;">
+      <div class="lc-modal-header">
+        <h3 class="lc-modal-title" id="custom-subj-modal-title">CUSTOM SUBJECT &amp; SYLLABUS BUILDER</h3>
+        <button class="lc-modal-close" id="custom-subj-modal-close">&times;</button>
+      </div>
+      <form id="custom-subject-form">
+        <input type="hidden" id="cs-prev-name" value="">
+        <input type="hidden" id="cs-link-exam-id" value="">
+        <div class="lc-modal-body" style="max-height: 70vh; overflow-y: auto;">
+          <div class="lc-field-row">
+            <div class="lc-field-group">
+              <label class="lc-field-label">Subject Name *</label>
+              <input type="text" id="cs-name" class="lc-input" placeholder="e.g. Embedded Systems Design" required>
+            </div>
+            <div class="lc-field-group">
+              <label class="lc-field-label">Examination Date</label>
+              <input type="date" id="cs-exam-date" class="lc-input">
+            </div>
+          </div>
+          <div class="lc-field-group">
+            <label class="lc-field-label">Link to Exam Record (Optional)</label>
+            <select id="cs-exam-select" class="lc-select">
+              <option value="">Create / Update Standalone Exam Record</option>
+            </select>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin: 12px 0 8px;">
+            <label class="lc-field-label" style="margin:0;">Syllabus Units &amp; Topics</label>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-cs-add-unit">
+              <i class="fa-solid fa-plus"></i> Add Unit
+            </button>
+          </div>
+          <div id="cs-units-builder" style="display:flex; flex-direction:column; gap:12px;"></div>
+        </div>
+        <div class="lc-modal-footer">
+          <button type="button" class="btn btn-secondary" id="custom-subj-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Custom Subject &amp; Syllabus</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast-container" id="toast-container"></div>
 
   <script src="js/api.js?v=20261201d"></script>
   <script src="js/auth.js?v=20261201d"></script>
   <script src="js/common.js?v=20261201d"></script>
   <script src="js/realtime.js?v=20261201e"></script>
-  <script src="js/exams.js?v=20261201d"></script>
+  <script src="js/exams.js?v=20261201g"></script>
   <script src="js/pwa.js?v=20261201f"></script>
 </body>
 </html>

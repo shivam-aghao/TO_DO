@@ -71,6 +71,8 @@ def _merge_preferences(saved: Dict[str, Any], updated_at: str) -> Dict[str, Any]
         merged["practical_checklist"] = dict(saved["practical_checklist"])
     if isinstance(saved.get("revision_intervals"), list):
         merged["revision_intervals"] = list(saved["revision_intervals"])
+    if isinstance(saved.get("course_syllabus_links"), list):
+        merged["course_syllabus_links"] = list(saved["course_syllabus_links"])
     merged["updated_at"] = updated_at
     return merged
 
@@ -123,6 +125,8 @@ def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any
         current["practical_checklist"] = dict(data["practical_checklist"])
     if "revision_intervals" in data and isinstance(data["revision_intervals"], list):
         current["revision_intervals"] = list(data["revision_intervals"])
+    if "course_syllabus_links" in data and isinstance(data["course_syllabus_links"], list):
+        current["course_syllabus_links"] = list(data["course_syllabus_links"])
 
     # Sync runtime settings
     if current["profile"].get("full_name"):
@@ -142,6 +146,8 @@ def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any
         payload["practical_checklist"] = current["practical_checklist"]
     if isinstance(current.get("revision_intervals"), list):
         payload["revision_intervals"] = current["revision_intervals"]
+    if isinstance(current.get("course_syllabus_links"), list):
+        payload["course_syllabus_links"] = current["course_syllabus_links"]
 
     client = get_supabase_client()
     if client:

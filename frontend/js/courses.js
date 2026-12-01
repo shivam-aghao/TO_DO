@@ -70,6 +70,7 @@
 
     document.getElementById('mc-sched-form')?.addEventListener('submit', saveScheduleForm);
     document.getElementById('mc-rev-form')?.addEventListener('submit', saveRevisionForm);
+    document.getElementById('sm-link-form')?.addEventListener('submit', saveSmartLinkForm);
   }
 
   async function loadCoursesDashboard() {
@@ -93,6 +94,7 @@
       renderRevisions(dashCache.revisions || []);
       renderHistory(dashCache.history || []);
       loadScheduleList();
+      loadSmartCombinedDashboard();
 
       if (!activeCourseId && dashCache.courses?.length) {
         activeCourseId = dashCache.courses[0].id;
@@ -604,6 +606,128 @@
   };
   window.mcToggleRevision = async (id) => {
     await api.patch(`/api/courses/revisions/${id}/toggle`);
+    loadCoursesDashboard();
+  };
+
+  // --- Smart Combined Learning (Course + DBMS Syllabus) ---
+  let smartCache = null;
+
+  async function loadSmartCombinedDashboard() {
+    if (!document.getElementById('mc-pane-smart')) return;
+    try {
+      smartCache = await api.get('/api/courses/smart-links');
+      const a = smartCache.analytics || {};
+      setText('sm-kpi-hours', `${a.total_combined_study_hours || 0}h`);
+      setText('sm-kpi-prog', `${a.course_progress_pct || 0}% / ${a.dbms_coverage_pct || 0}%`);
+      setText('sm-kpi-saved', `${a.duplicate_time_avoided_minutes || 0}m`);
+      setText('sm-kpi-est-saved', `Est. ${a.estimated_time_saved_hours || 0}h saveable`);
+      setText('sm-kpi-uncovered', `${a.remaining_uncovered_dbms_count || 0}`);
+
+      const lecSel = document.getElementById('sm-lec-sel');
+      const topSel = document.getElementById('sm-topic-sel');
+      if (lecSel) {
+        lecSel.innerHTML = (smartCache.user_lectures || []).map(l => `<option value="${l.id}">#${l.lecture_number} ${esc(l.title)}</option>`).join('');
+      }
+      if (topSel) {
+        topSel.innerHTML = (smartCache.dbms_topics || []).map(t => `<option value="${t.id}">${esc(t.unit_name)} — ${esc(t.chapter_title)} (${t.status})</option>`).join('');
+      }
+
+      const mWrap = document.getElementById('sm-matches-list');
+      if (mWrap) {
+        const matches = smartCache.matches || [];
+        mWrap.innerHTML = matches.length ? matches.map(m => {
+          const stColor = m.match_status === 'Completed' ? '#34D399' : (m.match_status === 'Confirmed' ? '#22D3EE' : (m.match_status === 'Partially Covered' ? '#FBBF24' : '#C4B5FD'));
+          return `
+            <div style="padding:12px; border-radius:10px; background:rgba(15,23,42,0.82); border:1px solid var(--border); display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <span style="font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,0.06); color:${stColor};">${esc(m.match_status)}</span>
+                  <strong style="margin-left:6px; color:#F8FAFC;">${esc(m.course_name)} #${m.lecture_number}: ${esc(m.lecture_title)}</strong>
+                  <div style="font-size:0.78rem; color:var(--cyan-300); margin-top:4px;">
+                    <i class="fa-solid fa-arrows-left-right"></i> ${esc(m.unit_name)} — ${esc(m.syllabus_topic_title)} (${esc(m.topic_status)})
+                  </div>
+                </div>
+                <div style="font-size:0.74rem; color:var(--text-muted);">Saved: ${m.saved_minutes || 0}m • Est: ${m.estimated_time_saved_minutes || 75}m</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="window.smSetStatus('${m.lecture_id}', '${m.topic_id || ''}', '${escAttr(m.syllabus_topic_title)}', 'Confirmed')">Confirm</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="window.smSetStatus('${m.lecture_id}', '${m.topic_id || ''}', '${escAttr(m.syllabus_topic_title)}', 'Partially Covered')">Partial</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="window.smSetStatus('${m.lecture_id}', '${m.topic_id || ''}', '${escAttr(m.syllabus_topic_title)}', 'Completed')">Full</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.smLogSharedSession('${m.lecture_id}', '${m.topic_id || ''}', '${escAttr(m.syllabus_topic_title)}', ${m.estimated_time_saved_minutes || 75})"><i class="fa-solid fa-play"></i> Log 1 Shared Session</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="window.smRemoveMatch('${m.id}')" style="color:#F87171;">Remove</button>
+              </div>
+            </div>
+          `;
+        }).join('') : '<div style="color:var(--text-muted); font-size:0.84rem;">No overlapping topics detected for your current courses.</div>';
+      }
+
+      const pWrap = document.getElementById('sm-planner-list');
+      if (pWrap) {
+        const blocks = smartCache.combined_planner_blocks || [];
+        pWrap.innerHTML = blocks.length ? blocks.map(b => `
+          <div style="padding:8px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid ${b.kind === 'combined_overlap' ? 'rgba(34,211,238,0.28)' : 'var(--border)'};">
+            <strong style="color:${b.kind === 'combined_overlap' ? 'var(--cyan-300)' : '#E2E8F0'};">${b.kind === 'combined_overlap' ? 'Combined Block' : 'DBMS Exam Task'}</strong>: ${esc(b.title)} (${b.estimated_minutes}m)
+          </div>
+        `).join('') : '<div style="color:var(--text-muted);">No pending combined blocks.</div>';
+      }
+
+      const uWrap = document.getElementById('sm-uncovered-list');
+      if (uWrap) {
+        const uncov = smartCache.uncovered_dbms_topics || [];
+        uWrap.innerHTML = uncov.length ? uncov.map(u => `
+          <div style="padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--border);">
+            <strong style="color:#F8FAFC;">${esc(u.chapter_title)}</strong> <span style="color:var(--text-muted);">(${esc(u.unit_name)} • ${esc(u.status)})</span>
+          </div>
+        `).join('') : '<div style="color:#34D399;">All DBMS topics covered!</div>';
+      }
+    } catch (err) {
+      console.error('Failed loading Smart Combined Learning:', err);
+    }
+  }
+
+  async function saveSmartLinkForm(e) {
+    e.preventDefault();
+    await api.post('/api/courses/smart-links', {
+      lecture_id: document.getElementById('sm-lec-sel').value,
+      topic_id: document.getElementById('sm-topic-sel').value,
+      subject_name: 'DBMS',
+      match_status: document.getElementById('sm-status-sel').value,
+    });
+    if (typeof showToast === 'function') showToast('Linked lecture to DBMS topic!', 'success');
+    loadSmartCombinedDashboard();
+  }
+
+  window.smSetStatus = async (lectureId, topicId, title, status) => {
+    await api.post('/api/courses/smart-links', {
+      lecture_id: lectureId,
+      topic_id: topicId || null,
+      subject_name: 'DBMS',
+      syllabus_topic_title: title,
+      match_status: status,
+    });
+    if (typeof showToast === 'function') showToast(`Match updated to ${status}`, 'success');
+    loadSmartCombinedDashboard();
+  };
+
+  window.smRemoveMatch = async (linkId) => {
+    await api.delete(`/api/courses/smart-links/${linkId}`);
+    if (typeof showToast === 'function') showToast('Match removed', 'info');
+    loadSmartCombinedDashboard();
+  };
+
+  window.smLogSharedSession = async (lectureId, topicId, title, defaultMins) => {
+    const minsStr = prompt(`Log ONE shared study session (minutes) for "${title}":`, String(defaultMins || 90));
+    if (minsStr === null) return;
+    const mins = Math.max(5, parseInt(minsStr, 10) || 90);
+    const res = await api.post('/api/courses/smart-links/log-session', {
+      lecture_id: lectureId,
+      topic_id: topicId || null,
+      syllabus_topic_title: title,
+      duration_minutes: mins,
+      complete_lecture: true,
+      dbms_coverage_status: 'Partially Covered',
+    });
+    if (typeof showToast === 'function') showToast(`Logged ${res.counted_minutes}m ONCE — avoided ${res.avoided_duplicate_minutes}m duplicate study!`, 'success');
     loadCoursesDashboard();
   };
 

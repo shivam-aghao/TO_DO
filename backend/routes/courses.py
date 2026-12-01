@@ -255,3 +255,54 @@ def toggle_course_revision(rev_id: str):
     if not updated:
         raise HTTPException(status_code=404, detail="Course revision not found")
     return updated
+
+
+class SmartLinkUpsertIn(BaseModel):
+    lecture_id: str
+    topic_id: Optional[str] = None
+    subject_name: Optional[str] = "DBMS"
+    syllabus_topic_title: Optional[str] = ""
+    match_status: Optional[str] = "Confirmed"
+    notes: Optional[str] = ""
+
+
+class CombinedSessionIn(BaseModel):
+    lecture_id: str
+    topic_id: Optional[str] = None
+    syllabus_topic_title: Optional[str] = ""
+    duration_minutes: int = Field(default=90, ge=5, le=600)
+    complete_lecture: bool = True
+    dbms_coverage_status: Optional[str] = "Partially Covered"
+    notes: Optional[str] = ""
+
+
+@router.get("/smart-links")
+def get_smart_links_dashboard():
+    from backend.database import smart_sync_db
+    return smart_sync_db.get_smart_combined_dashboard()
+
+
+@router.post("/smart-links", status_code=201)
+def upsert_smart_link(payload: SmartLinkUpsertIn):
+    from backend.database import smart_sync_db
+    try:
+        return smart_sync_db.upsert_smart_link(payload.model_dump())
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.delete("/smart-links/{link_id}")
+def delete_smart_link(link_id: str):
+    from backend.database import smart_sync_db
+    if not smart_sync_db.remove_smart_link(link_id):
+        raise HTTPException(status_code=404, detail="Smart link not found")
+    return {"success": True}
+
+
+@router.post("/smart-links/log-session")
+def log_combined_session(payload: CombinedSessionIn):
+    from backend.database import smart_sync_db
+    try:
+        return smart_sync_db.log_combined_study_session(payload.model_dump())
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))

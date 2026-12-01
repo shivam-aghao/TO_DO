@@ -51,6 +51,7 @@
             <button type="button" class="mission-tab active" data-mc-tab="overview">Course Overview</button>
             <button type="button" class="mission-tab" data-mc-tab="lectures">Lecture Manager</button>
             <button type="button" class="mission-tab" data-mc-tab="scheduler">Lecture Scheduler</button>
+            <button type="button" class="mission-tab" data-mc-tab="smart"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--cyan-400);"></i> Smart Combined Learning</button>
             <button type="button" class="mission-tab" data-mc-tab="revisions">Revisions &amp; Notes</button>
             <button type="button" class="mission-tab" data-mc-tab="history">History &amp; Settings</button>
           </div>
@@ -149,7 +150,47 @@
             </div>
           </div>
 
-          <!-- TAB 4: COURSE REVISIONS & NOTES -->
+          <!-- TAB 4: SMART COMBINED LEARNING (COURSE + DBMS SYLLABUS) -->
+          <div id="mc-pane-smart" class="mc-pane" style="display:none;">
+            <div class="kpi-grid" style="margin-bottom:18px;">
+              <div class="kpi-card"><span class="kpi-label">Combined Study Hours</span><strong class="kpi-value" id="sm-kpi-hours">0h</strong><span class="kpi-sub">Counted once (no duplicates)</span></div>
+              <div class="kpi-card"><span class="kpi-label">Course vs DBMS</span><strong class="kpi-value" id="sm-kpi-prog">0% / 0%</strong><span class="kpi-sub">Course % / DBMS %</span></div>
+              <div class="kpi-card"><span class="kpi-label">Duplicate Time Avoided</span><strong class="kpi-value" id="sm-kpi-saved" style="color:#34D399;">0m</strong><span class="kpi-sub" id="sm-kpi-est-saved">Est. 0h saveable</span></div>
+              <div class="kpi-card"><span class="kpi-label">Uncovered DBMS Topics</span><strong class="kpi-value" id="sm-kpi-uncovered">0</strong><span class="kpi-sub">Need exam-focused revision</span></div>
+            </div>
+
+            <div class="dashboard-card" style="margin-bottom:18px;">
+              <h3 class="card-title" style="margin-bottom:10px;"><i class="fa-solid fa-link" style="color:var(--cyan-400);"></i> Manually Link Course Lecture to DBMS Topic</h3>
+              <form id="sm-link-form" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px;">
+                <select id="sm-lec-sel" class="form-select" required></select>
+                <select id="sm-topic-sel" class="form-select" required></select>
+                <select id="sm-status-sel" class="form-select">
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="Partially Covered">Partially Covered</option>
+                  <option value="Completed">Completed</option>
+                </select>
+                <button type="submit" class="btn btn-primary">Link Topic</button>
+              </form>
+            </div>
+
+            <div class="dashboard-card" style="margin-bottom:18px;">
+              <h3 class="card-title" style="margin-bottom:10px;"><i class="fa-solid fa-layer-group" style="color:var(--purple-400);"></i> Smart Topic Matches (Course ↔ DBMS)</h3>
+              <div id="sm-matches-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px;">
+              <div class="dashboard-card">
+                <h3 class="card-title" style="margin-bottom:10px;">Combined Study Planner</h3>
+                <div id="sm-planner-list" style="display:flex; flex-direction:column; gap:6px; font-size:0.82rem;"></div>
+              </div>
+              <div class="dashboard-card">
+                <h3 class="card-title" style="margin-bottom:10px;">Remaining Uncovered DBMS Topics</h3>
+                <div id="sm-uncovered-list" style="display:flex; flex-direction:column; gap:6px; font-size:0.82rem;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: COURSE REVISIONS & NOTES -->
           <div id="mc-pane-revisions" class="mc-pane" style="display:none;">
             <div class="dashboard-card" style="margin-bottom:18px;">
               <h3 class="card-title" style="margin-bottom:12px;"><i class="fa-solid fa-rotate" style="color:var(--purple-400);"></i> Add Course Revision</h3>
@@ -295,7 +336,7 @@
   <script src="js/auth.js?v=20261201d"></script>
   <script src="js/common.js?v=20261201k"></script>
   <script src="js/realtime.js?v=20261201k"></script>
-  <script src="js/courses.js?v=20261201m" defer></script>
+  <script src="js/courses.js?v=20261201n" defer></script>
   <script src="js/pwa.js?v=20261201f"></script>
 </body>
 </html>

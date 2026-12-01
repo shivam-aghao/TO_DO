@@ -747,6 +747,31 @@ CREATE POLICY "Users manage own course_revisions" ON public.course_revisions FOR
 DROP POLICY IF EXISTS "Users manage own course_learning_history" ON public.course_learning_history;
 CREATE POLICY "Users manage own course_learning_history" ON public.course_learning_history FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
+-- =============================================================================
+-- SMART COURSE + SEMESTER SYLLABUS INTEGRATION
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS public.course_syllabus_links (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    course_id UUID NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
+    lecture_id UUID NOT NULL REFERENCES public.course_lectures(id) ON DELETE CASCADE,
+    topic_id UUID REFERENCES public.study_topics(id) ON DELETE SET NULL,
+    subject_name TEXT NOT NULL DEFAULT 'DBMS',
+    unit_name TEXT DEFAULT '',
+    syllabus_topic_title TEXT NOT NULL,
+    match_status TEXT NOT NULL DEFAULT 'Suggested',
+    saved_minutes INTEGER NOT NULL DEFAULT 0,
+    notes TEXT DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (user_id, lecture_id, syllabus_topic_title)
+);
+
+ALTER TABLE public.course_syllabus_links ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users manage own course_syllabus_links" ON public.course_syllabus_links;
+CREATE POLICY "Users manage own course_syllabus_links" ON public.course_syllabus_links
+    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
 DO $$
 DECLARE
     tbl TEXT;

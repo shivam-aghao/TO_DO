@@ -3,6 +3,7 @@ from datetime import datetime, date, timedelta
 from typing import List, Dict, Any, Optional
 from backend.database.db import get_connection, get_tasks as db_get_tasks
 from backend.database.supabase_client import get_supabase_client
+from backend.database.auth_context import get_effective_user_id
 from backend.config import settings
 
 
@@ -102,7 +103,7 @@ def get_habits() -> List[Dict[str, Any]]:
     client = get_supabase_client()
     if client:
         try:
-            h_res = client.table("habits").select("*").order("created_at").execute()
+            h_res = client.table("habits").select("*").eq("user_id", get_effective_user_id()).order("created_at").execute()
             habits = h_res.data or []
             l_res = client.table("habit_logs").select("habit_id, log_date, completed").eq("completed", True).execute()
             logs_by_habit: Dict[str, set] = {}
@@ -131,7 +132,7 @@ def create_habit(data: Dict[str, Any]) -> Dict[str, Any]:
     now_str = datetime.now().isoformat()
     habit = {
         "id": hid,
-        "user_id": settings.DEFAULT_USER_ID,
+        "user_id": get_effective_user_id(),
         "title": data["title"].strip(),
         "category": data.get("category") or "Personal",
         "target_per_week": int(data.get("target_per_week") or 7),
@@ -195,7 +196,7 @@ def delete_habit(habit_id: str) -> bool:
     client = get_supabase_client()
     if client:
         client.table("habit_logs").delete().eq("habit_id", habit_id).execute()
-        res = client.table("habits").delete().eq("id", habit_id).execute()
+        res = client.table("habits").delete().eq("id", habit_id).eq("user_id", get_effective_user_id()).execute()
         return bool(res.data)
 
     conn = get_connection()
@@ -216,7 +217,7 @@ def get_notes(search: Optional[str] = None, category: Optional[str] = None) -> L
     client = get_supabase_client()
     if client:
         try:
-            q = client.table("notes").select("*").order("is_pinned", desc=True).order("updated_at", desc=True)
+            q = client.table("notes").select("*").eq("user_id", get_effective_user_id()).order("is_pinned", desc=True).order("updated_at", desc=True)
             if category and category.lower() != "all":
                 q = q.eq("category", category)
             rows = q.execute().data or []
@@ -250,7 +251,7 @@ def create_note(data: Dict[str, Any]) -> Dict[str, Any]:
     now_str = datetime.now().isoformat()
     note = {
         "id": nid,
-        "user_id": settings.DEFAULT_USER_ID,
+        "user_id": get_effective_user_id(),
         "title": data["title"].strip(),
         "content": data.get("content") or "",
         "category": data.get("category") or "General",
@@ -322,7 +323,7 @@ def update_note(note_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 def delete_note(note_id: str) -> bool:
     client = get_supabase_client()
     if client:
-        res = client.table("notes").delete().eq("id", note_id).execute()
+        res = client.table("notes").delete().eq("id", note_id).eq("user_id", get_effective_user_id()).execute()
         return bool(res.data)
 
     conn = get_connection()
@@ -342,7 +343,7 @@ def get_goals(timeframe: Optional[str] = None) -> List[Dict[str, Any]]:
     client = get_supabase_client()
     if client:
         try:
-            q = client.table("user_goals").select("*").order("completed").order("created_at", desc=True)
+            q = client.table("user_goals").select("*").eq("user_id", get_effective_user_id()).order("completed").order("created_at", desc=True)
             if timeframe and timeframe.lower() != "all":
                 q = q.eq("timeframe", timeframe)
             rows = q.execute().data or []
@@ -380,7 +381,7 @@ def create_goal(data: Dict[str, Any]) -> Dict[str, Any]:
     comp = curr_val >= target_val
     goal = {
         "id": gid,
-        "user_id": settings.DEFAULT_USER_ID,
+        "user_id": get_effective_user_id(),
         "title": data["title"].strip(),
         "timeframe": data.get("timeframe") or "Weekly",
         "category": data.get("category") or "Personal",
@@ -467,7 +468,7 @@ def update_goal(goal_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 def delete_goal(goal_id: str) -> bool:
     client = get_supabase_client()
     if client:
-        res = client.table("user_goals").delete().eq("id", goal_id).execute()
+        res = client.table("user_goals").delete().eq("id", goal_id).eq("user_id", get_effective_user_id()).execute()
         return bool(res.data)
 
     conn = get_connection()

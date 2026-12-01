@@ -4,6 +4,7 @@ from typing import Optional, Dict, Any
 import logging
 from backend.config import settings
 from backend.database.supabase_client import get_supabase_client
+from backend.database.auth_context import resolve_user_from_bearer
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 logger = logging.getLogger("aira.auth")
@@ -155,17 +156,38 @@ def demo_login():
     )
 
 @router.get("/me")
-def get_current_user():
-    """Return currently active session config."""
+def get_current_user(request: Request):
+    """Return currently authenticated user from Bearer token."""
+    user = resolve_user_from_bearer(request.headers.get("Authorization"))
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
     return {
         "authenticated": True,
         "user": {
-            "id": settings.DEFAULT_USER_ID,
-            "email": settings.USER_EMAIL,
-            "name": settings.USER_NAME,
+            "id": user["id"],
+            "email": user.get("email"),
+            "name": user.get("name"),
             "supabase_connected": True
         }
     }
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+@router.post("/forgot-password")
+def forgot_password(req: ForgotPasswordRequest, request: Request):
+    """Triggers a Supabase Auth password reset email."""
+    client = get_supabase_client()
+    if not client:
+        raise HTTPException(status_code=500, detail="Supabase client not initialized")
+    try:
+        origin = str(request.base_url).rstrip("/")
+        client.auth.reset_password_for_email(str(req.email).strip().lower(), {"redirect_to": f"{origin}/index.html"})
+        return {"success": True, "message": "Password reset email sent! Check your inbox."}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @router.post("/logout")
 def logout():

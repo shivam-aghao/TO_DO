@@ -1,13 +1,14 @@
 import os
 from pathlib import Path
 from datetime import date, datetime, timedelta
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
 from backend.config import settings
 from backend.routes import tasks, dashboard, analytics, calendar, settings as settings_route, study, auth, ai, leetcode, exams, productivity
 from backend.database import db
+from backend.database.auth_context import resolve_user_from_bearer, set_current_user_id, reset_current_user_id
 
 app = FastAPI(
     title="AIRA API",
@@ -23,6 +24,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def auth_user_context_middleware(request: Request, call_next):
+    auth_header = request.headers.get("Authorization")
+    ctx_token = None
+    if auth_header:
+        user_info = resolve_user_from_bearer(auth_header)
+        if not user_info and request.url.path.startswith("/api/") and not request.url.path.startswith("/api/auth/"):
+            return JSONResponse(status_code=401, content={"detail": "Session expired or invalid token. Please sign in again."})
+        if user_info:
+            ctx_token = set_current_user_id(user_info["id"])
+    try:
+        response = await call_next(request)
+        return response
+    finally:
+        if ctx_token is not None:
+            reset_current_user_id(ctx_token)
 
 # Include Routers
 app.include_router(tasks.router)

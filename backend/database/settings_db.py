@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Dict, Any
 from backend.database.db import get_connection
 from backend.database.supabase_client import get_supabase_client
+from backend.database.auth_context import get_effective_user_id
 from backend.config import settings
 
 DEFAULT_PREFERENCES: Dict[str, Any] = {
@@ -65,7 +66,7 @@ def _merge_preferences(saved: Dict[str, Any], updated_at: str) -> Dict[str, Any]
 
 
 def get_preferences(user_id: str = None) -> Dict[str, Any]:
-    uid = user_id or settings.DEFAULT_USER_ID
+    uid = get_effective_user_id(user_id)
     client = get_supabase_client()
     if client:
         try:
@@ -97,7 +98,7 @@ def get_preferences(user_id: str = None) -> Dict[str, Any]:
 
 
 def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any]:
-    uid = user_id or settings.DEFAULT_USER_ID
+    uid = get_effective_user_id(user_id)
     current = get_preferences(uid)
 
     for sec in ["profile", "appearance", "notifications", "productivity"]:
@@ -142,7 +143,7 @@ def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any
 
 
 def reset_preferences(user_id: str = None) -> Dict[str, Any]:
-    uid = user_id or settings.DEFAULT_USER_ID
+    uid = get_effective_user_id(user_id)
     client = get_supabase_client()
     if client:
         try:

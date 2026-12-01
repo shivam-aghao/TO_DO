@@ -4,16 +4,36 @@ const API_BASE = (window.location.origin && window.location.origin.startsWith('h
   ? window.location.origin
   : `http://${window.location.hostname || '127.0.0.1'}:8000`;
 
-// Ensure direct fetch('/api/...') calls also route to the FastAPI backend when served via Live Server
-if (typeof window !== 'undefined' && typeof window.fetch === 'function' && API_BASE !== window.location.origin) {
+// Ensure direct fetch('/api/...') calls also include Authorization header, route to backend on Live Server, and handle 401 expiry
+if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
   const _origFetch = window.fetch.bind(window);
-  window.fetch = function (input, init) {
-    if (typeof input === 'string' && input.startsWith('/api/')) {
-      input = `${API_BASE}${input}`;
-    } else if (input instanceof Request && input.url.startsWith(window.location.origin + '/api/')) {
-      input = new Request(input.url.replace(window.location.origin, API_BASE), input);
+  window.fetch = async function (input, init = {}) {
+    let url = typeof input === 'string' ? input : (input instanceof Request ? input.url : '');
+    const isApiCall = url.startsWith('/api/') || url.startsWith(window.location.origin + '/api/') || url.startsWith(API_BASE + '/api/');
+    if (API_BASE !== window.location.origin) {
+      if (typeof input === 'string' && input.startsWith('/api/')) {
+        input = `${API_BASE}${input}`;
+      } else if (input instanceof Request && input.url.startsWith(window.location.origin + '/api/')) {
+        input = new Request(input.url.replace(window.location.origin, API_BASE), input);
+      }
     }
-    return _origFetch(input, init);
+    if (isApiCall) {
+      const token = (() => { try { return localStorage.getItem('aira_token'); } catch (e) { return null; } })();
+      if (token) {
+        init = { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` } };
+      }
+    }
+    const res = await _origFetch(input, init);
+    if (isApiCall && res.status === 401 && !url.includes('/api/auth/')) {
+      try {
+        localStorage.removeItem('aira_token');
+        localStorage.removeItem('aira_user');
+      } catch (e) {}
+      if (!window.location.pathname.endsWith('index.html') && window.location.pathname !== '/') {
+        window.location.href = 'index.html';
+      }
+    }
+    return res;
   };
 }
 

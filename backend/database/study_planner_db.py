@@ -10,6 +10,7 @@ except Exception:
 from backend.database.db import get_connection
 from backend.database import exam_db, settings_db
 from backend.database.syllabus_seed import SEMESTER_SYLLABUS
+from backend.database.auth_context import get_effective_user_id
 from backend.config import settings
 
 
@@ -97,7 +98,7 @@ def init_study_planner_tables():
 
 def _hydrate_from_supabase_prefs(user_id: Optional[str] = None):
     """Restores study planner records from Supabase user_preferences when local SQLite is empty (e.g. Vercel cold start)."""
-    uid = user_id or settings.DEFAULT_USER_ID
+    uid = get_effective_user_id(user_id)
     try:
         conn = get_connection()
         cur = conn.cursor()
@@ -138,7 +139,7 @@ def _hydrate_from_supabase_prefs(user_id: Optional[str] = None):
 
 def seed_syllabus_topics(user_id: Optional[str] = None):
     """Seeds all 7 subjects, 33 units, and 261 exact syllabus topics idempotently without overwriting."""
-    uid = user_id or settings.DEFAULT_USER_ID
+    uid = get_effective_user_id(user_id)
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("SELECT subject_name, unit_name, chapter_title FROM study_topics")
@@ -167,7 +168,7 @@ def seed_syllabus_topics(user_id: Optional[str] = None):
 
 def _sync_to_supabase_prefs(user_id: Optional[str] = None):
     """Mirrors study planner snapshot into user_preferences in Supabase for durable cloud persistence."""
-    uid = user_id or settings.DEFAULT_USER_ID
+    uid = get_effective_user_id(user_id)
     try:
         prefs = settings_db.get_preferences(uid)
         appearance = dict(prefs.get("appearance") or {})
@@ -186,12 +187,13 @@ def _sync_to_supabase_prefs(user_id: Optional[str] = None):
 
 def get_topics(user_id: Optional[str] = None, subject_name: Optional[str] = None) -> List[Dict[str, Any]]:
     init_study_planner_tables()
+    uid = get_effective_user_id(user_id)
     conn = get_connection()
     cur = conn.cursor()
     if subject_name:
-        cur.execute("SELECT * FROM study_topics WHERE subject_name = ? ORDER BY created_at DESC", (subject_name,))
+        cur.execute("SELECT * FROM study_topics WHERE user_id = ? AND subject_name = ? ORDER BY created_at DESC", (uid, subject_name))
     else:
-        cur.execute("SELECT * FROM study_topics ORDER BY created_at DESC")
+        cur.execute("SELECT * FROM study_topics WHERE user_id = ? ORDER BY created_at DESC", (uid,))
     rows = [dict(r) for r in cur.fetchall()]
     conn.close()
     return rows
@@ -200,7 +202,7 @@ def get_topics(user_id: Optional[str] = None, subject_name: Optional[str] = None
 def create_topic(data: Dict[str, Any], user_id: Optional[str] = None) -> Dict[str, Any]:
     init_study_planner_tables()
     tid = str(uuid.uuid4())
-    uid = user_id or settings.DEFAULT_USER_ID
+    uid = get_effective_user_id(user_id)
     now_iso = ist_now_iso()
     status = data.get("status") or "Not Started"
     learned_date = ist_today().isoformat() if status == "Completed" else None
@@ -239,7 +241,7 @@ def update_topic(topic_id: str, updates: Dict[str, Any], user_id: Optional[str] 
     existing = get_topic_by_id(topic_id)
     if not existing:
         return None
-    uid = user_id or settings.DEFAULT_USER_ID
+    uid = get_effective_user_id(user_id)
     allowed = ["subject_name", "unit_name", "chapter_title", "difficulty", "status", "notes", "important_questions"]
     fields = {k: updates[k] for k in allowed if k in updates and updates[k] is not None}
     if fields.get("status") == "Completed" and not existing.get("learned_date"):
@@ -281,7 +283,7 @@ def generate_revisions_for_topic(topic_id: str, user_id: Optional[str] = None) -
     topic = get_topic_by_id(topic_id)
     if not topic:
         return []
-    uid = user_id or settings.DEFAULT_USER_ID
+    uid = get_effective_user_id(user_id)
     base_date = ist_today()
     if topic.get("learned_date"):
         try:
@@ -328,9 +330,10 @@ def generate_revisions_for_topic(topic_id: str, user_id: Optional[str] = None) -
 
 def _get_all_revisions_raw(user_id: Optional[str] = None) -> List[Dict[str, Any]]:
     init_study_planner_tables()
+    uid = get_effective_user_id(user_id)
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("SELECT * FROM study_revisions ORDER BY due_date ASC, revision_number ASC")
+    cur.execute("SELECT * FROM study_revisions WHERE user_id = ? ORDER BY due_date ASC, revision_number ASC", (uid,))
     rows = [dict(r) for r in cur.fetchall()]
     conn.close()
     return rows
@@ -392,12 +395,13 @@ def reschedule_revision(rev_id: str, new_date: str, user_id: Optional[str] = Non
 
 def get_study_plans(user_id: Optional[str] = None, planned_date: Optional[str] = None) -> List[Dict[str, Any]]:
     init_study_planner_tables()
+    uid = get_effective_user_id(user_id)
     conn = get_connection()
     cur = conn.cursor()
     if planned_date:
-        cur.execute("SELECT * FROM study_plans WHERE planned_date = ? ORDER BY planned_time ASC", (planned_date,))
+        cur.execute("SELECT * FROM study_plans WHERE user_id = ? AND planned_date = ? ORDER BY planned_time ASC", (uid, planned_date))
     else:
-        cur.execute("SELECT * FROM study_plans ORDER BY planned_date ASC, planned_time ASC")
+        cur.execute("SELECT * FROM study_plans WHERE user_id = ? ORDER BY planned_date ASC, planned_time ASC", (uid,))
     rows = [dict(r) for r in cur.fetchall()]
     conn.close()
     return rows
@@ -406,7 +410,7 @@ def get_study_plans(user_id: Optional[str] = None, planned_date: Optional[str] =
 def create_study_plan(data: Dict[str, Any], user_id: Optional[str] = None) -> Dict[str, Any]:
     init_study_planner_tables()
     pid = str(uuid.uuid4())
-    uid = user_id or settings.DEFAULT_USER_ID
+    uid = get_effective_user_id(user_id)
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
@@ -461,9 +465,10 @@ def delete_study_plan(plan_id: str, user_id: Optional[str] = None) -> bool:
 
 def get_mock_tests(user_id: Optional[str] = None) -> List[Dict[str, Any]]:
     init_study_planner_tables()
+    uid = get_effective_user_id(user_id)
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("SELECT * FROM mock_tests ORDER BY test_date DESC, created_at DESC")
+    cur.execute("SELECT * FROM mock_tests WHERE user_id = ? ORDER BY test_date DESC, created_at DESC", (uid,))
     rows = []
     for r in cur.fetchall():
         d = dict(r)
@@ -478,7 +483,7 @@ def get_mock_tests(user_id: Optional[str] = None) -> List[Dict[str, Any]]:
 def create_mock_test(data: Dict[str, Any], user_id: Optional[str] = None) -> Dict[str, Any]:
     init_study_planner_tables()
     mid = str(uuid.uuid4())
-    uid = user_id or settings.DEFAULT_USER_ID
+    uid = get_effective_user_id(user_id)
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
@@ -614,7 +619,7 @@ def get_subject_progress_summary() -> List[Dict[str, Any]]:
 
 def auto_schedule_daily_plans(daily_hours: float = 3.0, user_id: Optional[str] = None) -> Dict[str, Any]:
     """Distributes incomplete topics across upcoming days before exams without overwriting manual plans."""
-    uid = user_id or settings.DEFAULT_USER_ID
+    uid = get_effective_user_id(user_id)
     today = ist_today()
     existing_plans = get_study_plans(uid)
     existing_keys = {(p["subject_name"].lower(), p["chapter_title"].lower()) for p in existing_plans}

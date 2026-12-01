@@ -214,9 +214,26 @@ function initLoginPage() {
 
   // Forgot password helper
   if (forgotLink) {
-    forgotLink.addEventListener('click', (e) => {
+    forgotLink.addEventListener('click', async (e) => {
       e.preventDefault();
-      showAlert('Password resets are configured in your Supabase Auth dashboard.', 'success');
+      const defaultEmail = document.getElementById('login-email')?.value?.trim() || '';
+      const email = prompt('Enter your account email to receive a password reset link:', defaultEmail);
+      if (!email || !email.trim()) return;
+      try {
+        const res = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim() })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          showAlert(data.message || 'Password reset email sent!', 'success');
+        } else {
+          showAlert(data.detail || 'Could not send reset email.', 'error');
+        }
+      } catch (err) {
+        showAlert('Network error sending reset email.', 'error');
+      }
     });
   }
 }
@@ -250,6 +267,12 @@ function setButtonLoading(btn, isLoading, text) {
  * Updates sidebar user badge on dashboard pages & binds logout
  */
 function initAppUserHeader() {
+  const token = localStorage.getItem('aira_token');
+  if (!token) {
+    window.location.href = 'index.html';
+    return;
+  }
+
   const user = getStoredUser();
   
   // Try to find user profile elements in sidebar
@@ -281,12 +304,15 @@ function getStoredUser() {
 }
 
 function logoutUser() {
-  localStorage.removeItem('aira_user');
-  localStorage.removeItem('aira_token');
+  ['aira_user', 'aira_token', 'aira_appearance', 'aira_read_notifs', 'taskflow_user_name'].forEach(k => {
+    try { localStorage.removeItem(k); } catch (e) {}
+  });
+  try { sessionStorage.clear(); } catch (e) {}
   fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
   window.location.href = 'index.html';
 }
 
+window.getCurrentUser = getStoredUser;
 window.airaAuth = {
   getStoredUser,
   logoutUser

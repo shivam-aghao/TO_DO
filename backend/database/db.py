@@ -5,6 +5,7 @@ from typing import List, Dict, Any, Optional
 from pathlib import Path
 from backend.config import settings
 from backend.database.supabase_client import get_supabase_client
+from backend.database.auth_context import get_effective_user_id
 
 DB_FILE = settings.DATA_DIR / "taskflow.db"
 
@@ -193,7 +194,7 @@ def _to_supabase_task(task_data: Dict[str, Any]) -> Dict[str, Any]:
         due_time = f"{due_time}:00"
     return {
         "id": task_data.get("id"),
-        "user_id": task_data.get("user_id") or settings.DEFAULT_USER_ID,
+        "user_id": get_effective_user_id(task_data.get("user_id")),
         "title": task_data.get("title", "Untitled Task").strip(),
         "description": task_data.get("description") or "",
         "due_date": task_data.get("task_date") or task_data.get("due_date") or date.today().isoformat(),
@@ -353,7 +354,8 @@ def get_tasks(
     client = get_supabase_client()
     if client:
         try:
-            res = client.table("tasks").select("*").execute()
+            uid = get_effective_user_id()
+            res = client.table("tasks").select("*").eq("user_id", uid).execute()
             meta_map = _get_sqlite_task_meta_map()
             tasks = [_from_supabase_task(r, meta_map.get(r.get("id"))) for r in (res.data or [])]
             return _filter_and_sort_tasks(tasks, status, priority, category, task_date, search, sort_by)
@@ -430,7 +432,8 @@ def get_task_by_id(task_id: str) -> Optional[Dict[str, Any]]:
     client = get_supabase_client()
     if client:
         try:
-            res = client.table("tasks").select("*").eq("id", task_id).limit(1).execute()
+            uid = get_effective_user_id()
+            res = client.table("tasks").select("*").eq("id", task_id).eq("user_id", uid).limit(1).execute()
             if res.data:
                 meta = _get_sqlite_task_meta_map().get(task_id)
                 return _from_supabase_task(res.data[0], meta)
@@ -522,7 +525,8 @@ def update_task(task_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any
 def delete_task(task_id: str) -> bool:
     client = get_supabase_client()
     if client:
-        res = client.table("tasks").delete().eq("id", task_id).execute()
+        uid = get_effective_user_id()
+        res = client.table("tasks").delete().eq("id", task_id).eq("user_id", uid).execute()
         deleted = bool(res.data)
         try:
             conn = get_connection()
@@ -625,7 +629,7 @@ def get_subjects() -> List[Dict[str, Any]]:
     client = get_supabase_client()
     if client:
         try:
-            res = client.table("subjects").select("*").order("name").execute()
+            res = client.table("subjects").select("*").eq("user_id", get_effective_user_id()).order("name").execute()
             if res.data is not None:
                 return res.data
         except Exception:
@@ -642,7 +646,7 @@ def get_subject_by_id(sub_id: str) -> Optional[Dict[str, Any]]:
     client = get_supabase_client()
     if client:
         try:
-            res = client.table("subjects").select("*").eq("id", sub_id).limit(1).execute()
+            res = client.table("subjects").select("*").eq("id", sub_id).eq("user_id", get_effective_user_id()).limit(1).execute()
             return res.data[0] if res.data else None
         except Exception:
             pass
@@ -659,7 +663,7 @@ def create_subject(data: Dict[str, Any]) -> Dict[str, Any]:
     now_str = datetime.now().isoformat()
     subject = {
         "id": sub_id,
-        "user_id": data.get("user_id") or settings.DEFAULT_USER_ID,
+        "user_id": get_effective_user_id(data.get("user_id")),
         "name": data.get("name", "New Subject").strip(),
         "icon": data.get("icon", "book"),
         "color": data.get("color", "#6366f1"),
@@ -693,7 +697,7 @@ def update_subject(sub_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]
 
     client = get_supabase_client()
     if client:
-        res = client.table("subjects").update(data).eq("id", sub_id).execute()
+        res = client.table("subjects").update(data).eq("id", sub_id).eq("user_id", get_effective_user_id()).execute()
         return res.data[0] if res.data else get_subject_by_id(sub_id)
 
     conn = get_connection()
@@ -708,7 +712,7 @@ def update_subject(sub_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]
 def delete_subject(sub_id: str) -> bool:
     client = get_supabase_client()
     if client:
-        res = client.table("subjects").delete().eq("id", sub_id).execute()
+        res = client.table("subjects").delete().eq("id", sub_id).eq("user_id", get_effective_user_id()).execute()
         return bool(res.data)
 
     conn = get_connection()
@@ -735,7 +739,7 @@ def get_study_sessions(subject_id: Optional[str] = None, date_str: Optional[str]
     client = get_supabase_client()
     if client:
         try:
-            q = client.table("study_sessions").select("*").order("start_time", desc=True).limit(limit)
+            q = client.table("study_sessions").select("*").eq("user_id", get_effective_user_id()).order("start_time", desc=True).limit(limit)
             if subject_id:
                 q = q.eq("subject_id", subject_id)
             res = q.execute()
@@ -776,7 +780,7 @@ def get_study_session_by_id(session_id: str) -> Optional[Dict[str, Any]]:
     client = get_supabase_client()
     if client:
         try:
-            res = client.table("study_sessions").select("*").eq("id", session_id).limit(1).execute()
+            res = client.table("study_sessions").select("*").eq("id", session_id).eq("user_id", get_effective_user_id()).limit(1).execute()
             if not res.data:
                 return None
             subjects_map = {s["id"]: s for s in get_subjects()}
@@ -809,7 +813,7 @@ def create_study_session(data: Dict[str, Any]) -> Dict[str, Any]:
 
     session = {
         "id": sess_id,
-        "user_id": data.get("user_id") or settings.DEFAULT_USER_ID,
+        "user_id": get_effective_user_id(data.get("user_id")),
         "subject_id": data.get("subject_id") or None,
         "task_id": data.get("task_id") or None,
         "start_time": start_time,
@@ -845,7 +849,7 @@ def create_study_session(data: Dict[str, Any]) -> Dict[str, Any]:
 def delete_study_session(session_id: str) -> bool:
     client = get_supabase_client()
     if client:
-        res = client.table("study_sessions").delete().eq("id", session_id).execute()
+        res = client.table("study_sessions").delete().eq("id", session_id).eq("user_id", get_effective_user_id()).execute()
         return bool(res.data)
 
     conn = get_connection()
@@ -872,7 +876,7 @@ def get_study_goals(subject_id: Optional[str] = None, status: Optional[str] = No
     client = get_supabase_client()
     if client:
         try:
-            q = client.table("study_goals").select("*").order("created_at", desc=True)
+            q = client.table("study_goals").select("*").eq("user_id", get_effective_user_id()).order("created_at", desc=True)
             if subject_id:
                 q = q.eq("subject_id", subject_id)
             if status and status != "all":
@@ -916,7 +920,7 @@ def get_study_goal_by_id(goal_id: str) -> Optional[Dict[str, Any]]:
     client = get_supabase_client()
     if client:
         try:
-            res = client.table("study_goals").select("*").eq("id", goal_id).limit(1).execute()
+            res = client.table("study_goals").select("*").eq("id", goal_id).eq("user_id", get_effective_user_id()).limit(1).execute()
             if not res.data:
                 return None
             subjects_map = {s["id"]: s for s in get_subjects()}
@@ -947,7 +951,7 @@ def create_study_goal(data: Dict[str, Any]) -> Dict[str, Any]:
     now_str = datetime.now().isoformat()
     goal = {
         "id": goal_id,
-        "user_id": data.get("user_id") or settings.DEFAULT_USER_ID,
+        "user_id": get_effective_user_id(data.get("user_id")),
         "subject_id": data.get("subject_id") or None,
         "title": data.get("title", "New Goal").strip(),
         "description": data.get("description", ""),
@@ -987,7 +991,7 @@ def update_study_goal(goal_id: str, data: Dict[str, Any]) -> Optional[Dict[str, 
 
     client = get_supabase_client()
     if client:
-        client.table("study_goals").update(data).eq("id", goal_id).execute()
+        client.table("study_goals").update(data).eq("id", goal_id).eq("user_id", get_effective_user_id()).execute()
         return get_study_goal_by_id(goal_id)
 
     conn = get_connection()
@@ -1002,7 +1006,7 @@ def update_study_goal(goal_id: str, data: Dict[str, Any]) -> Optional[Dict[str, 
 def delete_study_goal(goal_id: str) -> bool:
     client = get_supabase_client()
     if client:
-        res = client.table("study_goals").delete().eq("id", goal_id).execute()
+        res = client.table("study_goals").delete().eq("id", goal_id).eq("user_id", get_effective_user_id()).execute()
         return bool(res.data)
 
     conn = get_connection()

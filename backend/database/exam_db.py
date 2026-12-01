@@ -15,6 +15,7 @@ def ist_today() -> date:
         return (datetime.utcnow() + timedelta(hours=5, minutes=30)).date()
 from backend.database.db import get_connection
 from backend.database.supabase_client import get_supabase_client
+from backend.database.auth_context import get_effective_user_id
 from backend.config import settings
 
 logger = logging.getLogger("taskflow.exams")
@@ -162,7 +163,8 @@ def get_subjects() -> List[Dict[str, Any]]:
     client = get_supabase_client()
     if client:
         try:
-            subs = client.table("exam_subjects").select("*").order("exam_date").execute().data or []
+            uid = get_effective_user_id()
+            subs = client.table("exam_subjects").select("*").eq("user_id", uid).order("exam_date").execute().data or []
             all_units = client.table("exam_units").select("*").order("created_at").execute().data or []
             all_pyqs = client.table("exam_pyqs").select("*").order("created_at").execute().data or []
             units_by_sub: Dict[str, List[Dict[str, Any]]] = {}
@@ -201,7 +203,7 @@ def create_subject(data: Dict[str, Any]) -> Dict[str, Any]:
             raise ValueError(f"Exam for '{data['subject_name'].strip()}' on {norm_date} already exists.")
 
     sid = str(uuid.uuid4())
-    uid = settings.DEFAULT_USER_ID
+    uid = get_effective_user_id()
     now_str = datetime.now().isoformat()
 
     subject = {
@@ -264,7 +266,7 @@ def create_subject(data: Dict[str, Any]) -> Dict[str, Any]:
 def update_subject(subject_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     client = get_supabase_client()
     if client:
-        existing_res = client.table("exam_subjects").select("*").eq("id", subject_id).limit(1).execute()
+        existing_res = client.table("exam_subjects").select("*").eq("id", subject_id).eq("user_id", get_effective_user_id()).limit(1).execute()
         if not existing_res.data:
             return None
         existing = existing_res.data[0]
@@ -323,7 +325,7 @@ def delete_subject(subject_id: str) -> bool:
         client.table("exam_units").delete().eq("subject_id", subject_id).execute()
         client.table("exam_pyqs").delete().eq("subject_id", subject_id).execute()
         client.table("exam_study_logs").delete().eq("subject_id", subject_id).execute()
-        res = client.table("exam_subjects").delete().eq("id", subject_id).execute()
+        res = client.table("exam_subjects").delete().eq("id", subject_id).eq("user_id", get_effective_user_id()).execute()
         return bool(res.data)
 
     conn = get_connection()
@@ -587,7 +589,7 @@ def get_planner() -> Dict[str, Any]:
 
 def log_study_hours(subject_id: str, hours: float, log_date: Optional[str] = None, notes: str = "") -> Dict[str, Any]:
     lid = str(uuid.uuid4())
-    uid = settings.DEFAULT_USER_ID
+    uid = get_effective_user_id()
     ldate = log_date or date.today().isoformat()
     now_str = datetime.now().isoformat()
     log_row = {
@@ -788,7 +790,7 @@ def seed_default_exam_data_if_empty():
         return
 
     today = date.today()
-    uid = settings.DEFAULT_USER_ID
+    uid = get_effective_user_id()
     now_str = datetime.now().isoformat()
 
     sample_subjects = [

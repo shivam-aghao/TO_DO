@@ -158,18 +158,18 @@
       }
 
       const filter = `user_id=eq.${activeUserId}`;
-      activeChannel = sbClient
-        .channel(`aira-sync-${activeUserId}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter }, (payload) => {
-          if (!isDuplicateEvent(payload)) triggerPageRefresh({ table: 'tasks', payload });
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'exam_subjects', filter }, (payload) => {
-          if (!isDuplicateEvent(payload)) triggerPageRefresh({ table: 'exam_subjects', payload });
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'study_sessions', filter }, (payload) => {
-          if (!isDuplicateEvent(payload)) triggerPageRefresh({ table: 'study_sessions', payload });
-        })
-        .subscribe((status) => {
+      const tables = [
+        'tasks', 'exam_subjects', 'study_sessions',
+        'course_lectures', 'practical_exams', 'practical_experiments',
+        'study_plans', 'study_revisions'
+      ];
+      let ch = sbClient.channel(`aira-sync-${activeUserId}`);
+      tables.forEach((tbl) => {
+        ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: tbl, filter }, (payload) => {
+          if (!isDuplicateEvent(payload)) triggerPageRefresh({ table: tbl, payload });
+        });
+      });
+      activeChannel = ch.subscribe((status) => {
           if (status === 'SUBSCRIBED') {
             reconnectAttempt = 0;
             setStatus('live', 'Live');

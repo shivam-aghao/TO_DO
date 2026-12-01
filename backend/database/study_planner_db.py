@@ -377,13 +377,19 @@ def generate_revisions_for_topic(topic_id: str, user_id: Optional[str] = None) -
                 pass
             break
 
-    schedule = [
-        (1, "Revision 1 (Same Day)", base_date.isoformat()),
-        (2, "Revision 2 (+1 Day)", (base_date + timedelta(days=1)).isoformat()),
-        (3, "Revision 3 (+3 Days)", (base_date + timedelta(days=3)).isoformat()),
-        (4, "Revision 4 (+7 Days)", (base_date + timedelta(days=7)).isoformat()),
-        (5, "Final Revision (Pre-Exam)", final_date.isoformat()),
-    ]
+    from backend.database import settings_db
+    prefs = settings_db.get_preferences(uid) or {}
+    raw_intervals = prefs.get("revision_intervals")
+    if isinstance(raw_intervals, list) and len(raw_intervals) >= 1:
+        intervals = [max(0, int(x)) for x in raw_intervals[:6]]
+    else:
+        intervals = [0, 1, 3, 7]
+
+    schedule = []
+    for idx_i, d_off in enumerate(intervals, start=1):
+        lbl = f"Revision {idx_i} (Same Day)" if d_off == 0 else f"Revision {idx_i} (+{d_off} Day{'s' if d_off != 1 else ''})"
+        schedule.append((idx_i, lbl, (base_date + timedelta(days=d_off)).isoformat()))
+    schedule.append((len(intervals) + 1, "Final Revision (Pre-Exam)", final_date.isoformat()))
 
     sb = _sb_ready("study_revisions")
     now_iso = ist_now_iso()
@@ -609,6 +615,84 @@ def delete_study_plan(plan_id: str, user_id: Optional[str] = None) -> bool:
     conn.commit()
     conn.close()
     return ok
+
+
+THEORY_EXAM_STUDY_PLAN_SEED = [
+    # 2-6 December: OE Preparation (Exam 7 Dec)
+    ("2026-12-02", "Industrial Robotics and Automation", "Unit 1", "Unit 1: Automation, CNC and NC concepts", "09:00", 90),
+    ("2026-12-03", "Industrial Robotics and Automation", "Unit 2", "Unit 2: Robot anatomy, configurations, sensors and drive systems", "09:00", 90),
+    ("2026-12-04", "Industrial Robotics and Automation", "Unit 3", "Unit 3: Industrial robot applications", "09:00", 90),
+    ("2026-12-05", "Industrial Robotics and Automation", "Units 1 & 2", "Revise Units 1 and 2 + Practise important questions and diagrams", "09:00", 90),
+    ("2026-12-06", "Industrial Robotics and Automation", "Unit 3 & Mock", "Revise Unit 3 + Complete mock test", "09:00", 90),
+    # 8-13 December: DBMS and CD + alternate-day short CAO & DSS sessions
+    ("2026-12-08", "DBMS", "Unit 1", "DBMS Unit 1", "09:00", 60),
+    ("2026-12-08", "Compiler Design", "Unit 1", "CD Unit 1", "20:45", 60),
+    ("2026-12-08", "CAO", "Intro", "CAO Short Prep Session", "21:45", 30),
+    ("2026-12-09", "DBMS", "Unit 2", "DBMS Unit 2", "09:00", 60),
+    ("2026-12-09", "Compiler Design", "Unit 2", "CD Unit 2", "20:45", 60),
+    ("2026-12-09", "DSS", "Intro", "DSS Short Prep Session", "21:45", 30),
+    ("2026-12-10", "DBMS", "Unit 3", "DBMS Unit 3", "09:00", 60),
+    ("2026-12-10", "Compiler Design", "Unit 3", "CD Unit 3", "20:45", 60),
+    ("2026-12-10", "CAO", "Unit 2", "CAO Short Prep Session", "21:45", 30),
+    ("2026-12-11", "DBMS", "Unit 4", "DBMS Unit 4", "09:00", 60),
+    ("2026-12-11", "Compiler Design", "Unit 4", "CD Unit 4", "20:45", 60),
+    ("2026-12-11", "DSS", "Unit 2", "DSS Short Prep Session", "21:45", 30),
+    ("2026-12-12", "DBMS", "Unit 5", "DBMS Unit 5", "09:00", 60),
+    ("2026-12-12", "Compiler Design", "Unit 5", "CD Unit 5", "20:45", 60),
+    ("2026-12-12", "CAO", "Unit 3", "CAO Short Prep Session", "21:45", 30),
+    ("2026-12-13", "DBMS", "Unit 6", "DBMS Unit 6", "09:00", 60),
+    ("2026-12-13", "Compiler Design", "Unit 6", "CD Unit 6", "20:45", 60),
+    ("2026-12-13", "DSS", "Unit 3", "DSS Short Prep Session", "21:45", 30),
+]
+
+
+def seed_theory_exam_plan(user_id: Optional[str] = None) -> int:
+    """Idempotently seeds the 2-13 Dec theory exam plan without overwriting existing plans."""
+    uid = get_effective_user_id(user_id)
+    existing = get_study_plans(user_id=uid)
+    existing_keys = {
+        ((p.get("planned_date") or "")[:10], (p.get("subject_name") or "").strip().lower(), (p.get("chapter_title") or "").strip().lower())
+        for p in existing
+    }
+    created = 0
+    for pdate, subj, unit, chap, ptime, mins in THEORY_EXAM_STUDY_PLAN_SEED:
+        key = (pdate, subj.lower(), chap.lower())
+        if key in existing_keys:
+            continue
+        create_study_plan({
+            "subject_name": subj,
+            "unit_name": unit,
+            "chapter_title": chap,
+            "planned_date": pdate,
+            "planned_time": ptime,
+            "target_minutes": mins,
+            "notes": "Theory Exam Study Plan",
+        }, user_id=uid)
+        created += 1
+    return created
+
+
+def update_revision_notes(rev_id: str, notes: str, user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    uid = get_effective_user_id(user_id)
+    sb = _sb_ready("study_revisions")
+    if sb:
+        try:
+            res = sb.table("study_revisions").update({"notes": notes}).eq("id", rev_id).eq("user_id", uid).execute()
+            return res.data[0] if res.data else None
+        except Exception:
+            pass
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("PRAGMA table_info(study_revisions)")
+    cols = {r[1] for r in cur.fetchall()}
+    if "notes" not in cols:
+        cur.execute("ALTER TABLE study_revisions ADD COLUMN notes TEXT DEFAULT ''")
+    cur.execute("UPDATE study_revisions SET notes = ? WHERE id = ? AND user_id = ?", (notes, rev_id, uid))
+    conn.commit()
+    cur.execute("SELECT * FROM study_revisions WHERE id = ?", (rev_id,))
+    row = cur.fetchone()
+    conn.close()
+    return dict(row) if row else None
 
 
 # --- MOCK TESTS ---

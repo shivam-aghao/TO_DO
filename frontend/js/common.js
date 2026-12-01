@@ -70,6 +70,17 @@ function setupSidebar() {
 
     // Mobile Quick Actions inside Sidebar Drawer (Create Mission + Import CSV)
     const sidebarNav = sidebar.querySelector('.sidebar-nav');
+    if (sidebarNav && !sidebarNav.querySelector('a[href="practicals.html"]')) {
+      const examsLink = sidebarNav.querySelector('a[href="exams.html"]');
+      if (examsLink) {
+        const pLink = document.createElement('a');
+        pLink.href = 'practicals.html';
+        pLink.className = `nav-link${window.location.pathname.endsWith('practicals.html') ? ' active' : ''}`;
+        pLink.innerHTML = '<i class="fa-solid fa-flask"></i><span>Practicals</span>';
+        pLink.addEventListener('click', closeDrawer);
+        examsLink.after(pLink);
+      }
+    }
     if (sidebarNav && !sidebar.querySelector('.mobile-drawer-actions')) {
       const actionsBar = document.createElement('div');
       actionsBar.className = 'mobile-drawer-actions';

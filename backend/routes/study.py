@@ -241,6 +241,37 @@ def reschedule_revision(rev_id: str, payload: RevisionRescheduleIn):
     return updated
 
 
+class RevisionNotesIn(BaseModel):
+    notes: str = ""
+
+
+@router.patch("/revisions/{rev_id}/notes")
+def update_revision_notes(rev_id: str, payload: RevisionNotesIn):
+    updated = study_planner_db.update_revision_notes(rev_id, payload.notes)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Revision not found")
+    return updated
+
+
+class RevisionIntervalsIn(BaseModel):
+    intervals: List[int] = [0, 1, 3, 7]
+
+
+@router.get("/revisions/intervals")
+def get_revision_intervals():
+    from backend.database import settings_db
+    prefs = settings_db.get_preferences() or {}
+    return {"intervals": prefs.get("revision_intervals") or [0, 1, 3, 7]}
+
+
+@router.put("/revisions/intervals")
+def save_revision_intervals(payload: RevisionIntervalsIn):
+    from backend.database import settings_db
+    clean = [max(0, int(x)) for x in payload.intervals[:6]] or [0, 1, 3, 7]
+    settings_db.save_preferences({"revision_intervals": clean})
+    return {"intervals": clean}
+
+
 @router.get("/suggestions")
 def get_study_suggestions():
     return study_planner_db.get_exam_study_suggestions()

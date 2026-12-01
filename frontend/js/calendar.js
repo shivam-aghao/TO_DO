@@ -208,6 +208,12 @@ function renderCalendarGrid(data) {
     const revChip = d.revisions_due > 0
       ? `<span class="cal-exam-chip" style="background:rgba(34,211,238,0.18); border-color:rgba(34,211,238,0.45); color:#67E8F9;">Rev (${d.revisions_due})</span>`
       : '';
+    const pracChips = (d.practical_exams || []).map(pe =>
+      `<span class="cal-exam-chip" style="background:rgba(245,158,11,0.18); border-color:rgba(245,158,11,0.45); color:#FCD34D;">Prac: ${escapeHtml(pe.subject_name)}</span>`
+    ).join('');
+    const lecChip = (d.lecture_targets && d.lecture_targets.target > 0)
+      ? `<span class="cal-exam-chip" style="background:rgba(139,92,246,0.18); border-color:rgba(139,92,246,0.45); color:#C4B5FD;">WebDev ${d.lecture_targets.completed}/${d.lecture_targets.target}</span>`
+      : '';
 
     html += `
       <div class="calendar-day-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''} ${hasExam ? 'has-exam' : ''}" 
@@ -216,7 +222,7 @@ function renderCalendarGrid(data) {
           <span class="cell-number">${d.day}</span>
           <span class="cell-indicator ${d.indicator}" title="${d.indicator} productivity"></span>
         </div>
-        ${examChips}${revChip}
+        ${examChips}${pracChips}${lecChip}${revChip}
         <div class="cell-bottom">
           <span>${d.total_tasks > 0 ? `${d.completed_tasks}/${d.total_tasks}` : (hasExam ? 'Exam' : '-')}</span>
           ${d.total_tasks > 0 ? `<span class="cell-completion-pct">${Math.round(d.completion_rate)}%</span>` : ''}
@@ -286,7 +292,25 @@ async function loadDateTasks(dateStr) {
       </div>
     `).join('');
 
-    if (data.tasks.length === 0 && exams.length === 0 && studySessions.length === 0 && revisions.length === 0 && mockTests.length === 0) {
+    const pracHtml = (data.practical_exams || []).map(pe => `
+      <div class="focus-card" style="border-left: 3px solid #F59E0B; background: rgba(245, 158, 11, 0.08);">
+        <div class="focus-info">
+          <div class="focus-title"><i class="fa-solid fa-flask" style="color:#FBBF24;"></i> Practical: ${escapeHtml(pe.subject_name)} (${formatExamTimeShort(pe.exam_time)})</div>
+          <div class="focus-meta"><span>${pe.exam_date}</span>${pe.notes ? ` • <span>${escapeHtml(pe.notes)}</span>` : ''}</div>
+        </div>
+      </div>
+    `).join('');
+
+    const lecHtml = (data.lectures || []).length ? `
+      <div class="focus-card" style="border-left: 3px solid #8B5CF6; background: rgba(139, 92, 246, 0.08);">
+        <div class="focus-info">
+          <div class="focus-title"><i class="fa-solid fa-laptop-code" style="color:#A78BFA;"></i> Web Dev Lectures (${data.lectures.filter(l => l.status === 'Completed').length}/${data.lectures.length} done)</div>
+          <div class="focus-meta">${data.lectures.map(l => `${l.title}${l.status === 'Completed' ? ' ✓' : ''}`).join(', ')}</div>
+        </div>
+      </div>
+    ` : '';
+
+    if (data.tasks.length === 0 && exams.length === 0 && !(data.practical_exams || []).length && !(data.lectures || []).length && studySessions.length === 0 && revisions.length === 0 && mockTests.length === 0) {
       tasksContainer.innerHTML = `
         <div class="empty-state" style="padding: 24px 0;">
           <i class="fa-regular fa-calendar-xmark empty-state-icon" style="font-size: 2rem;"></i>
@@ -340,7 +364,7 @@ async function loadDateTasks(dateStr) {
       </div>
     `).join('');
 
-    tasksContainer.innerHTML = examHtml + revHtml + mockHtml + studyHtml + tasksHtml;
+    tasksContainer.innerHTML = examHtml + pracHtml + lecHtml + revHtml + mockHtml + studyHtml + tasksHtml;
   } catch (err) {
     console.error('Failed to load date tasks:', err);
   }

@@ -418,6 +418,9 @@
                 <button type="button" class="btn btn-secondary btn-sm" id="sp-open-custom-subject-btn">
                   <i class="fa-solid fa-plus"></i> Custom Subject
                 </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-seed-theory-plan" title="Seed 2–13 Dec Theory Exam Plan">
+                  <i class="fa-solid fa-calendar-check"></i> Load 2–13 Dec Theory Plan
+                </button>
               </div>
               <div class="mission-tabs" id="sp-tabs" style="margin: 0;">
                 <button type="button" class="mission-tab active" data-sp-tab="progress">Subject Progress</button>
@@ -571,6 +574,67 @@
 
             <!-- Usage Feedback -->
             <div id="ai-coach-usage" style="display:none; margin-top:10px; font-size:0.74rem; color:var(--text-muted); text-align:right;"></div>
+          </div>
+
+          <!-- 9. Daily Study Dashboard / Morning Brief -->
+          <div class="dashboard-card" id="aira-morning-brief-card" style="margin-top: 24px; border: 1px solid rgba(34,211,238,0.28);">
+            <div class="card-title-row">
+              <h3 class="card-title"><i class="fa-solid fa-sun" style="color:#FBBF24;"></i> Daily Study Dashboard &amp; Morning Brief</h3>
+            </div>
+            <div id="aira-morning-brief-body" style="font-size:0.85rem; color:var(--text-muted);">Loading today's study brief...</div>
+          </div>
+
+          <!-- 10. Web Development Course Tracker (80 Lectures) -->
+          <div class="dashboard-card" id="webdev-course-tracker" style="margin-top: 24px;">
+            <div class="card-title-row" style="flex-wrap:wrap; gap:10px;">
+              <div>
+                <h3 class="card-title" style="margin:0;"><i class="fa-solid fa-laptop-code" style="color:var(--cyan-400);"></i> Web Development Course Tracker (80 Lectures)</h3>
+                <div id="wd-schedule-banner" style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;">Target completion: 9 December 2026 (1–1.5h/lecture)</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <label style="font-size:0.76rem; color:var(--text-secondary);">Daily target:
+                  <input type="number" id="wd-daily-target-input" class="form-input" value="7" min="1" max="15" style="width:56px; padding:4px 6px; font-size:0.8rem;">
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-reschedule-lectures"><i class="fa-solid fa-arrows-rotate"></i> Reschedule Incomplete</button>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin:14px 0;">
+              <div class="glass-panel" style="padding:10px 12px;"><div style="font-size:0.7rem; color:var(--text-muted);">Completed</div><strong id="wd-kpi-done" style="font-size:1.1rem; color:#F8FAFC;">34 / 80</strong><div id="wd-kpi-pct" style="font-size:0.74rem; color:var(--cyan-400);">42.5% Complete</div></div>
+              <div class="glass-panel" style="padding:10px 12px;"><div style="font-size:0.7rem; color:var(--text-muted);">Remaining</div><strong id="wd-kpi-rem" style="font-size:1.1rem; color:#F8FAFC;">46 Left</strong><div id="wd-kpi-hrs" style="font-size:0.74rem; color:var(--text-secondary);">Est. 46–69h</div></div>
+              <div class="glass-panel" style="padding:10px 12px;"><div style="font-size:0.7rem; color:var(--text-muted);">Today's Target</div><strong id="wd-kpi-today" style="font-size:1.1rem; color:#F8FAFC;">0 / 0</strong><div style="font-size:0.74rem; color:var(--text-secondary);">Target: 9 Dec 2026</div></div>
+            </div>
+
+            <div style="height:7px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden; margin-bottom:12px;">
+              <div id="wd-progress-bar" style="height:100%; width:42.5%; background:var(--gradient-primary);"></div>
+            </div>
+
+            <div id="wd-daily-plan-pills" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
+
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+              <button type="button" class="mission-tab active" data-lec-filter="pending">Pending (46)</button>
+              <button type="button" class="mission-tab" data-lec-filter="today">Today</button>
+              <button type="button" class="mission-tab" data-lec-filter="overdue">Missed / Overdue</button>
+              <button type="button" class="mission-tab" data-lec-filter="completed">Completed</button>
+              <button type="button" class="mission-tab" data-lec-filter="all">All 80</button>
+            </div>
+
+            <div id="wd-lectures-list" style="display:flex; flex-direction:column; gap:8px; max-height:380px; overflow-y:auto;"></div>
+          </div>
+
+          <!-- 11. Editable Daily Study Timetable (5:45 AM – 10:30 PM) -->
+          <div class="dashboard-card" id="daily-timetable-card" style="margin-top: 24px;">
+            <div class="card-title-row" style="flex-wrap:wrap; gap:10px;">
+              <div>
+                <h3 class="card-title" style="margin:0;"><i class="fa-regular fa-clock" style="color:var(--purple-400);"></i> Daily Study Timetable (Editable)</h3>
+                <div id="tt-warnings" style="margin-top:4px;"></div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-tt-add-slot"><i class="fa-solid fa-plus"></i> Add Slot</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-tt-save"><i class="fa-solid fa-floppy-disk"></i> Save Timetable</button>
+              </div>
+            </div>
+            <div id="tt-slots-list" style="display:flex; flex-direction:column; gap:8px; margin-top:12px;"></div>
           </div>
 
         </div>
@@ -796,6 +860,7 @@
   <script src="js/study.js"></script>
   <script src="js/study_planner.js?v=20261201g"></script>
   <script src="js/ai_coach.js?v=20261201h"></script>
+  <script src="js/course_planner.js?v=20261201j" defer></script>
   <script src="js/pwa.js?v=20261201f"></script>
 </body>
 </html>

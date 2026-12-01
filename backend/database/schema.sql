@@ -518,3 +518,95 @@ CREATE POLICY "Users manage own mock_tests" ON public.mock_tests
 ALTER TABLE public.exam_subjects
     ADD COLUMN IF NOT EXISTS linked_syllabus_subject TEXT DEFAULT '';
 
+-- =============================================================================
+-- COMPLETE PERSONAL STUDY PLANNER: COURSE LECTURES, PRACTICALS & REVISION NOTES
+-- =============================================================================
+ALTER TABLE public.study_revisions
+    ADD COLUMN IF NOT EXISTS notes TEXT DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS public.course_lectures (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    course_name TEXT NOT NULL DEFAULT 'Web Development Course',
+    lecture_number INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    planned_date TEXT,
+    status TEXT NOT NULL DEFAULT 'Pending',
+    actual_duration_minutes INTEGER NOT NULL DEFAULT 0,
+    coding_practice_done INTEGER NOT NULL DEFAULT 0,
+    notes TEXT DEFAULT '',
+    completed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (user_id, course_name, lecture_number)
+);
+
+CREATE TABLE IF NOT EXISTS public.practical_exams (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    subject_name TEXT NOT NULL,
+    exam_date TEXT NOT NULL,
+    exam_time TEXT DEFAULT '10:00',
+    notes TEXT DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.practical_experiments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    practical_exam_id UUID REFERENCES public.practical_exams(id) ON DELETE SET NULL,
+    subject_name TEXT NOT NULL,
+    experiment_number TEXT NOT NULL DEFAULT '1',
+    experiment_name TEXT NOT NULL,
+    aim TEXT DEFAULT '',
+    requirements TEXT DEFAULT '',
+    theory TEXT DEFAULT '',
+    algorithm TEXT DEFAULT '',
+    program_code TEXT DEFAULT '',
+    expected_output TEXT DEFAULT '',
+    result_text TEXT DEFAULT '',
+    viva_questions TEXT DEFAULT '',
+    exam_date TEXT,
+    status TEXT NOT NULL DEFAULT 'Not Started',
+    completed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_course_lectures_user_num ON public.course_lectures(user_id, lecture_number);
+CREATE INDEX IF NOT EXISTS idx_course_lectures_user_date ON public.course_lectures(user_id, planned_date);
+CREATE INDEX IF NOT EXISTS idx_practical_exams_user_date ON public.practical_exams(user_id, exam_date);
+CREATE INDEX IF NOT EXISTS idx_practical_experiments_user ON public.practical_experiments(user_id, subject_name);
+
+ALTER TABLE public.course_lectures ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.practical_exams ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.practical_experiments ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users manage own course_lectures" ON public.course_lectures;
+CREATE POLICY "Users manage own course_lectures" ON public.course_lectures
+    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own practical_exams" ON public.practical_exams;
+CREATE POLICY "Users manage own practical_exams" ON public.practical_exams
+    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own practical_experiments" ON public.practical_experiments;
+CREATE POLICY "Users manage own practical_experiments" ON public.practical_experiments
+    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+DO $$
+DECLARE
+    tbl TEXT;
+BEGIN
+    FOREACH tbl IN ARRAY ARRAY['course_lectures','practical_exams','practical_experiments','study_topics','study_revisions','study_plans','mock_tests']
+    LOOP
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_publication_tables
+            WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = tbl
+        ) THEN
+            EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', tbl);
+        END IF;
+    END LOOP;
+END $$;
+

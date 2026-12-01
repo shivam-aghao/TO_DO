@@ -65,6 +65,12 @@ def _merge_preferences(saved: Dict[str, Any], updated_at: str) -> Dict[str, Any]
         merged["mdm_subject_links"] = dict(saved["mdm_subject_links"])
     else:
         merged["mdm_subject_links"] = {}
+    if isinstance(saved.get("daily_timetable"), list):
+        merged["daily_timetable"] = list(saved["daily_timetable"])
+    if isinstance(saved.get("practical_checklist"), dict):
+        merged["practical_checklist"] = dict(saved["practical_checklist"])
+    if isinstance(saved.get("revision_intervals"), list):
+        merged["revision_intervals"] = list(saved["revision_intervals"])
     merged["updated_at"] = updated_at
     return merged
 
@@ -111,6 +117,12 @@ def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any
 
     if "mdm_subject_links" in data and isinstance(data["mdm_subject_links"], dict):
         current["mdm_subject_links"] = dict(data["mdm_subject_links"])
+    if "daily_timetable" in data and isinstance(data["daily_timetable"], list):
+        current["daily_timetable"] = list(data["daily_timetable"])
+    if "practical_checklist" in data and isinstance(data["practical_checklist"], dict):
+        current["practical_checklist"] = dict(data["practical_checklist"])
+    if "revision_intervals" in data and isinstance(data["revision_intervals"], list):
+        current["revision_intervals"] = list(data["revision_intervals"])
 
     # Sync runtime settings
     if current["profile"].get("full_name"):
@@ -124,6 +136,12 @@ def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any
     payload = {k: current[k] for k in ["profile", "appearance", "notifications", "productivity"]}
     if isinstance(current.get("mdm_subject_links"), dict):
         payload["mdm_subject_links"] = current["mdm_subject_links"]
+    if isinstance(current.get("daily_timetable"), list):
+        payload["daily_timetable"] = current["daily_timetable"]
+    if isinstance(current.get("practical_checklist"), dict):
+        payload["practical_checklist"] = current["practical_checklist"]
+    if isinstance(current.get("revision_intervals"), list):
+        payload["revision_intervals"] = current["revision_intervals"]
 
     client = get_supabase_client()
     if client:

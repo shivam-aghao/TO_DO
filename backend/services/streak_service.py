@@ -152,9 +152,9 @@ def _collect_daily_activity_counts(
             if d_str:
                 _bump(d_str, "study_sessions")
 
-        # Also count completed spaced revisions as completed study activity
+        # Also count completed spaced revisions, study plans, Web Dev lectures (with practice), and practicals
         try:
-            from backend.database import study_planner_db
+            from backend.database import study_planner_db, course_tracker_db, practicals_db
             for r in study_planner_db._get_all_revisions_raw():
                 if r.get("status") == "Completed" and r.get("completed_at"):
                     try:
@@ -162,6 +162,26 @@ def _collect_daily_activity_counts(
                         _bump(dt.astimezone(tz).date().isoformat(), "study_sessions")
                     except Exception:
                         _bump(str(r["completed_at"])[:10], "study_sessions")
+
+            for p in study_planner_db.get_study_plans():
+                if p.get("completed") and p.get("planned_date"):
+                    _bump(str(p["planned_date"])[:10], "study_sessions")
+
+            for lec in course_tracker_db.get_lectures():
+                if lec.get("status") == "Completed" and lec.get("coding_practice_done") and lec.get("completed_at"):
+                    try:
+                        dt = datetime.fromisoformat(str(lec["completed_at"]).replace("Z", "+00:00"))
+                        _bump(dt.astimezone(tz).date().isoformat(), "study_sessions")
+                    except Exception:
+                        _bump(str(lec["completed_at"])[:10], "study_sessions")
+
+            for exp in practicals_db.get_experiments():
+                if exp.get("status") == "Completed" and exp.get("completed_at"):
+                    try:
+                        dt = datetime.fromisoformat(str(exp["completed_at"]).replace("Z", "+00:00"))
+                        _bump(dt.astimezone(tz).date().isoformat(), "study_sessions")
+                    except Exception:
+                        _bump(str(exp["completed_at"])[:10], "study_sessions")
         except Exception:
             pass
 

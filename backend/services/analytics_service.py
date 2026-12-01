@@ -263,13 +263,36 @@ def get_calendar_month(year: int, month: int) -> Dict[str, Any]:
     day_map = {r["task_date"]: {"total": r["total"], "completed": r["completed"]} for r in cursor.fetchall()}
     conn.close()
 
-    from backend.database import exam_db, study_planner_db
+    from backend.database import exam_db, study_planner_db, course_tracker_db, practicals_db
     exams_by_date: Dict[str, List[Dict[str, Any]]] = {}
+    practical_exams_by_date: Dict[str, List[Dict[str, Any]]] = {}
+    lectures_by_date: Dict[str, Dict[str, int]] = {}
+    plans_by_date: Dict[str, int] = {}
     revs_by_date: Dict[str, int] = {}
     for r in study_planner_db._get_all_revisions_raw():
         if r.get("status") != "Completed" and r.get("due_date"):
             rd = r["due_date"][:10]
             revs_by_date[rd] = revs_by_date.get(rd, 0) + 1
+    for p in study_planner_db.get_study_plans():
+        if p.get("planned_date"):
+            pd = p["planned_date"][:10]
+            plans_by_date[pd] = plans_by_date.get(pd, 0) + 1
+    for lec in course_tracker_db.get_lectures():
+        if lec.get("planned_date"):
+            ld = lec["planned_date"][:10]
+            entry = lectures_by_date.setdefault(ld, {"target": 0, "completed": 0})
+            entry["target"] += 1
+            if lec.get("status") == "Completed":
+                entry["completed"] += 1
+    for pe in practicals_db.get_practical_exams():
+        ped = (pe.get("exam_date") or "")[:10]
+        if ped:
+            practical_exams_by_date.setdefault(ped, []).append({
+                "id": pe["id"],
+                "subject_name": pe["subject_name"],
+                "exam_time": pe.get("exam_time", "10:00"),
+                "notes": pe.get("notes", ""),
+            })
     seen_exam_keys = set()
     for ex in exam_db.get_subjects():
         ed = (ex.get("exam_date") or "")[:10]
@@ -312,7 +335,10 @@ def get_calendar_month(year: int, month: int) -> Dict[str, Any]:
             "completion_rate": rate,
             "indicator": indicator,
             "exams": exams_by_date.get(d_str, []),
-            "revisions_due": revs_by_date.get(d_str, 0)
+            "practical_exams": practical_exams_by_date.get(d_str, []),
+            "revisions_due": revs_by_date.get(d_str, 0),
+            "study_plans_count": plans_by_date.get(d_str, 0),
+            "lecture_targets": lectures_by_date.get(d_str, {"target": 0, "completed": 0}),
         })
 
     month_name = calendar.month_name[month]

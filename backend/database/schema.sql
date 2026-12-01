@@ -772,6 +772,114 @@ DROP POLICY IF EXISTS "Users manage own course_syllabus_links" ON public.course_
 CREATE POLICY "Users manage own course_syllabus_links" ON public.course_syllabus_links
     FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
+-- =============================================================================
+-- SMART DAILY PLANNER, TASK NOTIFICATIONS & DAILY REVIEW
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS public.daily_plans (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    plan_date TEXT NOT NULL,
+    title TEXT DEFAULT 'Today''s Plan',
+    status TEXT NOT NULL DEFAULT 'Active',
+    notes TEXT DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (user_id, plan_date)
+);
+
+CREATE TABLE IF NOT EXISTS public.daily_plan_tasks (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    daily_plan_id UUID NOT NULL REFERENCES public.daily_plans(id) ON DELETE CASCADE,
+    source_task_id UUID REFERENCES public.tasks(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Personal',
+    priority TEXT NOT NULL DEFAULT 'Medium',
+    estimated_minutes INTEGER NOT NULL DEFAULT 30,
+    actual_minutes INTEGER NOT NULL DEFAULT 0,
+    start_time TEXT DEFAULT '',
+    deadline TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'Pending',
+    skip_reason TEXT DEFAULT '',
+    postpone_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.daily_reviews (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    review_date TEXT NOT NULL,
+    completed_summary TEXT DEFAULT '',
+    pending_summary TEXT DEFAULT '',
+    biggest_achievement TEXT DEFAULT '',
+    tomorrow_first_priority TEXT DEFAULT '',
+    actual_study_hours REAL NOT NULL DEFAULT 0.0,
+    total_planned_tasks INTEGER NOT NULL DEFAULT 0,
+    completed_tasks INTEGER NOT NULL DEFAULT 0,
+    completion_pct REAL NOT NULL DEFAULT 0.0,
+    extra_completed_activities TEXT DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (user_id, review_date)
+);
+
+CREATE TABLE IF NOT EXISTS public.user_notification_settings (
+    user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    morning_planning_enabled BOOLEAN NOT NULL DEFAULT true,
+    morning_planning_time TEXT NOT NULL DEFAULT '07:00',
+    evening_review_enabled BOOLEAN NOT NULL DEFAULT true,
+    evening_review_time TEXT NOT NULL DEFAULT '21:30',
+    task_deadline_reminders BOOLEAN NOT NULL DEFAULT true,
+    exam_reminders BOOLEAN NOT NULL DEFAULT true,
+    course_lecture_reminders BOOLEAN NOT NULL DEFAULT true,
+    revision_reminders BOOLEAN NOT NULL DEFAULT true,
+    browser_push_enabled BOOLEAN NOT NULL DEFAULT false,
+    timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.notifications (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    notif_key TEXT DEFAULT '',
+    kind TEXT NOT NULL DEFAULT 'info',
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    action_url TEXT DEFAULT 'dashboard.html',
+    is_read BOOLEAN NOT NULL DEFAULT false,
+    scheduled_for TEXT DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.notifications
+    ADD COLUMN IF NOT EXISTS notif_key TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'info',
+    ADD COLUMN IF NOT EXISTS action_url TEXT DEFAULT 'dashboard.html',
+    ADD COLUMN IF NOT EXISTS scheduled_for TEXT DEFAULT '';
+
+CREATE INDEX IF NOT EXISTS idx_daily_plans_user_date ON public.daily_plans(user_id, plan_date);
+CREATE INDEX IF NOT EXISTS idx_daily_plan_tasks_plan ON public.daily_plan_tasks(user_id, daily_plan_id);
+CREATE INDEX IF NOT EXISTS idx_daily_reviews_user_date ON public.daily_reviews(user_id, review_date DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON public.notifications(user_id, created_at DESC);
+
+ALTER TABLE public.daily_plans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.daily_plan_tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.daily_reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_notification_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users manage own daily_plans" ON public.daily_plans;
+CREATE POLICY "Users manage own daily_plans" ON public.daily_plans FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users manage own daily_plan_tasks" ON public.daily_plan_tasks;
+CREATE POLICY "Users manage own daily_plan_tasks" ON public.daily_plan_tasks FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users manage own daily_reviews" ON public.daily_reviews;
+CREATE POLICY "Users manage own daily_reviews" ON public.daily_reviews FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users manage own user_notification_settings" ON public.user_notification_settings;
+CREATE POLICY "Users manage own user_notification_settings" ON public.user_notification_settings FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users manage own notifications" ON public.notifications;
+CREATE POLICY "Users manage own notifications" ON public.notifications FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
 DO $$
 DECLARE
     tbl TEXT;

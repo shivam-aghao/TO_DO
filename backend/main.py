@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from backend.config import settings
-from backend.routes import tasks, dashboard, analytics, calendar, settings as settings_route, study, auth, ai, leetcode, exams, productivity, course, practicals, courses
+from backend.routes import tasks, dashboard, analytics, calendar, settings as settings_route, study, auth, ai, leetcode, exams, productivity, course, practicals, courses, daily
 from backend.database import db
 from backend.database.auth_context import resolve_user_from_bearer, set_current_user_id, reset_current_user_id
 
@@ -58,6 +58,7 @@ app.include_router(productivity.router)
 app.include_router(course.router)
 app.include_router(practicals.router)
 app.include_router(courses.router)
+app.include_router(daily.router)
 
 # Root redirect & health
 @app.get("/api/health")

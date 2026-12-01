@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
@@ -209,10 +209,16 @@
                   <div class="toggle-row"><div class="toggle-info"><strong>Habit Reminders</strong><span>Keep your daily habit streak alive</span></div><label class="switch"><input type="checkbox" id="n-habit" checked><span class="slider"></span></label></div>
                   <div class="toggle-row"><div class="toggle-info"><strong>Goal Notifications</strong><span>Milestone & deadline updates</span></div><label class="switch"><input type="checkbox" id="n-goal" checked><span class="slider"></span></label></div>
                   <div class="toggle-row"><div class="toggle-info"><strong>Email Notifications</strong><span>Receive daily summary digests</span></div><label class="switch"><input type="checkbox" id="n-email"><span class="slider"></span></label></div>
-                  <div class="toggle-row"><div class="toggle-info"><strong>Browser Push Notifications</strong><span>Desktop/mobile push alerts when supported</span></div><label class="switch"><input type="checkbox" id="n-push"><span class="slider"></span></label></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Browser Push Notifications</strong><span>Desktop/mobile push alerts when supported &amp; permitted</span></div><label class="switch"><input type="checkbox" id="n-push"><span class="slider"></span></label></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Morning Planning Reminder</strong><span>Daily morning planning prompt</span></div><div style="display:flex; gap:8px; align-items:center;"><input type="time" id="n-morning-time" class="form-input" value="07:00" style="width:110px;"><label class="switch"><input type="checkbox" id="n-morning-en" checked><span class="slider"></span></label></div></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Evening Review Reminder</strong><span>Daily evening review prompt</span></div><div style="display:flex; gap:8px; align-items:center;"><input type="time" id="n-evening-time" class="form-input" value="21:30" style="width:110px;"><label class="switch"><input type="checkbox" id="n-evening-en" checked><span class="slider"></span></label></div></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Exam, Course &amp; Revision Reminders</strong><span>Upcoming exams, lectures &amp; spaced revisions</span></div><div style="display:flex; gap:10px; font-size:0.78rem;"><label><input type="checkbox" id="n-exam-en" checked> Exams</label><label><input type="checkbox" id="n-course-en" checked> Courses</label><label><input type="checkbox" id="n-rev-en" checked> Revisions</label></div></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Reminder Timezone</strong><span>Used for Morning &amp; Evening schedules</span></div><input type="text" id="n-tz" class="form-input" value="Asia/Kolkata" style="width:180px;"></div>
                 </div>
-                <div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px;">
                   <button type="button" class="btn btn-primary" id="save-notifs-btn"><i class="fa-solid fa-floppy-disk"></i> Save Notification Settings</button>
+                  <button type="button" class="btn btn-secondary" id="req-browser-notif-btn"><i class="fa-solid fa-bell"></i> Enable Browser/PWA Alerts</button>
+                  <span id="browser-notif-status" style="font-size:0.78rem; color:var(--text-muted);"></span>
                 </div>
               </div>
             </section>

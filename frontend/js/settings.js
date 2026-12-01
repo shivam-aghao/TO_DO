@@ -71,6 +71,19 @@
     setCheck('n-email', n.email_notifications);
     setCheck('n-push', n.browser_push);
 
+    try {
+      const dn = await api.get('/api/daily/notification-settings');
+      setCheck('n-morning-en', dn.morning_planning_enabled);
+      setVal('n-morning-time', dn.morning_planning_time || '07:00');
+      setCheck('n-evening-en', dn.evening_review_enabled);
+      setVal('n-evening-time', dn.evening_review_time || '21:30');
+      setCheck('n-exam-en', dn.exam_reminders);
+      setCheck('n-course-en', dn.course_lecture_reminders);
+      setCheck('n-rev-en', dn.revision_reminders);
+      setVal('n-tz', dn.timezone || 'Asia/Kolkata');
+    } catch (_) {}
+    updateBrowserNotifStatus();
+
     const pr = prefs.productivity || {};
     setVal('prod-priority', pr.default_priority || 'Medium');
     setVal('prod-view', pr.default_view || 'all');
@@ -159,7 +172,43 @@
           browser_push: isChecked('n-push')
         }
       }, 'Notification settings saved!');
+      try {
+        await api.put('/api/daily/notification-settings', {
+          morning_planning_enabled: isChecked('n-morning-en'),
+          morning_planning_time: document.getElementById('n-morning-time')?.value || '07:00',
+          evening_review_enabled: isChecked('n-evening-en'),
+          evening_review_time: document.getElementById('n-evening-time')?.value || '21:30',
+          task_deadline_reminders: isChecked('n-deadline'),
+          exam_reminders: isChecked('n-exam-en'),
+          course_lecture_reminders: isChecked('n-course-en'),
+          revision_reminders: isChecked('n-rev-en'),
+          browser_push_enabled: isChecked('n-push'),
+          timezone: document.getElementById('n-tz')?.value || 'Asia/Kolkata',
+        });
+      } catch (_) {}
     });
+
+    document.getElementById('req-browser-notif-btn')?.addEventListener('click', async () => {
+      if (typeof Notification === 'undefined') {
+        updateBrowserNotifStatus('This browser/device does not support Web Notifications.');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      updateBrowserNotifStatus(perm === 'granted'
+        ? 'Granted! Note: Background delivery when the browser is closed requires OS/PWA support.'
+        : `Permission: ${perm}. In-app notifications remain active.`);
+    });
+
+    function updateBrowserNotifStatus(customMsg = '') {
+      const el = document.getElementById('browser-notif-status');
+      if (!el) return;
+      if (customMsg) { el.textContent = customMsg; return; }
+      if (typeof Notification === 'undefined') {
+        el.textContent = 'Web Notifications unsupported in this browser (in-app alerts active).';
+      } else {
+        el.textContent = `Browser status: ${Notification.permission}`;
+      }
+    }
 
     document.getElementById('settings-prod-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();

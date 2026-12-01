@@ -705,8 +705,7 @@ async function setupNotifications() {
 
   let notifications = [];
   const renderPopover = () => {
-    const readIds = JSON.parse(localStorage.getItem('aira_read_notifs') || '[]');
-    const unread = notifications.filter(n => !readIds.includes(n.id));
+    const unread = notifications.filter(n => !n.is_read);
     const dot = bellBtn.querySelector('span');
     if (dot) dot.style.display = unread.length > 0 ? 'block' : 'none';
 
@@ -716,23 +715,44 @@ async function setupNotifications() {
         <button type="button" id="aira-mark-read-btn" style="background:none; border:none; color:var(--cyan-400); font-size:0.78rem; font-weight:600; cursor:pointer;">Mark all read</button>
       </div>
       ${notifications.length === 0 ? '<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.85rem;">All caught up! No upcoming alerts.</div>' : notifications.map(n => `
-        <a href="${n.link}" style="display:block; padding:10px 12px; border-radius:10px; text-decoration:none; margin-bottom:6px; background:${readIds.includes(n.id) ? 'transparent' : 'rgba(108,99,255,0.12)'}; border:1px solid var(--border);">
+        <a href="${n.action_url || n.link || 'dashboard.html'}" data-nid="${n.id}" class="aira-notif-item" style="display:block; padding:10px 12px; border-radius:10px; text-decoration:none; margin-bottom:6px; background:${n.is_read ? 'transparent' : 'rgba(108,99,255,0.12)'}; border:1px solid var(--border);">
           <div style="font-size:0.84rem; font-weight:600; color:var(--text-primary);">${n.title}</div>
-          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${n.subtitle}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${n.message || n.subtitle || ''}</div>
         </a>
       `).join('')}
     `;
 
-    document.getElementById('aira-mark-read-btn')?.addEventListener('click', (e) => {
+    popover.querySelectorAll('.aira-notif-item').forEach(a => {
+      a.addEventListener('click', () => {
+        const nid = a.getAttribute('data-nid');
+        if (nid) fetch(`/api/daily/notifications/${nid}/read`, { method: 'PATCH' }).catch(() => {});
+      });
+    });
+
+    document.getElementById('aira-mark-read-btn')?.addEventListener('click', async (e) => {
       e.stopPropagation();
-      localStorage.setItem('aira_read_notifs', JSON.stringify(notifications.map(n => n.id)));
+      await Promise.all(unread.map(n => fetch(`/api/daily/notifications/${n.id}/read`, { method: 'PATCH' }).catch(() => {})));
+      notifications = notifications.map(n => ({ ...n, is_read: true }));
       renderPopover();
     });
   };
 
   try {
-    const res = await fetch('/api/notifications');
-    if (res.ok) notifications = await res.json();
+    const res = await fetch('/api/daily/notifications');
+    if (res.ok) {
+      notifications = await res.json();
+      const firstUnread = notifications.find(n => !n.is_read && (n.kind === 'morning_plan' || n.kind === 'evening_review'));
+      if (firstUnread && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+            const reg = await navigator.serviceWorker.ready;
+            reg.showNotification(firstUnread.title, { body: firstUnread.message, icon: '/icons/icon-192.png' });
+          } else {
+            new Notification(firstUnread.title, { body: firstUnread.message });
+          }
+        } catch (_) {}
+      }
+    }
   } catch (e) {}
   renderPopover();
 

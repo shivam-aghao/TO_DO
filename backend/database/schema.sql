@@ -610,3 +610,155 @@ BEGIN
     END LOOP;
 END $$;
 
+-- =============================================================================
+-- MY COURSES MODULE: COURSES, TIMESTAMPS, SCHEDULE, NOTES, REVISIONS, HISTORY
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS public.courses (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    instructor TEXT DEFAULT '',
+    platform TEXT DEFAULT 'YouTube',
+    description TEXT DEFAULT '',
+    course_url TEXT DEFAULT '',
+    thumbnail_url TEXT DEFAULT '',
+    total_lectures INTEGER NOT NULL DEFAULT 0,
+    avg_lecture_minutes INTEGER NOT NULL DEFAULT 75,
+    start_date TEXT,
+    target_date TEXT,
+    priority TEXT NOT NULL DEFAULT 'High',
+    status TEXT NOT NULL DEFAULT 'In Progress',
+    last_lecture_id UUID,
+    last_watched_timestamp TEXT DEFAULT '',
+    last_accessed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (user_id, name)
+);
+
+ALTER TABLE public.course_lectures
+    ADD COLUMN IF NOT EXISTS course_id UUID REFERENCES public.courses(id) ON DELETE CASCADE,
+    ADD COLUMN IF NOT EXISTS video_url TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS start_timestamp TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS end_timestamp TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS total_duration_minutes INTEGER NOT NULL DEFAULT 75,
+    ADD COLUMN IF NOT EXISTS estimated_minutes INTEGER NOT NULL DEFAULT 75,
+    ADD COLUMN IF NOT EXISTS scheduled_start_time TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS scheduled_end_time TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS attachments TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS difficulty TEXT DEFAULT 'Medium',
+    ADD COLUMN IF NOT EXISTS last_watched_timestamp TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS last_accessed_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS public.lecture_timestamps (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    lecture_id UUID NOT NULL REFERENCES public.course_lectures(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    start_time TEXT NOT NULL,
+    notes TEXT DEFAULT '',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.course_schedule (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    course_id UUID NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
+    lecture_id UUID REFERENCES public.course_lectures(id) ON DELETE SET NULL,
+    activity_type TEXT NOT NULL DEFAULT 'Lecture',
+    title TEXT NOT NULL,
+    scheduled_date TEXT NOT NULL,
+    start_time TEXT DEFAULT '06:00',
+    end_time TEXT DEFAULT '08:30',
+    duration_minutes INTEGER NOT NULL DEFAULT 75,
+    completed INTEGER NOT NULL DEFAULT 0,
+    notes TEXT DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.course_notes (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    course_id UUID NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
+    lecture_id UUID REFERENCES public.course_lectures(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    content TEXT DEFAULT '',
+    key_concepts TEXT DEFAULT '',
+    coding_exercises TEXT DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.course_revisions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    course_id UUID NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
+    lecture_id UUID REFERENCES public.course_lectures(id) ON DELETE CASCADE,
+    revision_date TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'Pending',
+    notes TEXT DEFAULT '',
+    important_timestamps TEXT DEFAULT '',
+    key_concepts TEXT DEFAULT '',
+    coding_exercises TEXT DEFAULT '',
+    completed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.course_learning_history (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    course_id UUID NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
+    lecture_id UUID REFERENCES public.course_lectures(id) ON DELETE SET NULL,
+    event_type TEXT NOT NULL DEFAULT 'lecture_accessed',
+    duration_minutes INTEGER NOT NULL DEFAULT 0,
+    watched_timestamp TEXT DEFAULT '',
+    notes TEXT DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_course_sched_unique_lec_date
+    ON public.course_schedule(user_id, lecture_id, scheduled_date)
+    WHERE lecture_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_courses_user ON public.courses(user_id, status);
+CREATE INDEX IF NOT EXISTS idx_lecture_timestamps_lec ON public.lecture_timestamps(user_id, lecture_id);
+CREATE INDEX IF NOT EXISTS idx_course_schedule_user_date ON public.course_schedule(user_id, scheduled_date);
+CREATE INDEX IF NOT EXISTS idx_course_revisions_user_date ON public.course_revisions(user_id, revision_date);
+CREATE INDEX IF NOT EXISTS idx_course_history_user ON public.course_learning_history(user_id, created_at DESC);
+
+ALTER TABLE public.courses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.lecture_timestamps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_schedule ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_notes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_revisions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_learning_history ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users manage own courses" ON public.courses;
+CREATE POLICY "Users manage own courses" ON public.courses FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users manage own lecture_timestamps" ON public.lecture_timestamps;
+CREATE POLICY "Users manage own lecture_timestamps" ON public.lecture_timestamps FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users manage own course_schedule" ON public.course_schedule;
+CREATE POLICY "Users manage own course_schedule" ON public.course_schedule FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users manage own course_notes" ON public.course_notes;
+CREATE POLICY "Users manage own course_notes" ON public.course_notes FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users manage own course_revisions" ON public.course_revisions;
+CREATE POLICY "Users manage own course_revisions" ON public.course_revisions FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users manage own course_learning_history" ON public.course_learning_history;
+CREATE POLICY "Users manage own course_learning_history" ON public.course_learning_history FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+DO $$
+DECLARE
+    tbl TEXT;
+BEGIN
+    FOREACH tbl IN ARRAY ARRAY['courses','lecture_timestamps','course_schedule','course_notes','course_revisions','course_learning_history']
+    LOOP
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_publication_tables
+            WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = tbl
+        ) THEN
+            EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', tbl);
+        END IF;
+    END LOOP;
+END $$;
+

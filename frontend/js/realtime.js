@@ -160,7 +160,8 @@
       const filter = `user_id=eq.${activeUserId}`;
       const tables = [
         'tasks', 'exam_subjects', 'study_sessions',
-        'course_lectures', 'practical_exams', 'practical_experiments',
+        'courses', 'course_lectures', 'lecture_timestamps', 'course_schedule', 'course_revisions',
+        'practical_exams', 'practical_experiments',
         'study_plans', 'study_revisions'
       ];
       let ch = sbClient.channel(`aira-sync-${activeUserId}`);

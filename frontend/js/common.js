@@ -70,6 +70,17 @@ function setupSidebar() {
 
     // Mobile Quick Actions inside Sidebar Drawer (Create Mission + Import CSV)
     const sidebarNav = sidebar.querySelector('.sidebar-nav');
+    if (sidebarNav && !sidebarNav.querySelector('a[href="courses.html"]')) {
+      const studyLink = sidebarNav.querySelector('a[href="study.html"]');
+      if (studyLink) {
+        const cLink = document.createElement('a');
+        cLink.href = 'courses.html';
+        cLink.className = `nav-link${window.location.pathname.endsWith('courses.html') ? ' active' : ''}`;
+        cLink.innerHTML = '<i class="fa-solid fa-laptop-code"></i><span>My Courses</span>';
+        cLink.addEventListener('click', closeDrawer);
+        studyLink.after(cLink);
+      }
+    }
     if (sidebarNav && !sidebarNav.querySelector('a[href="practicals.html"]')) {
       const examsLink = sidebarNav.querySelector('a[href="exams.html"]');
       if (examsLink) {

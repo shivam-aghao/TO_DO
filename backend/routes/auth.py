@@ -189,6 +189,21 @@ def forgot_password(req: ForgotPasswordRequest, request: Request):
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+
+@router.get("/realtime-config")
+def get_realtime_config(request: Request):
+    """Returns public Supabase URL, anon/publishable key, and verified user_id for authenticated Realtime sync."""
+    user = resolve_user_from_bearer(request.headers.get("Authorization"))
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    pub_key = settings.SUPABASE_PUBLISHABLE_KEY or settings.SUPABASE_KEY
+    return {
+        "enabled": bool(settings.SUPABASE_URL and pub_key),
+        "url": settings.SUPABASE_URL,
+        "anon_key": pub_key,
+        "user_id": user["id"],
+    }
+
 @router.post("/logout")
 def logout():
     """Log out user session."""

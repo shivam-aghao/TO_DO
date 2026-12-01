@@ -13,6 +13,7 @@
     if (pd) pd.value = todayStr;
     if (md) md.value = todayStr;
     loadStudyPlannerAll();
+    window.addEventListener('aira:realtime', () => loadStudyPlannerAll());
   });
 
   function setupPlannerTabs() {

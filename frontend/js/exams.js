@@ -9,6 +9,12 @@
   document.addEventListener('DOMContentLoaded', () => {
     bindEvents();
     refreshAll();
+    window.addEventListener('aira:realtime', (e) => {
+      const tbl = e?.detail?.table;
+      if (!tbl || tbl === 'exam_subjects' || e?.detail?.reconnected) {
+        refreshAll();
+      }
+    });
   });
 
   async function refreshAll() {

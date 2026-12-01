@@ -396,3 +396,27 @@ CREATE POLICY "Users manage own user_preferences" ON public.user_preferences
     USING (auth.uid() = user_id)
     WITH CHECK (auth.uid() = user_id);
 
+-- ==========================================
+-- SUPABASE REALTIME PUBLICATION (Phase 1)
+-- ==========================================
+ALTER TABLE public.tasks REPLICA IDENTITY FULL;
+ALTER TABLE public.exam_subjects REPLICA IDENTITY FULL;
+ALTER TABLE public.study_sessions REPLICA IDENTITY FULL;
+ALTER TABLE public.user_preferences REPLICA IDENTITY FULL;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'tasks') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.tasks;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'exam_subjects') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.exam_subjects;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'study_sessions') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.study_sessions;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'user_preferences') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.user_preferences;
+  END IF;
+END $$;
+

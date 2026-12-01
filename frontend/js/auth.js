@@ -304,6 +304,9 @@ function getStoredUser() {
 }
 
 function logoutUser() {
+  if (window.airaRealtime && typeof window.airaRealtime.cleanup === 'function') {
+    window.airaRealtime.cleanup();
+  }
   ['aira_user', 'aira_token', 'aira_appearance', 'aira_read_notifs', 'taskflow_user_name'].forEach(k => {
     try { localStorage.removeItem(k); } catch (e) {}
   });

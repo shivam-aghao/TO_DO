@@ -301,14 +301,21 @@ async function loadDateTasks(dateStr) {
       </div>
     `).join('');
 
-    const lecHtml = (data.lectures || []).length ? `
+    const lecHtml = (data.lectures || []).map(l => `
       <div class="focus-card" style="border-left: 3px solid #8B5CF6; background: rgba(139, 92, 246, 0.08);">
-        <div class="focus-info">
-          <div class="focus-title"><i class="fa-solid fa-laptop-code" style="color:#A78BFA;"></i> Web Dev Lectures (${data.lectures.filter(l => l.status === 'Completed').length}/${data.lectures.length} done)</div>
-          <div class="focus-meta">${data.lectures.map(l => `${l.title}${l.status === 'Completed' ? ' ✓' : ''}`).join(', ')}</div>
+        <div class="focus-info" style="width:100%;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div class="focus-title"><i class="fa-solid fa-laptop-code" style="color:#A78BFA;"></i> ${escapeHtml(l.course_name || 'Course')}: #${l.lecture_number} ${escapeHtml(l.title)}</div>
+            <a href="courses.html" style="font-size:0.74rem; color:var(--cyan-400); text-decoration:none; font-weight:600;">Open Course →</a>
+          </div>
+          <div class="focus-meta" style="margin-top:4px; gap:8px; flex-wrap:wrap;">
+            <span>${l.planned_date || ''}</span>
+            ${l.scheduled_start_time ? `<span>${l.scheduled_start_time}${l.scheduled_end_time ? '–' + l.scheduled_end_time : ''}</span>` : ''}
+            <span style="color:${l.status === 'Completed' ? '#34D399' : '#FBBF24'}; font-weight:600;">${escapeHtml(l.status || 'Pending')}</span>
+          </div>
         </div>
       </div>
-    ` : '';
+    `).join('');
 
     if (data.tasks.length === 0 && exams.length === 0 && !(data.practical_exams || []).length && !(data.lectures || []).length && studySessions.length === 0 && revisions.length === 0 && mockTests.length === 0) {
       tasksContainer.innerHTML = `

@@ -17,18 +17,59 @@ except Exception:
 
 logger = logging.getLogger("taskflow.course_tracker")
 
-COURSE_NAME = "Web Development Course"
+COURSE_NAME = "Web Development"
 TARGET_COMPLETION_DATE = "2026-12-09"
 
+WEBDEV_TITLES_35_TO_72 = [
+    "Backend 1 (Node.js)",
+    "Backend 2 (Node + Express)",
+    "Backend 3 (EJS)",
+    "Miscellaneous",
+    "Backend 4 (REST)",
+    "Starting with SQL",
+    "SQL (Part 2)",
+    "Backend 5 (Node with SQL)",
+    "Installation of MongoDB",
+    "MongoDB (Part 1)",
+    "MongoDB (Part 2)",
+    "MongoDB with Express",
+    "Project - Phase 1 (Part a)",
+    "Project - Phase 1 (Part b)",
+    "Backend 6 (Middlewares)",
+    "Backend 7 (Errors)",
+    "Project - Phase 2 (Part a)",
+    "Database Relationships",
+    "Project - Phase 2 (Part a)",
+    "Project - Phase 2 (Part b)",
+    "Project - Phase 2 (Part c)",
+    "Project - Phase 2 (Part d)",
+    "Project - Phase 2 (Part e)",
+    "Project - Phase 3 (Part a)",
+    "Project - Phase 3 (Part b)",
+    "Project - Phase 3 (Part c)",
+    "Project - Phase 3 (Part d)",
+    "React (Part 1)",
+    "React (Part 2)",
+    "React (Part 3)",
+    "React (Part 4)",
+    "Miscellaneous",
+    "React (Part 5)",
+    "React (Part 6)",
+    "React (Major-Project)",
+    "Tailwind",
+    "Supplement: Redux & Redux Toolkit",
+    "Certificate of Completion",
+]
+
 INITIAL_LECTURE_SCHEDULE = [
-    ("2026-12-02", 7),
-    ("2026-12-03", 7),
-    ("2026-12-04", 7),
-    ("2026-12-05", 7),
-    ("2026-12-06", 6),
-    ("2026-12-07", 2),
+    ("2026-12-02", 5),
+    ("2026-12-03", 5),
+    ("2026-12-04", 5),
+    ("2026-12-05", 5),
+    ("2026-12-06", 5),
+    ("2026-12-07", 4),
     ("2026-12-08", 5),
-    ("2026-12-09", 5),
+    ("2026-12-09", 4),
 ]
 
 DEFAULT_DAILY_TIMETABLE = [
@@ -102,22 +143,23 @@ def init_course_tables():
     conn.close()
 
 
-def _build_initial_80_lectures(uid: str) -> List[Dict[str, Any]]:
+def _build_initial_72_lectures(uid: str) -> List[Dict[str, Any]]:
     now_iso = ist_now_iso()
     date_queue: List[str] = []
     for d_str, cnt in INITIAL_LECTURE_SCHEDULE:
         date_queue.extend([d_str] * cnt)
 
     rows: List[Dict[str, Any]] = []
-    for num in range(1, 81):
+    for num in range(1, 73):
         is_done = num <= 34
         pdate = None if is_done else (date_queue[num - 35] if (num - 35) < len(date_queue) else TARGET_COMPLETION_DATE)
+        title = f"Lecture {num}" if num <= 34 else WEBDEV_TITLES_35_TO_72[num - 35]
         rows.append({
             "id": str(uuid.uuid4()),
             "user_id": uid,
             "course_name": COURSE_NAME,
             "lecture_number": num,
-            "title": f"Lecture {num}",
+            "title": title,
             "planned_date": pdate,
             "status": "Completed" if is_done else "Pending",
             "actual_duration_minutes": 75 if is_done else 0,
@@ -130,15 +172,49 @@ def _build_initial_80_lectures(uid: str) -> List[Dict[str, Any]]:
     return rows
 
 
+def _reconcile_existing_webdev_72(uid: str) -> None:
+    """Safely reconciles untouched placeholder Lecture 35..80 rows to the 72-lecture curriculum without overwriting edits."""
+    if _sb_ready("course_lectures"):
+        sb = get_supabase_client()
+        rows = sb.table("course_lectures").select("id, lecture_number, title, status, notes, course_name").eq("user_id", uid).execute().data or []
+        for r in rows:
+            num = int(r.get("lecture_number") or 0)
+            cname = (r.get("course_name") or "").lower()
+            if "web development" not in cname:
+                continue
+            if num > 72 and r.get("title") == f"Lecture {num}" and r.get("status") == "Pending" and not (r.get("notes") or ""):
+                sb.table("course_lectures").delete().eq("id", r["id"]).eq("user_id", uid).execute()
+            elif 35 <= num <= 72 and r.get("title") == f"Lecture {num}":
+                sb.table("course_lectures").update({"title": WEBDEV_TITLES_35_TO_72[num - 35]}).eq("id", r["id"]).eq("user_id", uid).execute()
+        return
+
+    init_course_tables()
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("SELECT id, lecture_number, title, status, notes, course_name FROM course_lectures WHERE user_id = ?", (uid,))
+    for r in cur.fetchall():
+        num = int(r["lecture_number"] or 0)
+        cname = (r["course_name"] or "").lower()
+        if "web development" not in cname:
+            continue
+        if num > 72 and r["title"] == f"Lecture {num}" and r["status"] == "Pending" and not (r["notes"] or ""):
+            cur.execute("DELETE FROM course_lectures WHERE id = ? AND user_id = ?", (r["id"], uid))
+        elif 35 <= num <= 72 and r["title"] == f"Lecture {num}":
+            cur.execute("UPDATE course_lectures SET title = ? WHERE id = ? AND user_id = ?", (WEBDEV_TITLES_35_TO_72[num - 35], r["id"], uid))
+    conn.commit()
+    conn.close()
+
+
 def seed_course_lectures(user_id: Optional[str] = None) -> None:
-    """Idempotently seeds 80 Web Development lectures (1-34 Completed, 35-80 Pending) if none exist for user."""
+    """Idempotently seeds 72 Web Development lectures (1-34 Completed, 35-72 Pending) if none exist for user."""
     uid = get_effective_user_id(user_id)
     if _sb_ready("course_lectures"):
         sb = get_supabase_client()
         existing = sb.table("course_lectures").select("id").eq("user_id", uid).limit(1).execute().data or []
         if existing:
+            _reconcile_existing_webdev_72(uid)
             return
-        rows = _build_initial_80_lectures(uid)
+        rows = _build_initial_72_lectures(uid)
         try:
             sb.table("course_lectures").upsert(rows, on_conflict="user_id,course_name,lecture_number").execute()
             return
@@ -151,9 +227,10 @@ def seed_course_lectures(user_id: Optional[str] = None) -> None:
     cur.execute("SELECT COUNT(*) FROM course_lectures WHERE user_id = ?", (uid,))
     if cur.fetchone()[0] > 0:
         conn.close()
+        _reconcile_existing_webdev_72(uid)
         return
 
-    rows = _build_initial_80_lectures(uid)
+    rows = _build_initial_72_lectures(uid)
     for r in rows:
         cur.execute("""
         INSERT INTO course_lectures (

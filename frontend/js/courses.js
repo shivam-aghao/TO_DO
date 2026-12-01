@@ -21,6 +21,13 @@
         loadCoursesDashboard();
       }
     });
+    window.addEventListener('aira:auth-changed', () => {
+      dashCache = null;
+      lecturesCache = [];
+      activeCourseId = null;
+      activeLectureId = null;
+      loadCoursesDashboard();
+    });
   });
 
   function bindTabsAndForms() {
@@ -81,6 +88,7 @@
 
       renderContinueLearning(dashCache.continue_learning);
       renderCoursesGrid(dashCache.courses || []);
+      renderRecentlyCompleted(dashCache.recently_completed || []);
       populateCourseSelects(dashCache.courses || []);
       renderRevisions(dashCache.revisions || []);
       renderHistory(dashCache.history || []);
@@ -152,11 +160,27 @@
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn btn-primary btn-sm" onclick="window.mcOpenLectures('${c.id}')" style="flex:1;">Lectures</button>
+          ${c.course_url ? `<a href="${escAttr(c.course_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="text-decoration:none;"><i class="fa-solid fa-up-right-from-square"></i> Open Course</a>` : ''}
           <button type="button" class="btn btn-secondary btn-sm" onclick="window.mcSetStatus('${c.id}', '${c.status === 'Paused' ? 'In Progress' : 'Paused'}')" title="${c.status === 'Paused' ? 'Resume' : 'Pause'}">${c.status === 'Paused' ? 'Resume' : 'Pause'}</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="window.mcSetStatus('${c.id}', 'Archived')" title="Archive">Archive</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="window.mcEditCourse('${c.id}')" title="Edit"><i class="fa-solid fa-pen"></i></button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="window.mcDeleteCourse('${c.id}')" style="color:#F87171;" title="Delete"><i class="fa-solid fa-trash-can"></i></button>
         </div>
+      </div>
+    `).join('');
+  }
+
+  function renderRecentlyCompleted(list) {
+    const wrap = document.getElementById('mc-recent-completed-list');
+    if (!wrap) return;
+    if (!list.length) {
+      wrap.innerHTML = 'No lectures completed recently.';
+      return;
+    }
+    wrap.innerHTML = list.map(l => `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 10px; border-radius:8px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.22);">
+        <span><strong style="color:#F8FAFC;">${esc(l.course_name || 'Course')}</strong> — #${l.lecture_number} ${esc(l.title)}</span>
+        <span style="font-size:0.75rem; color:#34D399;">${(l.completed_at || '').slice(0, 10)}</span>
       </div>
     `).join('');
   }
@@ -232,9 +256,14 @@
       document.getElementById('mc-c-platform').value = course.platform || 'YouTube';
       document.getElementById('mc-c-inst').value = course.instructor || '';
       document.getElementById('mc-c-total').value = course.total_lectures || 0;
+      document.getElementById('mc-c-completed').value = course.completed_lectures || 0;
       document.getElementById('mc-c-avg').value = course.avg_lecture_minutes || 75;
+      document.getElementById('mc-c-start').value = course.start_date || '';
       document.getElementById('mc-c-target').value = course.target_date || '';
+      document.getElementById('mc-c-priority').value = course.priority || 'High';
+      document.getElementById('mc-c-status').value = course.status || 'In Progress';
       document.getElementById('mc-c-url').value = course.course_url || '';
+      document.getElementById('mc-c-thumb').value = course.thumbnail_url || '';
       document.getElementById('mc-c-desc').value = course.description || '';
     }
     modal.classList.add('active');
@@ -248,19 +277,28 @@
       platform: document.getElementById('mc-c-platform').value,
       instructor: document.getElementById('mc-c-inst').value,
       total_lectures: parseInt(document.getElementById('mc-c-total').value || '0', 10),
+      completed_lectures: parseInt(document.getElementById('mc-c-completed').value || '0', 10),
       avg_lecture_minutes: parseInt(document.getElementById('mc-c-avg').value || '75', 10),
+      start_date: document.getElementById('mc-c-start').value || null,
       target_date: document.getElementById('mc-c-target').value || null,
+      priority: document.getElementById('mc-c-priority').value,
+      status: document.getElementById('mc-c-status').value,
       course_url: document.getElementById('mc-c-url').value,
+      thumbnail_url: document.getElementById('mc-c-thumb').value,
       description: document.getElementById('mc-c-desc').value,
     };
-    if (id) {
-      await api.put(`/api/courses/${id}`, payload);
-    } else {
-      await api.post('/api/courses', payload);
+    try {
+      if (id) {
+        await api.put(`/api/courses/${id}`, payload);
+      } else {
+        await api.post('/api/courses', payload);
+      }
+      document.getElementById('mc-course-modal')?.classList.remove('active');
+      if (typeof showToast === 'function') showToast('Course saved!', 'success');
+      loadCoursesDashboard();
+    } catch (err) {
+      if (typeof showToast === 'function') showToast(err?.message || 'Failed to save course', 'error');
     }
-    document.getElementById('mc-course-modal')?.classList.remove('active');
-    if (typeof showToast === 'function') showToast('Course saved!', 'success');
-    loadCoursesDashboard();
   }
 
   function extractYouTubeId(url) {

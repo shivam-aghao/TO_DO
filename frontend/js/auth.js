@@ -311,6 +311,7 @@ function logoutUser() {
     try { localStorage.removeItem(k); } catch (e) {}
   });
   try { sessionStorage.clear(); } catch (e) {}
+  window.dispatchEvent(new CustomEvent('aira:auth-changed', { detail: { loggedOut: true } }));
   fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
   window.location.href = 'index.html';
 }

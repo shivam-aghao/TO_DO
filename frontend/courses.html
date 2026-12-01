@@ -84,12 +84,19 @@
                 <button type="button" class="mission-tab active" data-cstatus="all">All</button>
                 <button type="button" class="mission-tab" data-cstatus="In Progress">In Progress</button>
                 <button type="button" class="mission-tab" data-cstatus="Completed">Completed</button>
+                <button type="button" class="mission-tab" data-cstatus="Not Started">Not Started</button>
                 <button type="button" class="mission-tab" data-cstatus="Paused">Paused</button>
                 <button type="button" class="mission-tab" data-cstatus="Archived">Archived</button>
               </div>
             </div>
 
-            <div id="mc-courses-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px;"></div>
+            <div id="mc-courses-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px; margin-bottom:18px;"></div>
+
+            <!-- Recently Completed Lectures -->
+            <div class="dashboard-card" id="mc-recent-completed-wrap">
+              <h3 class="card-title" style="margin-bottom:10px;"><i class="fa-solid fa-circle-check" style="color:var(--success);"></i> Recently Completed Lectures</h3>
+              <div id="mc-recent-completed-list" style="display:flex; flex-direction:column; gap:6px; font-size:0.84rem; color:var(--text-muted);">No lectures completed recently.</div>
+            </div>
           </div>
 
           <!-- TAB 2: LECTURE MANAGER -->
@@ -194,12 +201,23 @@
           <div class="form-row">
             <div class="form-group"><label class="form-label">Instructor</label><input type="text" id="mc-c-inst" class="form-input"></div>
             <div class="form-group"><label class="form-label">Total Lectures</label><input type="number" id="mc-c-total" class="form-input" value="10" min="0" max="500"></div>
+            <div class="form-group"><label class="form-label">Completed Lectures</label><input type="number" id="mc-c-completed" class="form-input" value="0" min="0" max="500"></div>
           </div>
           <div class="form-row">
             <div class="form-group"><label class="form-label">Avg Duration (min)</label><input type="number" id="mc-c-avg" class="form-input" value="75" min="5" max="600"></div>
+            <div class="form-group"><label class="form-label">Start Date</label><input type="date" id="mc-c-start" class="form-input"></div>
             <div class="form-group"><label class="form-label">Target Completion</label><input type="date" id="mc-c-target" class="form-input"></div>
           </div>
-          <div class="form-group"><label class="form-label">Course URL</label><input type="url" id="mc-c-url" class="form-input" placeholder="https://..."></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Priority</label>
+              <select id="mc-c-priority" class="form-select"><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select>
+            </div>
+            <div class="form-group"><label class="form-label">Status</label>
+              <select id="mc-c-status" class="form-select"><option value="In Progress">In Progress</option><option value="Not Started">Not Started</option><option value="Completed">Completed</option><option value="Paused">Paused</option></select>
+            </div>
+          </div>
+          <div class="form-group"><label class="form-label">Course URL (YouTube, Udemy, Coursera, Custom)</label><input type="url" id="mc-c-url" class="form-input" placeholder="https://..."></div>
+          <div class="form-group"><label class="form-label">Thumbnail URL (Optional)</label><input type="url" id="mc-c-thumb" class="form-input" placeholder="https://..."></div>
           <div class="form-group"><label class="form-label">Description</label><textarea id="mc-c-desc" class="form-input" rows="2"></textarea></div>
         </div>
         <div class="modal-footer">
@@ -277,7 +295,7 @@
   <script src="js/auth.js?v=20261201d"></script>
   <script src="js/common.js?v=20261201k"></script>
   <script src="js/realtime.js?v=20261201k"></script>
-  <script src="js/courses.js?v=20261201k" defer></script>
+  <script src="js/courses.js?v=20261201m" defer></script>
   <script src="js/pwa.js?v=20261201f"></script>
 </body>
 </html>

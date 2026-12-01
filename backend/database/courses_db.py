@@ -1,6 +1,7 @@
 import re
 import uuid
 import logging
+from urllib.parse import urlparse
 from datetime import datetime, date, timedelta, timezone
 from typing import List, Dict, Any, Optional
 
@@ -45,6 +46,16 @@ def validate_timestamp(ts: str) -> str:
         raise ValueError(f"Invalid timestamp '{clean}'. Use MM:SS (e.g. 05:30) or HH:MM:SS (e.g. 01:15:30).")
     if m.group(1) is not None and int(m.group(2)) >= 60:
         raise ValueError(f"Invalid minutes in timestamp '{clean}'.")
+    return clean
+
+
+def validate_url(url: str) -> str:
+    clean = (url or "").strip()
+    if not clean:
+        return ""
+    parsed = urlparse(clean)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError(f"Invalid URL '{clean}'. Must start with http:// or https://")
     return clean
 
 
@@ -210,10 +221,10 @@ def seed_default_webdev_course(user_id: Optional[str] = None) -> None:
                 "name": "Web Development",
                 "instructor": "",
                 "platform": "YouTube",
-                "description": "80-lecture full-stack Web Development course",
+                "description": "72-lecture full-stack Web Development course",
                 "course_url": "",
                 "thumbnail_url": "",
-                "total_lectures": 80,
+                "total_lectures": 72,
                 "avg_lecture_minutes": 75,
                 "start_date": "2026-11-01",
                 "target_date": "2026-12-09",
@@ -248,7 +259,7 @@ def seed_default_webdev_course(user_id: Optional[str] = None) -> None:
             id, user_id, name, instructor, platform, description, course_url, thumbnail_url,
             total_lectures, avg_lecture_minutes, start_date, target_date, priority, status,
             created_at, updated_at
-        ) VALUES (?, ?, ?, '', 'YouTube', '80-lecture full-stack Web Development course', '', '', 80, 75, '2026-11-01', '2026-12-09', 'High', 'In Progress', ?, ?)
+        ) VALUES (?, ?, ?, '', 'YouTube', '72-lecture full-stack Web Development course', '', '', 72, 75, '2026-11-01', '2026-12-09', 'High', 'In Progress', ?, ?)
         """, (cid, uid, "Web Development", now_iso, now_iso))
 
     cur.execute("UPDATE course_lectures SET course_id = ? WHERE user_id = ? AND (course_id IS NULL OR course_id = '')", (cid, uid))
@@ -324,17 +335,25 @@ def create_course(data: Dict[str, Any], user_id: Optional[str] = None) -> Dict[s
     uid = get_effective_user_id(user_id)
     now_iso = ist_now_iso()
     cid = str(uuid.uuid4())
+    clean_name = data["name"].strip()
+    existing_same = [c for c in get_courses(user_id=uid) if (c.get("name") or "").strip().lower() == clean_name.lower()]
+    if existing_same:
+        raise ValueError(f"Course '{clean_name}' already exists in your account.")
+
+    clean_url = validate_url(data.get("course_url") or "")
+    clean_thumb = validate_url(data.get("thumbnail_url") or "")
     init_count = max(0, min(500, int(data.get("total_lectures") or 0)))
+    init_done = max(0, min(init_count, int(data.get("completed_lectures") or 0)))
 
     obj = {
         "id": cid,
         "user_id": uid,
-        "name": data["name"].strip(),
+        "name": clean_name,
         "instructor": (data.get("instructor") or "").strip(),
         "platform": (data.get("platform") or "YouTube").strip(),
         "description": (data.get("description") or "").strip(),
-        "course_url": (data.get("course_url") or "").strip(),
-        "thumbnail_url": (data.get("thumbnail_url") or "").strip(),
+        "course_url": clean_url,
+        "thumbnail_url": clean_thumb,
         "total_lectures": init_count,
         "avg_lecture_minutes": max(5, int(data.get("avg_lecture_minutes") or 60)),
         "start_date": (data.get("start_date") or ist_today().isoformat())[:10],
@@ -365,6 +384,7 @@ def create_course(data: Dict[str, Any], user_id: Optional[str] = None) -> Dict[s
             create_lecture(created["id"], {
                 "lecture_number": num,
                 "title": f"Lecture {num}",
+                "status": "Completed" if num <= init_done else "Pending",
                 "total_duration_minutes": obj["avg_lecture_minutes"],
                 "estimated_minutes": obj["avg_lecture_minutes"],
             }, user_id=uid)
@@ -378,6 +398,10 @@ def update_course(course_id: str, data: Dict[str, Any], user_id: Optional[str] =
     updates = {k: v for k, v in data.items() if k in allowed}
     if not updates:
         return None
+    if "course_url" in updates:
+        updates["course_url"] = validate_url(updates["course_url"] or "")
+    if "thumbnail_url" in updates:
+        updates["thumbnail_url"] = validate_url(updates["thumbnail_url"] or "")
     updates["updated_at"] = ist_now_iso()
 
     if _sb_ready("courses"):
@@ -477,6 +501,7 @@ def create_lecture(course_id: str, data: Dict[str, Any], user_id: Optional[str] 
 
     start_ts = validate_timestamp(data["start_timestamp"]) if data.get("start_timestamp") else ""
     end_ts = validate_timestamp(data["end_timestamp"]) if data.get("end_timestamp") else ""
+    clean_vurl = validate_url(data.get("video_url") or "")
 
     obj = {
         "id": str(uuid.uuid4()),
@@ -485,7 +510,7 @@ def create_lecture(course_id: str, data: Dict[str, Any], user_id: Optional[str] 
         "course_name": cname,
         "lecture_number": next_num,
         "title": (data.get("title") or f"Lecture {next_num}").strip(),
-        "video_url": (data.get("video_url") or "").strip(),
+        "video_url": clean_vurl,
         "start_timestamp": start_ts,
         "end_timestamp": end_ts,
         "total_duration_minutes": int(data.get("total_duration_minutes") or 75),
@@ -543,6 +568,8 @@ def update_lecture_full(lecture_id: str, data: Dict[str, Any], user_id: Optional
         updates["end_timestamp"] = validate_timestamp(updates["end_timestamp"])
     if updates.get("last_watched_timestamp"):
         updates["last_watched_timestamp"] = validate_timestamp(updates["last_watched_timestamp"])
+    if "video_url" in updates:
+        updates["video_url"] = validate_url(updates["video_url"] or "")
 
     updates["updated_at"] = now_iso
     if "status" in updates:
@@ -956,6 +983,12 @@ def get_courses_dashboard(status_filter: Optional[str] = None, user_id: Optional
                 "video_url": first_pending.get("video_url", ""),
             }
 
+    recently_completed = sorted(
+        [l for l in all_lecs if l.get("status") == "Completed" and l.get("completed_at")],
+        key=lambda x: x.get("completed_at") or "",
+        reverse=True,
+    )[:8]
+
     return {
         "today_date": today_str,
         "total_courses": len(all_courses),
@@ -970,6 +1003,7 @@ def get_courses_dashboard(status_filter: Optional[str] = None, user_id: Optional
         "overdue_lectures": overdue_lecs,
         "overall_completion_pct": round((comp_lecs / total_lecs) * 100, 1) if total_lecs > 0 else 0.0,
         "continue_learning": continue_learning,
+        "recently_completed": recently_completed,
         "courses": filtered_courses,
         "revisions": get_course_revisions(user_id=uid),
         "history": get_learning_history(limit=25, user_id=uid),

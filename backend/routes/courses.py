@@ -14,6 +14,7 @@ class CourseCreateIn(BaseModel):
     course_url: Optional[str] = ""
     thumbnail_url: Optional[str] = ""
     total_lectures: int = Field(default=0, ge=0, le=500)
+    completed_lectures: int = Field(default=0, ge=0, le=500)
     avg_lecture_minutes: int = Field(default=75, ge=5, le=600)
     start_date: Optional[str] = None
     target_date: Optional[str] = None
@@ -123,12 +124,20 @@ def list_courses(status: Optional[str] = Query(None)):
 def create_course(payload: CourseCreateIn):
     if not payload.name.strip():
         raise HTTPException(status_code=400, detail="Course name is required")
-    return courses_db.create_course(payload.model_dump())
+    try:
+        return courses_db.create_course(payload.model_dump())
+    except ValueError as e:
+        msg = str(e)
+        status_code = 409 if "already exists" in msg.lower() else 400
+        raise HTTPException(status_code=status_code, detail=msg)
 
 
 @router.put("/{course_id}")
 def update_course(course_id: str, payload: CourseUpdateIn):
-    updated = courses_db.update_course(course_id, payload.model_dump(exclude_unset=True))
+    try:
+        updated = courses_db.update_course(course_id, payload.model_dump(exclude_unset=True))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     if not updated:
         raise HTTPException(status_code=404, detail="Course not found")
     return updated

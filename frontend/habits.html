@@ -25,6 +25,11 @@
     .habit-day-btn.done .habit-day-dot { background: var(--cyan-400); border-color: var(--cyan-400); color: #090D18; }
     @media (max-width: 768px) { .habits-grid { grid-template-columns: 1fr; } }
   </style>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#080B16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
 </head>
 <body>
   <div class="app-container">
@@ -245,5 +250,6 @@
       loadHabits();
     });
   </script>
+  <script src="js/pwa.js?v=20261201f"></script>
 </body>
 </html>

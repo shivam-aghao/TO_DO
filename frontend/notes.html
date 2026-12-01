@@ -22,6 +22,11 @@
     .note-foot { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 10px; }
     @media (max-width: 768px) { .notes-grid { grid-template-columns: 1fr; } }
   </style>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#080B16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
 </head>
 <body>
   <div class="app-container">
@@ -219,5 +224,6 @@
       loadNotes();
     });
   </script>
+  <script src="js/pwa.js?v=20261201f"></script>
 </body>
 </html>

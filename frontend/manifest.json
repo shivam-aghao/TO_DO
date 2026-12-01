@@ -1,0 +1,25 @@
+{
+  "name": "AIRA — Personal Productivity System",
+  "short_name": "AIRA",
+  "description": "Futuristic student productivity, task tracker, semester exam planner, and spaced revision workspace.",
+  "start_url": "/dashboard.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#080B16",
+  "background_color": "#080B16",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

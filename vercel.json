@@ -2,6 +2,10 @@
   "version": 2,
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/manifest.json", "destination": "/frontend/manifest.json" },
+    { "source": "/service-worker.js", "destination": "/frontend/service-worker.js" },
+    { "source": "/offline.html", "destination": "/frontend/offline.html" },
+    { "source": "/icons/(.*)", "destination": "/frontend/icons/$1" },
     { "source": "/static/(.*)", "destination": "/frontend/$1" },
     { "source": "/css/(.*)", "destination": "/frontend/css/$1" },
     { "source": "/js/(.*)", "destination": "/frontend/js/$1" },

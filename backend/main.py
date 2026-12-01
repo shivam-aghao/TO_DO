@@ -3,7 +3,7 @@ from pathlib import Path
 from datetime import date, datetime, timedelta
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse, JSONResponse
+from fastapi.responses import RedirectResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from backend.config import settings
 from backend.routes import tasks, dashboard, analytics, calendar, settings as settings_route, study, auth, ai, leetcode, exams, productivity
@@ -64,6 +64,21 @@ def health_check():
 # Mount frontend directory for direct serving
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 if FRONTEND_DIR.exists():
+    if (FRONTEND_DIR / "icons").exists():
+        app.mount("/icons", StaticFiles(directory=str(FRONTEND_DIR / "icons")), name="icons")
+
+    @app.get("/manifest.json")
+    def serve_manifest():
+        return FileResponse(str(FRONTEND_DIR / "manifest.json"), media_type="application/manifest+json")
+
+    @app.get("/service-worker.js")
+    def serve_sw():
+        return FileResponse(str(FRONTEND_DIR / "service-worker.js"), media_type="application/javascript")
+
+    @app.get("/offline.html")
+    def serve_offline():
+        return FileResponse(str(FRONTEND_DIR / "offline.html"), media_type="text/html")
+
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
     @app.get("/")

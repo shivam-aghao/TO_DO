@@ -8,7 +8,8 @@ except Exception:
     IST_TZ = timezone(timedelta(hours=5, minutes=30))
 
 from backend.database.db import get_connection
-from backend.database import exam_db, settings_db
+from backend.database import exam_db
+from backend.database.supabase_client import get_supabase_client
 from backend.database.syllabus_seed import SEMESTER_SYLLABUS
 from backend.database.auth_context import get_effective_user_id
 from backend.config import settings
@@ -140,13 +141,43 @@ def _hydrate_from_supabase_prefs(user_id: Optional[str] = None):
 def seed_syllabus_topics(user_id: Optional[str] = None):
     """Seeds all 7 subjects, 33 units, and 261 exact syllabus topics idempotently without overwriting."""
     uid = get_effective_user_id(user_id)
+    now_iso = ist_now_iso()
+
+    sb = _sb_ready("study_topics")
+    if sb:
+        rows = sb.table("study_topics").select("subject_name, unit_name, chapter_title").eq("user_id", uid).execute().data or []
+        existing = {(r["subject_name"].strip().lower(), r["unit_name"].strip().lower(), r["chapter_title"].strip().lower()) for r in rows}
+        to_insert = []
+        for subj in SEMESTER_SYLLABUS:
+            sname = subj["subject_name"]
+            for unit_name, topics in subj["units"]:
+                for t_title in topics:
+                    key = (sname.lower(), unit_name.lower(), t_title.lower())
+                    if key in existing:
+                        continue
+                    to_insert.append({
+                        "id": str(uuid.uuid4()),
+                        "user_id": uid,
+                        "subject_name": sname,
+                        "unit_name": unit_name,
+                        "chapter_title": t_title,
+                        "difficulty": "Medium",
+                        "status": "Not Started",
+                        "notes": "",
+                        "important_questions": "",
+                        "learned_date": None,
+                        "created_at": now_iso,
+                    })
+                    existing.add(key)
+        for i in range(0, len(to_insert), 100):
+            sb.table("study_topics").insert(to_insert[i : i + 100]).execute()
+        return
+
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("SELECT subject_name, unit_name, chapter_title FROM study_topics")
+    cur.execute("SELECT subject_name, unit_name, chapter_title FROM study_topics WHERE user_id = ?", (uid,))
     existing = {(r["subject_name"].strip().lower(), r["unit_name"].strip().lower(), r["chapter_title"].strip().lower()) for r in cur.fetchall()}
 
-    now_iso = ist_now_iso()
-    inserted = 0
     for subj in SEMESTER_SYLLABUS:
         sname = subj["subject_name"]
         for unit_name, topics in subj["units"]:
@@ -159,35 +190,39 @@ def seed_syllabus_topics(user_id: Optional[str] = None):
                 VALUES (?, ?, ?, ?, ?, 'Medium', 'Not Started', '', '', NULL, ?)
                 """, (str(uuid.uuid4()), uid, sname, unit_name, t_title, now_iso))
                 existing.add(key)
-                inserted += 1
     conn.commit()
     conn.close()
-    if inserted > 0:
-        _sync_to_supabase_prefs(uid)
 
 
 def _sync_to_supabase_prefs(user_id: Optional[str] = None):
-    """Mirrors study planner snapshot into user_preferences in Supabase for durable cloud persistence."""
-    uid = get_effective_user_id(user_id)
+    """Deprecated no-op: Phase 3 uses dedicated Supabase tables instead of user_preferences."""
+    return
+
+
+def _sb_ready(tbl: str):
+    """Returns Supabase client if dedicated table exists, else None (graceful SQLite fallback)."""
+    client = get_supabase_client()
+    if not client:
+        return None
     try:
-        prefs = settings_db.get_preferences(uid)
-        appearance = dict(prefs.get("appearance") or {})
-        appearance["study_planner_snapshot"] = {
-            "topics": get_topics(uid),
-            "revisions": _get_all_revisions_raw(uid),
-            "plans": get_study_plans(uid),
-            "mock_tests": get_mock_tests(uid),
-        }
-        settings_db.save_preferences({"appearance": appearance}, uid)
+        client.table(tbl).select("id").limit(1).execute()
+        return client
     except Exception:
-        pass
+        return None
 
 
 # --- TOPICS & AUTOMATIC REVISION GENERATION ---
 
 def get_topics(user_id: Optional[str] = None, subject_name: Optional[str] = None) -> List[Dict[str, Any]]:
-    init_study_planner_tables()
     uid = get_effective_user_id(user_id)
+    sb = _sb_ready("study_topics")
+    if sb:
+        q = sb.table("study_topics").select("*").eq("user_id", uid)
+        if subject_name:
+            q = q.eq("subject_name", subject_name)
+        return q.order("created_at", desc=True).execute().data or []
+
+    init_study_planner_tables()
     conn = get_connection()
     cur = conn.cursor()
     if subject_name:
@@ -200,22 +235,42 @@ def get_topics(user_id: Optional[str] = None, subject_name: Optional[str] = None
 
 
 def create_topic(data: Dict[str, Any], user_id: Optional[str] = None) -> Dict[str, Any]:
-    init_study_planner_tables()
     tid = str(uuid.uuid4())
     uid = get_effective_user_id(user_id)
     now_iso = ist_now_iso()
     status = data.get("status") or "Not Started"
     learned_date = ist_today().isoformat() if status == "Completed" else None
+    row_obj = {
+        "id": tid,
+        "user_id": uid,
+        "subject_name": data["subject_name"].strip(),
+        "unit_name": (data.get("unit_name") or "Unit 1").strip(),
+        "chapter_title": data["chapter_title"].strip(),
+        "difficulty": data.get("difficulty") or "Medium",
+        "status": status,
+        "notes": (data.get("notes") or "").strip(),
+        "important_questions": (data.get("important_questions") or "").strip(),
+        "learned_date": learned_date,
+        "created_at": now_iso,
+    }
 
+    sb = _sb_ready("study_topics")
+    if sb:
+        sb.table("study_topics").insert(row_obj).execute()
+        if status == "Completed":
+            generate_revisions_for_topic(tid, uid)
+        return get_topic_by_id(tid, uid) or row_obj
+
+    init_study_planner_tables()
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
     INSERT INTO study_topics (id, user_id, subject_name, unit_name, chapter_title, difficulty, status, notes, important_questions, learned_date, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
-        tid, uid, data["subject_name"].strip(), (data.get("unit_name") or "Unit 1").strip(),
-        data["chapter_title"].strip(), data.get("difficulty") or "Medium", status,
-        (data.get("notes") or "").strip(), (data.get("important_questions") or "").strip(),
+        tid, uid, row_obj["subject_name"], row_obj["unit_name"],
+        row_obj["chapter_title"], row_obj["difficulty"], status,
+        row_obj["notes"], row_obj["important_questions"],
         learned_date, now_iso
     ))
     conn.commit()
@@ -223,55 +278,69 @@ def create_topic(data: Dict[str, Any], user_id: Optional[str] = None) -> Dict[st
 
     if status == "Completed":
         generate_revisions_for_topic(tid, uid)
-
-    _sync_to_supabase_prefs(uid)
-    return get_topic_by_id(tid)
+    return get_topic_by_id(tid, uid)
 
 
-def get_topic_by_id(topic_id: str) -> Optional[Dict[str, Any]]:
+def get_topic_by_id(topic_id: str, user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    uid = get_effective_user_id(user_id)
+    sb = _sb_ready("study_topics")
+    if sb:
+        res = sb.table("study_topics").select("*").eq("id", topic_id).eq("user_id", uid).limit(1).execute().data
+        return res[0] if res else None
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("SELECT * FROM study_topics WHERE id = ?", (topic_id,))
+    cur.execute("SELECT * FROM study_topics WHERE id = ? AND user_id = ?", (topic_id, uid))
     row = cur.fetchone()
     conn.close()
     return dict(row) if row else None
 
 
 def update_topic(topic_id: str, updates: Dict[str, Any], user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    existing = get_topic_by_id(topic_id)
+    uid = get_effective_user_id(user_id)
+    existing = get_topic_by_id(topic_id, uid)
     if not existing:
         return None
-    uid = get_effective_user_id(user_id)
     allowed = ["subject_name", "unit_name", "chapter_title", "difficulty", "status", "notes", "important_questions"]
     fields = {k: updates[k] for k in allowed if k in updates and updates[k] is not None}
     if fields.get("status") == "Completed" and not existing.get("learned_date"):
         fields["learned_date"] = ist_today().isoformat()
 
+    sb = _sb_ready("study_topics")
+    if sb:
+        if fields:
+            fields["updated_at"] = ist_now_iso()
+            sb.table("study_topics").update(fields).eq("id", topic_id).eq("user_id", uid).execute()
+        if fields.get("status") == "Completed":
+            generate_revisions_for_topic(topic_id, uid)
+        return get_topic_by_id(topic_id, uid)
+
     if fields:
         set_clause = ", ".join(f"{k} = ?" for k in fields)
         conn = get_connection()
         cur = conn.cursor()
-        cur.execute(f"UPDATE study_topics SET {set_clause} WHERE id = ?", (*fields.values(), topic_id))
+        cur.execute(f"UPDATE study_topics SET {set_clause} WHERE id = ? AND user_id = ?", (*fields.values(), topic_id, uid))
         conn.commit()
         conn.close()
 
     if fields.get("status") == "Completed":
         generate_revisions_for_topic(topic_id, uid)
-
-    _sync_to_supabase_prefs(uid)
-    return get_topic_by_id(topic_id)
+    return get_topic_by_id(topic_id, uid)
 
 
 def delete_topic(topic_id: str, user_id: Optional[str] = None) -> bool:
+    uid = get_effective_user_id(user_id)
+    sb = _sb_ready("study_topics")
+    if sb:
+        sb.table("study_revisions").delete().eq("topic_id", topic_id).eq("user_id", uid).execute()
+        res = sb.table("study_topics").delete().eq("id", topic_id).eq("user_id", uid).execute()
+        return len(res.data or []) > 0
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("DELETE FROM study_revisions WHERE topic_id = ?", (topic_id,))
-    cur.execute("DELETE FROM study_topics WHERE id = ?", (topic_id,))
+    cur.execute("DELETE FROM study_revisions WHERE topic_id = ? AND user_id = ?", (topic_id, uid))
+    cur.execute("DELETE FROM study_topics WHERE id = ? AND user_id = ?", (topic_id, uid))
     deleted = cur.rowcount > 0
     conn.commit()
     conn.close()
-    if deleted:
-        _sync_to_supabase_prefs(user_id)
     return deleted
 
 
@@ -310,9 +379,35 @@ def generate_revisions_for_topic(topic_id: str, user_id: Optional[str] = None) -
         (5, "Final Revision (Pre-Exam)", final_date.isoformat()),
     ]
 
+    sb = _sb_ready("study_revisions")
+    now_iso = ist_now_iso()
+    if sb:
+        existing_nums = {
+            r["revision_number"]
+            for r in (sb.table("study_revisions").select("revision_number").eq("topic_id", topic_id).eq("user_id", uid).execute().data or [])
+        }
+        to_insert = [
+            {
+                "id": str(uuid.uuid4()),
+                "user_id": uid,
+                "topic_id": topic_id,
+                "subject_name": topic["subject_name"],
+                "chapter_title": topic["chapter_title"],
+                "revision_number": rev_num,
+                "label": label,
+                "due_date": due_str,
+                "status": "Pending",
+                "created_at": now_iso,
+            }
+            for rev_num, label, due_str in schedule
+            if rev_num not in existing_nums
+        ]
+        if to_insert:
+            sb.table("study_revisions").insert(to_insert).execute()
+        return get_revisions_grouped(uid)["all"]
+
     conn = get_connection()
     cur = conn.cursor()
-    now_iso = ist_now_iso()
     for rev_num, label, due_str in schedule:
         cur.execute("SELECT id FROM study_revisions WHERE topic_id = ? AND revision_number = ?", (topic_id, rev_num))
         if cur.fetchone():
@@ -329,8 +424,11 @@ def generate_revisions_for_topic(topic_id: str, user_id: Optional[str] = None) -
 # --- REVISION MANAGER ---
 
 def _get_all_revisions_raw(user_id: Optional[str] = None) -> List[Dict[str, Any]]:
-    init_study_planner_tables()
     uid = get_effective_user_id(user_id)
+    sb = _sb_ready("study_revisions")
+    if sb:
+        return sb.table("study_revisions").select("*").eq("user_id", uid).order("due_date").order("revision_number").execute().data or []
+    init_study_planner_tables()
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("SELECT * FROM study_revisions WHERE user_id = ? ORDER BY due_date ASC, revision_number ASC", (uid,))
@@ -362,9 +460,14 @@ def get_revisions_grouped(user_id: Optional[str] = None) -> Dict[str, List[Dict[
 
 
 def complete_revision(rev_id: str, user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    uid = get_effective_user_id(user_id)
+    sb = _sb_ready("study_revisions")
+    if sb:
+        res = sb.table("study_revisions").update({"status": "Completed", "completed_at": ist_now_iso(), "updated_at": ist_now_iso()}).eq("id", rev_id).eq("user_id", uid).execute()
+        return res.data[0] if res.data else None
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("UPDATE study_revisions SET status = 'Completed', completed_at = ? WHERE id = ?", (ist_now_iso(), rev_id))
+    cur.execute("UPDATE study_revisions SET status = 'Completed', completed_at = ? WHERE id = ? AND user_id = ?", (ist_now_iso(), rev_id, uid))
     if cur.rowcount == 0:
         conn.close()
         return None
@@ -372,14 +475,18 @@ def complete_revision(rev_id: str, user_id: Optional[str] = None) -> Optional[Di
     cur.execute("SELECT * FROM study_revisions WHERE id = ?", (rev_id,))
     row = dict(cur.fetchone())
     conn.close()
-    _sync_to_supabase_prefs(user_id)
     return row
 
 
 def reschedule_revision(rev_id: str, new_date: str, user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    uid = get_effective_user_id(user_id)
+    sb = _sb_ready("study_revisions")
+    if sb:
+        res = sb.table("study_revisions").update({"due_date": new_date[:10], "status": "Pending", "updated_at": ist_now_iso()}).eq("id", rev_id).eq("user_id", uid).execute()
+        return res.data[0] if res.data else None
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("UPDATE study_revisions SET due_date = ?, status = 'Pending' WHERE id = ?", (new_date[:10], rev_id))
+    cur.execute("UPDATE study_revisions SET due_date = ?, status = 'Pending' WHERE id = ? AND user_id = ?", (new_date[:10], rev_id, uid))
     if cur.rowcount == 0:
         conn.close()
         return None
@@ -387,15 +494,20 @@ def reschedule_revision(rev_id: str, new_date: str, user_id: Optional[str] = Non
     cur.execute("SELECT * FROM study_revisions WHERE id = ?", (rev_id,))
     row = dict(cur.fetchone())
     conn.close()
-    _sync_to_supabase_prefs(user_id)
     return row
 
 
 # --- DAILY STUDY PLANS ---
 
 def get_study_plans(user_id: Optional[str] = None, planned_date: Optional[str] = None) -> List[Dict[str, Any]]:
-    init_study_planner_tables()
     uid = get_effective_user_id(user_id)
+    sb = _sb_ready("study_plans")
+    if sb:
+        q = sb.table("study_plans").select("*").eq("user_id", uid)
+        if planned_date:
+            q = q.eq("planned_date", planned_date)
+        return q.order("planned_date").order("planned_time").execute().data or []
+    init_study_planner_tables()
     conn = get_connection()
     cur = conn.cursor()
     if planned_date:
@@ -408,64 +520,104 @@ def get_study_plans(user_id: Optional[str] = None, planned_date: Optional[str] =
 
 
 def create_study_plan(data: Dict[str, Any], user_id: Optional[str] = None) -> Dict[str, Any]:
-    init_study_planner_tables()
     pid = str(uuid.uuid4())
     uid = get_effective_user_id(user_id)
+    row_obj = {
+        "id": pid,
+        "user_id": uid,
+        "subject_name": data["subject_name"].strip(),
+        "unit_name": (data.get("unit_name") or "").strip(),
+        "chapter_title": data["chapter_title"].strip(),
+        "planned_date": data.get("planned_date") or ist_today().isoformat(),
+        "planned_time": data.get("planned_time") or "16:00",
+        "target_minutes": int(data.get("target_minutes") or 60),
+        "actual_minutes": int(data.get("actual_minutes") or 0),
+        "notes": (data.get("notes") or "").strip(),
+        "completed": False,
+        "created_at": ist_now_iso(),
+    }
+    sb = _sb_ready("study_plans")
+    if sb:
+        res = sb.table("study_plans").insert(row_obj).execute()
+        return res.data[0] if res.data else row_obj
+
+    init_study_planner_tables()
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
     INSERT INTO study_plans (id, user_id, subject_name, unit_name, chapter_title, planned_date, planned_time, target_minutes, actual_minutes, notes, completed, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
     """, (
-        pid, uid, data["subject_name"].strip(), (data.get("unit_name") or "").strip(),
-        data["chapter_title"].strip(), data.get("planned_date") or ist_today().isoformat(),
-        data.get("planned_time") or "16:00", int(data.get("target_minutes") or 60),
-        int(data.get("actual_minutes") or 0), (data.get("notes") or "").strip(), ist_now_iso()
+        pid, uid, row_obj["subject_name"], row_obj["unit_name"],
+        row_obj["chapter_title"], row_obj["planned_date"],
+        row_obj["planned_time"], row_obj["target_minutes"],
+        row_obj["actual_minutes"], row_obj["notes"], row_obj["created_at"]
     ))
     conn.commit()
     cur.execute("SELECT * FROM study_plans WHERE id = ?", (pid,))
     row = dict(cur.fetchone())
     conn.close()
-    _sync_to_supabase_prefs(uid)
     return row
 
 
 def toggle_study_plan(plan_id: str, actual_minutes: Optional[int] = None, user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    uid = get_effective_user_id(user_id)
+    sb = _sb_ready("study_plans")
+    if sb:
+        existing = sb.table("study_plans").select("*").eq("id", plan_id).eq("user_id", uid).limit(1).execute().data
+        if not existing:
+            return None
+        row = existing[0]
+        new_comp = not bool(row.get("completed"))
+        mins = actual_minutes if actual_minutes is not None else (row.get("target_minutes", 60) if new_comp else row.get("actual_minutes", 0))
+        res = sb.table("study_plans").update({"completed": new_comp, "actual_minutes": mins, "updated_at": ist_now_iso()}).eq("id", plan_id).eq("user_id", uid).execute()
+        return res.data[0] if res.data else None
+
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("SELECT * FROM study_plans WHERE id = ?", (plan_id,))
+    cur.execute("SELECT * FROM study_plans WHERE id = ? AND user_id = ?", (plan_id, uid))
     row = cur.fetchone()
     if not row:
         conn.close()
         return None
     new_comp = 0 if row["completed"] else 1
     mins = actual_minutes if actual_minutes is not None else (row["target_minutes"] if new_comp else row["actual_minutes"])
-    cur.execute("UPDATE study_plans SET completed = ?, actual_minutes = ? WHERE id = ?", (new_comp, mins, plan_id))
+    cur.execute("UPDATE study_plans SET completed = ?, actual_minutes = ? WHERE id = ? AND user_id = ?", (new_comp, mins, plan_id, uid))
     conn.commit()
     cur.execute("SELECT * FROM study_plans WHERE id = ?", (plan_id,))
     updated = dict(cur.fetchone())
     conn.close()
-    _sync_to_supabase_prefs(user_id)
     return updated
 
 
 def delete_study_plan(plan_id: str, user_id: Optional[str] = None) -> bool:
+    uid = get_effective_user_id(user_id)
+    sb = _sb_ready("study_plans")
+    if sb:
+        res = sb.table("study_plans").delete().eq("id", plan_id).eq("user_id", uid).execute()
+        return len(res.data or []) > 0
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("DELETE FROM study_plans WHERE id = ?", (plan_id,))
+    cur.execute("DELETE FROM study_plans WHERE id = ? AND user_id = ?", (plan_id, uid))
     ok = cur.rowcount > 0
     conn.commit()
     conn.close()
-    if ok:
-        _sync_to_supabase_prefs(user_id)
     return ok
 
 
 # --- MOCK TESTS ---
 
 def get_mock_tests(user_id: Optional[str] = None) -> List[Dict[str, Any]]:
-    init_study_planner_tables()
     uid = get_effective_user_id(user_id)
+    sb = _sb_ready("mock_tests")
+    if sb:
+        rows = sb.table("mock_tests").select("*").eq("user_id", uid).order("test_date", desc=True).order("created_at", desc=True).execute().data or []
+        for d in rows:
+            tot = float(d.get("total_marks") or 1)
+            obt = float(d.get("obtained_marks") or 0)
+            d["percentage"] = round((obt / tot) * 100, 1) if tot > 0 else 0.0
+        return rows
+    init_study_planner_tables()
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("SELECT * FROM mock_tests WHERE user_id = ? ORDER BY test_date DESC, created_at DESC", (uid,))
@@ -481,36 +633,56 @@ def get_mock_tests(user_id: Optional[str] = None) -> List[Dict[str, Any]]:
 
 
 def create_mock_test(data: Dict[str, Any], user_id: Optional[str] = None) -> Dict[str, Any]:
-    init_study_planner_tables()
     mid = str(uuid.uuid4())
     uid = get_effective_user_id(user_id)
+    row_obj = {
+        "id": mid,
+        "user_id": uid,
+        "subject_name": data["subject_name"].strip(),
+        "unit_name": (data.get("unit_name") or "").strip(),
+        "test_date": data.get("test_date") or ist_today().isoformat(),
+        "total_marks": float(data["total_marks"]),
+        "obtained_marks": float(data["obtained_marks"]),
+        "mistakes": (data.get("mistakes") or "").strip(),
+        "weak_topics": (data.get("weak_topics") or "").strip(),
+        "improvement_notes": (data.get("improvement_notes") or "").strip(),
+        "created_at": ist_now_iso(),
+    }
+    sb = _sb_ready("mock_tests")
+    if sb:
+        sb.table("mock_tests").insert(row_obj).execute()
+        return next(t for t in get_mock_tests(uid) if t["id"] == mid)
+
+    init_study_planner_tables()
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
     INSERT INTO mock_tests (id, user_id, subject_name, unit_name, test_date, total_marks, obtained_marks, mistakes, weak_topics, improvement_notes, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
-        mid, uid, data["subject_name"].strip(), (data.get("unit_name") or "").strip(),
-        data.get("test_date") or ist_today().isoformat(), float(data["total_marks"]),
-        float(data["obtained_marks"]), (data.get("mistakes") or "").strip(),
-        (data.get("weak_topics") or "").strip(), (data.get("improvement_notes") or "").strip(),
-        ist_now_iso()
+        mid, uid, row_obj["subject_name"], row_obj["unit_name"],
+        row_obj["test_date"], row_obj["total_marks"],
+        row_obj["obtained_marks"], row_obj["mistakes"],
+        row_obj["weak_topics"], row_obj["improvement_notes"],
+        row_obj["created_at"]
     ))
     conn.commit()
     conn.close()
-    _sync_to_supabase_prefs(uid)
     return next(t for t in get_mock_tests(uid) if t["id"] == mid)
 
 
 def delete_mock_test(test_id: str, user_id: Optional[str] = None) -> bool:
+    uid = get_effective_user_id(user_id)
+    sb = _sb_ready("mock_tests")
+    if sb:
+        res = sb.table("mock_tests").delete().eq("id", test_id).eq("user_id", uid).execute()
+        return len(res.data or []) > 0
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("DELETE FROM mock_tests WHERE id = ?", (test_id,))
+    cur.execute("DELETE FROM mock_tests WHERE id = ? AND user_id = ?", (test_id, uid))
     ok = cur.rowcount > 0
     conn.commit()
     conn.close()
-    if ok:
-        _sync_to_supabase_prefs(user_id)
     return ok
 
 
@@ -665,13 +837,17 @@ def auto_schedule_daily_plans(daily_hours: float = 3.0, user_id: Optional[str] =
 
 
 def reset_study_plans(user_id: Optional[str] = None) -> int:
+    uid = get_effective_user_id(user_id)
+    sb = _sb_ready("study_plans")
+    if sb:
+        res = sb.table("study_plans").delete().eq("user_id", uid).execute()
+        return len(res.data or [])
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("DELETE FROM study_plans")
+    cur.execute("DELETE FROM study_plans WHERE user_id = ?", (uid,))
     cnt = cur.rowcount
     conn.commit()
     conn.close()
-    _sync_to_supabase_prefs(user_id)
     return cnt
 
 

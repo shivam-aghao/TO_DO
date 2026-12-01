@@ -420,3 +420,95 @@ BEGIN
   END IF;
 END $$;
 
+-- ==========================================
+-- PHASE 3: DEDICATED STUDY PLANNER TABLES
+-- ==========================================
+CREATE TABLE IF NOT EXISTS public.study_topics (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    subject_name TEXT NOT NULL,
+    unit_name TEXT DEFAULT 'Unit 1',
+    chapter_title TEXT NOT NULL,
+    difficulty TEXT DEFAULT 'Medium',
+    status TEXT DEFAULT 'Not Started',
+    notes TEXT DEFAULT '',
+    important_questions TEXT DEFAULT '',
+    learned_date TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(user_id, subject_name, unit_name, chapter_title)
+);
+
+CREATE TABLE IF NOT EXISTS public.study_revisions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    topic_id UUID NOT NULL REFERENCES public.study_topics(id) ON DELETE CASCADE,
+    subject_name TEXT NOT NULL,
+    chapter_title TEXT NOT NULL,
+    revision_number INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    due_date TEXT NOT NULL,
+    status TEXT DEFAULT 'Pending',
+    completed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(topic_id, revision_number)
+);
+
+CREATE TABLE IF NOT EXISTS public.study_plans (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    subject_name TEXT NOT NULL,
+    unit_name TEXT DEFAULT '',
+    chapter_title TEXT NOT NULL,
+    planned_date TEXT NOT NULL,
+    planned_time TEXT DEFAULT '16:00',
+    target_minutes INTEGER DEFAULT 60,
+    actual_minutes INTEGER DEFAULT 0,
+    notes TEXT DEFAULT '',
+    completed BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.mock_tests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    subject_name TEXT NOT NULL,
+    unit_name TEXT DEFAULT '',
+    test_date TEXT NOT NULL,
+    total_marks NUMERIC NOT NULL,
+    obtained_marks NUMERIC NOT NULL,
+    mistakes TEXT DEFAULT '',
+    weak_topics TEXT DEFAULT '',
+    improvement_notes TEXT DEFAULT '',
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_study_topics_user_subject ON public.study_topics(user_id, subject_name);
+CREATE INDEX IF NOT EXISTS idx_study_revisions_user_due ON public.study_revisions(user_id, due_date);
+CREATE INDEX IF NOT EXISTS idx_study_plans_user_date ON public.study_plans(user_id, planned_date);
+CREATE INDEX IF NOT EXISTS idx_mock_tests_user_date ON public.mock_tests(user_id, test_date);
+
+ALTER TABLE public.study_topics ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.study_revisions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.study_plans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mock_tests ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users manage own study_topics" ON public.study_topics;
+CREATE POLICY "Users manage own study_topics" ON public.study_topics
+    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own study_revisions" ON public.study_revisions;
+CREATE POLICY "Users manage own study_revisions" ON public.study_revisions
+    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own study_plans" ON public.study_plans;
+CREATE POLICY "Users manage own study_plans" ON public.study_plans
+    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own mock_tests" ON public.mock_tests;
+CREATE POLICY "Users manage own mock_tests" ON public.mock_tests
+    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+

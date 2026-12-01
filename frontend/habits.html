@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Habit Tracker Ã¢â‚¬â€ AIRA</title>
+  <title>Habit Tracker — AIRA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261201c">
-  <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/responsive.css?v=20261201c">
+  <link rel="stylesheet" href="css/style.css?v=20261201d">
+  <link rel="stylesheet" href="css/dashboard.css?v=20261201d">
+  <link rel="stylesheet" href="css/responsive.css?v=20261201d">
   <style>
     .habits-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; margin-top: 20px; }
     .habit-card { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
@@ -140,9 +140,9 @@
   </div>
 
   <div class="toast-container" id="toast-container"></div>
-  <script src="js/api.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/common.js?v=20261201c"></script>
+  <script src="js/api.js?v=20261201d"></script>
+  <script src="js/auth.js?v=20261201d"></script>
+  <script src="js/common.js?v=20261201d"></script>
   <script>
     const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     async function loadHabits() {
@@ -176,7 +176,7 @@
               <div class="habit-icon"><i class="fa-solid ${h.icon || 'fa-check-double'}"></i></div>
               <div>
                 <div class="habit-title">${h.title}</div>
-                <div class="habit-meta">${h.category} â€¢ ðŸ”¥ ${h.streak}d streak (Best: ${h.best_streak || h.streak}d) â€¢ ${missedDays} missed</div>
+                <div class="habit-meta">${h.category} • 🔥 ${h.streak}d streak (Best: ${h.best_streak || h.streak}d) • ${missedDays} missed</div>
               </div>
             </div>
             <button class="action-btn" onclick="deleteHabit('${h.id}')" title="Delete"><i class="fa-solid fa-trash-can"></i></button>

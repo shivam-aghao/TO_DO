@@ -78,12 +78,17 @@
 }
 
 .ex-kpi-card {
-  background: var(--surface-card);
+  background: var(--bg-card, #11172A);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 20px;
+  min-height: 126px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   position: relative;
   overflow: hidden;
+  transition: var(--transition);
 }
 
 .ex-kpi-card::before {
@@ -136,9 +141,10 @@
 }
 
 .ex-insight-card {
-  background: linear-gradient(135deg, #FFFFFF, #FFFFFF);
+  background: linear-gradient(135deg, rgba(17, 23, 42, 0.96), rgba(30, 27, 94, 0.6));
   border: 1px solid var(--border-purple-glow);
-  box-shadow: none;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  color: var(--text-primary);
 }
 
 .ex-card-title {
@@ -379,12 +385,13 @@
   width: 12px;
   height: 12px;
   border-radius: 3px;
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
-.ex-heat-cell[data-level="1"] { background: #FFFFFF; }
-.ex-heat-cell[data-level="2"] { background: var(--border); }
+.ex-heat-cell[data-level="1"] { background: #2E1065; }
+.ex-heat-cell[data-level="2"] { background: #5B21B6; }
 .ex-heat-cell[data-level="3"] { background: #7C3AED; }
-.ex-heat-cell[data-level="4"] { background: #526574; }
+.ex-heat-cell[data-level="4"] { background: #22D3EE; }
 
 /* Week dots */
 .ex-week-row {

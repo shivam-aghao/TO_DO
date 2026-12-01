@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Goals â€” AIRA</title>
+  <title>Goals — AIRA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261201c">
-  <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/responsive.css?v=20261201c">
+  <link rel="stylesheet" href="css/style.css?v=20261201d">
+  <link rel="stylesheet" href="css/dashboard.css?v=20261201d">
+  <link rel="stylesheet" href="css/responsive.css?v=20261201d">
   <style>
     .goals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; margin-top: 18px; }
     .goal-card { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
@@ -137,9 +137,9 @@
   </div>
 
   <div class="toast-container" id="toast-container"></div>
-  <script src="js/api.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/common.js?v=20261201c"></script>
+  <script src="js/api.js?v=20261201d"></script>
+  <script src="js/auth.js?v=20261201d"></script>
+  <script src="js/common.js?v=20261201d"></script>
   <script>
     let activeTimeframe = 'all';
     async function loadGoals() {
@@ -154,7 +154,7 @@
         <div class="glass-panel goal-card ${g.completed ? 'done' : ''}">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
             <div>
-              <span class="badge-subject">${g.timeframe} â€¢ ${g.category}</span>
+              <span class="badge-subject">${g.timeframe} • ${g.category}</span>
               <h3 style="margin-top:8px; font-size:1.05rem;">${g.title}</h3>
               ${g.deadline ? `<div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Due: ${g.deadline}</div>` : ''}
             </div>

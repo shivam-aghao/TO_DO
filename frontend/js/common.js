@@ -751,18 +751,18 @@ window.applyAppearancePreferences = function (app) {
     document.body.style.backgroundColor = '#F5F8FA';
     document.body.style.color = '#101C25';
   } else {
-    root.style.setProperty('--bg-primary', '#05050F');
-    root.style.setProperty('--bg-secondary', '#0B1020');
-    root.style.setProperty('--bg-tertiary', '#11182B');
-    root.style.setProperty('--surface', 'rgba(11, 16, 32, 0.82)');
-    root.style.setProperty('--surface-card', 'rgba(17, 24, 43, 0.88)');
-    root.style.setProperty('--surface-hover', 'rgba(23, 33, 58, 0.94)');
-    root.style.setProperty('--surface-input', 'rgba(5, 5, 15, 0.85)');
+    root.style.setProperty('--bg-primary', '#080B16');
+    root.style.setProperty('--bg-secondary', '#0D1020');
+    root.style.setProperty('--bg-tertiary', '#11172A');
+    root.style.setProperty('--surface', 'rgba(13, 16, 32, 0.85)');
+    root.style.setProperty('--surface-card', 'rgba(17, 23, 42, 0.92)');
+    root.style.setProperty('--surface-hover', 'rgba(23, 29, 52, 0.96)');
+    root.style.setProperty('--surface-input', 'rgba(8, 11, 22, 0.88)');
     root.style.setProperty('--text-primary', '#F8FAFC');
     root.style.setProperty('--text-secondary', '#A1A1AA');
-    root.style.setProperty('--text-muted', '#A1A1AA');
-    root.style.setProperty('--border', 'rgba(139, 92, 246, 0.18)');
-    document.body.style.backgroundColor = '#05050F';
+    root.style.setProperty('--text-muted', '#717B91');
+    root.style.setProperty('--border', 'rgba(139, 92, 246, 0.20)');
+    document.body.style.backgroundColor = '#080B16';
     document.body.style.color = '#F8FAFC';
   }
 

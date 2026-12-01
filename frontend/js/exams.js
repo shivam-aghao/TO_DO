@@ -327,7 +327,14 @@
             </div>
           `).join('');
         } else if (data.overdue.length === 0) {
-          html = `<div style="color: var(--text-dim); font-size: 0.85rem; padding: 14px 0;">No units scheduled for today. Click "Auto-Plan Schedule" to distribute units!</div>`;
+          html = `
+            <div style="padding: 18px 14px; border-radius: 12px; background: rgba(255,255,255,0.02); border: 1px dashed var(--border); text-align: center;">
+              <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">No study tasks scheduled for today</div>
+              <div style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px;">Distribute pending syllabus units automatically before each exam date.</div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('btn-auto-plan')?.click()">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Plan Schedule
+              </button>
+            </div>`;
         }
         todayEl.innerHTML = html;
       }

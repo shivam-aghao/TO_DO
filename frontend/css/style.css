@@ -5,24 +5,24 @@
 
 :root {
   /* Core Foundation Colors (AIRA Futuristic Theme) */
-  --bg-primary: #05050F;
-  --bg-secondary: #0B1020;
-  --bg-tertiary: #11182B;
-  --bg-card: #11182B;
-  --bg-card-hover: #17213A;
+  --bg-primary: #080B16;
+  --bg-secondary: #0D1020;
+  --bg-tertiary: #11172A;
+  --bg-card: #11172A;
+  --bg-card-hover: #171D34;
 
   /* Glassmorphism Surfaces */
-  --surface: rgba(11, 16, 32, 0.82);
-  --surface-card: rgba(17, 24, 43, 0.88);
-  --surface-hover: rgba(23, 33, 58, 0.94);
-  --surface-elevated: rgba(23, 33, 58, 0.96);
-  --surface-input: rgba(5, 5, 15, 0.85);
+  --surface: rgba(13, 16, 32, 0.85);
+  --surface-card: rgba(17, 23, 42, 0.92);
+  --surface-hover: rgba(23, 29, 52, 0.96);
+  --surface-elevated: #171D34;
+  --surface-input: rgba(8, 11, 22, 0.88);
 
   /* Borders */
-  --border-color: rgba(139, 92, 246, 0.18);
-  --border: rgba(139, 92, 246, 0.18);
+  --border-color: rgba(139, 92, 246, 0.20);
+  --border: rgba(139, 92, 246, 0.20);
   --border-light: rgba(255, 255, 255, 0.14);
-  --border-purple: rgba(139, 92, 246, 0.32);
+  --border-purple: rgba(139, 92, 246, 0.34);
   --border-purple-glow: rgba(139, 92, 246, 0.52);
 
   /* Accent Tokens */
@@ -64,8 +64,8 @@
   /* Text Colors */
   --text-primary: #F8FAFC;
   --text-secondary: #A1A1AA;
-  --text-muted: #A1A1AA;
-  --text-dim: #71717A;
+  --text-muted: #717B91;
+  --text-dim: #717B91;
 
   /* Heatmap Purple Scale */
   --heat-0: #11101C;

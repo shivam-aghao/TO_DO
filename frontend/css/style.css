@@ -5,25 +5,32 @@
 
 :root {
   /* Core Foundation Colors (AIRA Futuristic Theme) */
-  --bg-primary: #080B16;
+  --bg-primary: #080914;
   --bg-secondary: #0D1020;
-  --bg-tertiary: #11172A;
-  --bg-card: #11172A;
-  --bg-card-hover: #171D34;
+  --bg-sidebar: #090B18;
+  --bg-tertiary: #11162A;
+  --bg-card: #11162A;
+  --bg-card-hover: #171D35;
 
   /* Glassmorphism Surfaces */
-  --surface: rgba(13, 16, 32, 0.85);
-  --surface-card: rgba(17, 23, 42, 0.92);
-  --surface-hover: rgba(23, 29, 52, 0.96);
-  --surface-elevated: #171D34;
-  --surface-input: rgba(8, 11, 22, 0.88);
+  --surface: rgba(13, 16, 32, 0.88);
+  --surface-card: rgba(17, 22, 42, 0.92);
+  --surface-hover: rgba(23, 29, 53, 0.96);
+  --surface-elevated: #171D35;
+  --surface-input: rgba(8, 9, 20, 0.92);
 
   /* Borders */
-  --border-color: rgba(139, 92, 246, 0.20);
-  --border: rgba(139, 92, 246, 0.20);
-  --border-light: rgba(255, 255, 255, 0.14);
+  --border-color: rgba(139, 92, 246, 0.18);
+  --border: rgba(139, 92, 246, 0.18);
+  --border-light: rgba(255, 255, 255, 0.12);
   --border-purple: rgba(139, 92, 246, 0.34);
   --border-purple-glow: rgba(139, 92, 246, 0.52);
+
+  /* Spacing Scale */
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
 
   /* Accent Tokens */
   --accent-purple: #8B5CF6;
@@ -766,4 +773,283 @@ body {
   color: #F87171 !important;
   background: rgba(239, 68, 68, 0.12);
   transform: scale(1.05);
+}
+
+/* ==============================================================================
+   GLOBAL DESIGN SYSTEM BASELINES (Consistent across all pages)
+   ============================================================================== */
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+button, input, select, textarea {
+  font-family: var(--font-sans);
+}
+
+.content-area {
+  padding: 28px 32px 56px;
+  flex: 1;
+  width: 100%;
+}
+
+.content-wrapper {
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.sidebar {
+  background: var(--bg-sidebar, #090B18);
+}
+
+/* Standardized Tabs */
+.mission-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mission-tab {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--border);
+  background: rgba(17, 22, 42, 0.72);
+  color: var(--text-secondary, #94A3B8);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.mission-tab:focus-visible {
+  outline: 2px solid var(--cyan-400);
+  outline-offset: 2px;
+}
+
+.mission-tab.active {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(34, 211, 238, 0.16));
+  border-color: rgba(139, 92, 246, 0.55);
+  color: #F8FAFC;
+  box-shadow: 0 2px 12px rgba(139, 92, 246, 0.2);
+}
+
+/* Standardized Cards & KPIs */
+.dashboard-card {
+  background: var(--surface-card, #11162A);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 20px);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.kpi-card {
+  background: var(--surface-card, #11162A);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-purple-glow);
+}
+
+.kpi-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.kpi-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #F8FAFC;
+  line-height: 1.2;
+}
+
+.kpi-sub {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+/* Standardized Form Controls */
+.form-input,
+.form-select,
+.form-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-input);
+  color: #F8FAFC;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  outline: none;
+  border-color: var(--cyan-400);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.form-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+}
+
+.badge-subject {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(139, 92, 246, 0.16);
+  color: var(--purple-300);
+  border: 1px solid rgba(139, 92, 246, 0.28);
+}
+
+/* Standardized Modals */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(5, 7, 15, 0.78);
+  backdrop-filter: blur(8px);
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-overlay.active {
+  display: flex;
+}
+
+.modal-content {
+  width: 100%;
+  max-width: 560px;
+  background: var(--bg-secondary, #0D1020);
+  border: 1px solid var(--border-purple);
+  border-radius: 20px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #F8FAFC;
+}
+
+.modal-close {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-close:hover {
+  color: #FFFFFF;
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.modal-body {
+  padding: 18px 20px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 768px) {
+  .content-area {
+    padding: 16px 14px 80px;
+  }
+  .dashboard-card {
+    padding: 16px;
+    border-radius: 16px;
+  }
 }

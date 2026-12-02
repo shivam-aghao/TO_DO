@@ -110,8 +110,24 @@
       }
     } catch (err) {
       console.error('Failed loading My Courses:', err);
+      setText('mc-cont-title', 'Could not load courses');
+      setText('mc-cont-meta', err?.message || 'Network or session error. Please retry.');
+      const btn = document.getElementById('mc-cont-btn');
+      if (btn) {
+        btn.style.display = 'inline-flex';
+        btn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Retry';
+        btn.onclick = () => loadCoursesDashboard();
+      }
+      const grid = document.getElementById('mc-courses-grid');
+      if (grid) {
+        grid.innerHTML = `<div class="glass-panel" style="padding:24px; text-align:center; color:#FCA5A5; border:1px solid rgba(239,68,68,0.35);">
+          <div style="margin-bottom:10px;">Failed to load courses: ${esc(err?.message || 'Connection error')}</div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="window.mcRetryLoad()"><i class="fa-solid fa-rotate-right"></i> Retry</button>
+        </div>`;
+      }
     }
   }
+  window.mcRetryLoad = () => loadCoursesDashboard();
 
   function renderContinueLearning(cl) {
     const titleEl = document.getElementById('mc-cont-title');

@@ -118,7 +118,7 @@
     if (!token) return;
 
     isCleanedUp = false;
-    ensureStatusPill();
+    setStatus('connecting', 'Syncing');
 
     if (!navigator.onLine) {
       setStatus('offline', 'Offline');
@@ -128,7 +128,7 @@
     try {
       const res = await fetch('/api/auth/realtime-config');
       if (!res.ok) {
-        setStatus('offline', 'Sync Paused');
+        setStatus('offline', res.status === 401 ? 'Paused' : 'Error');
         return;
       }
       const cfg = await res.json();
@@ -173,7 +173,7 @@
       activeChannel = ch.subscribe((status) => {
           if (status === 'SUBSCRIBED') {
             reconnectAttempt = 0;
-            setStatus('live', 'Live');
+            setStatus('live', 'Synced');
             if (isReconnect) {
               triggerPageRefresh({ reconnected: true });
             }

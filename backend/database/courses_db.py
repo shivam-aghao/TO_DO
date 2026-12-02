@@ -312,7 +312,7 @@ def get_courses(status_filter: Optional[str] = None, user_id: Optional[str] = No
         tot = len(lecs) if lecs else int(c.get("total_lectures") or 0)
         comp = sum(1 for l in lecs if l.get("status") == "Completed")
         rem = max(0, tot - comp)
-        pct = round((comp / tot) * 100, 1) if tot > 0 else 0.0
+        pct = round((comp / tot) * 100, 2) if tot > 0 else 0.0
         overdue = sum(1 for l in lecs if l.get("status") != "Completed" and l.get("planned_date") and l["planned_date"][:10] < today_str)
         upcoming = sum(1 for l in lecs if l.get("status") != "Completed" and l.get("planned_date") and l["planned_date"][:10] >= today_str)
         rem_mins = sum(int(l.get("estimated_minutes") or c.get("avg_lecture_minutes") or 75) for l in lecs if l.get("status") != "Completed")
@@ -999,7 +999,7 @@ def get_courses_dashboard(status_filter: Optional[str] = None, user_id: Optional
         "weekly_learning_hours": round(weekly_mins / 60.0, 1),
         "upcoming_lectures": upcoming_lecs,
         "overdue_lectures": overdue_lecs,
-        "overall_completion_pct": round((comp_lecs / total_lecs) * 100, 1) if total_lecs > 0 else 0.0,
+        "overall_completion_pct": round((comp_lecs / total_lecs) * 100, 2) if total_lecs > 0 else 0.0,
         "continue_learning": continue_learning,
         "recently_completed": recently_completed,
         "courses": filtered_courses,

@@ -610,9 +610,9 @@ function setupMobilePillNav() {
       <i class="fa-solid fa-circle-plus"></i>
       <span class="pill-tooltip">Create Mission</span>
     </button>
-    <a href="exams.html" class="mobile-pill-item ${isActive('exams.html')}" data-idx="3" data-label="Sem Exams" title="Sem Exams">
+    <a href="study.html" class="mobile-pill-item ${isActive('study.html')}" data-idx="3" data-label="Study" title="Study">
       <i class="fa-solid fa-graduation-cap"></i>
-      <span class="pill-tooltip">Sem Exams</span>
+      <span class="pill-tooltip">Study</span>
     </a>
     <a href="settings.html" class="mobile-pill-item ${isActive('settings.html')}" data-idx="4" data-label="Settings" title="Settings">
       <i class="fa-solid fa-gear"></i>

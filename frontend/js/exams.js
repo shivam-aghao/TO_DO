@@ -140,7 +140,7 @@
       if (insightEl && data.insight) {
         insightEl.innerHTML = `
           <p style="margin: 0 0 10px 0; color: var(--text-primary); font-weight: 600;">${escapeHtml(data.insight.summary)}</p>
-          <div style="padding: 10px 14px; background: rgba(34, 211, 238, 0.08); border-left: 3px solid var(--cyan-400); border-radius: 6px; color: var(--cyan-300); font-size: 0.85rem;">
+          <div style="padding: 10px 14px; background: rgba(34, 211, 238, 0.14); border-left: 3px solid var(--cyan-400); border-radius: 6px; color: var(--cyan-300); font-size: 0.85rem;">
             <i class="fa-solid fa-lightbulb"></i> ${escapeHtml(data.insight.recommendation)}
           </div>
         `;
@@ -191,7 +191,7 @@
       const prog = ex.syllabus_progress || { total_topics: 0, completed_topics: 0, preparation_pct: 0 };
 
       return `
-        <div style="padding: 16px; border-radius: 12px; background: rgba(11,16,32,0.85); border: 1px solid ${linked ? 'rgba(34,211,238,0.4)' : 'rgba(255,255,255,0.1)'}; display:flex; flex-direction:column; gap:12px;">
+        <div style="padding: 16px; border-radius: 12px; background: rgba(11, 16, 32, 0.85); border: 1px solid ${linked ? 'rgba(34, 211, 238, 0.14)' : 'rgba(255,255,255,0.1)'}; display:flex; flex-direction:column; gap:12px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
             <div>
               <div style="font-weight:800; font-size:1rem; color:#F8FAFC;">${escapeHtml(ex.subject_name)}</div>
@@ -267,15 +267,15 @@
           const cdTxt = s.days_left < 0 ? 'Completed' : (s.days_left === 0 ? 'TODAY' : `${s.days_left}d left`);
           const statusColor = s.prep_status === 'Completed' ? 'var(--success)' : (s.prep_status === 'In Progress' ? 'var(--cyan-400)' : 'var(--text-muted)');
           return `
-            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); ${isNext ? 'background: rgba(34,211,238,0.06);' : ''}">
+            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); ${isNext ? 'background: rgba(139, 92, 246, 0.12);' : ''}">
               <td style="padding: 10px 8px; font-family: 'JetBrains Mono', monospace;">${s.exam_date}</td>
               <td style="padding: 10px 8px;">${s.exam_time || '10:00'}</td>
               <td style="padding: 10px 8px; font-weight: 700; color: #fff;">
                 ${escapeHtml(s.subject_name)}
                 ${s.linked_syllabus_subject ? `<div style="font-size:0.72rem; font-weight:600; color:var(--cyan-400); margin-top:2px;"><i class="fa-solid fa-link"></i> ${escapeHtml(s.linked_syllabus_subject)}</div>` : ''}
-                ${isNext ? '<span style="margin-left:6px; font-size:0.68rem; padding:2px 6px; border-radius:999px; background:rgba(34,211,238,0.18); color:var(--cyan-400);">NEXT</span>' : ''}
+                ${isNext ? '<span style="margin-left:6px; font-size:0.68rem; padding:2px 6px; border-radius:999px; background:rgba(34, 211, 238, 0.18); color:var(--cyan-400);">NEXT</span>' : ''}
               </td>
-              <td style="padding: 10px 8px; color: ${s.days_left <= 3 && s.days_left >= 0 ? '#F472B6' : 'var(--cyan-400)'}; font-weight:600;">${cdTxt}</td>
+              <td style="padding: 10px 8px; color: ${s.days_left <= 3 && s.days_left >= 0 ? '#FCA5A5' : 'var(--cyan-400)'}; font-weight:600;">${cdTxt}</td>
               <td style="padding: 10px 8px;">${s.readiness_pct}% (${s.completed_units}/${s.total_units})</td>
               <td style="padding: 10px 8px;"><span style="color:${statusColor}; font-weight:600;">${escapeHtml(s.prep_status || 'Not Started')}</span></td>
               <td style="padding: 10px 8px; white-space: nowrap;">
@@ -327,7 +327,7 @@
               <div>
                 <h3 class="ex-subj-name">
                   ${escapeHtml(s.subject_name)}
-                  ${s.linked_syllabus_subject ? `<span style="display:inline-block; margin-left:6px; font-size:0.74rem; padding:2px 8px; border-radius:999px; background:rgba(34,211,238,0.14); color:var(--cyan-300); border:1px solid rgba(34,211,238,0.3); font-weight:600;">${escapeHtml(s.linked_syllabus_subject)}</span>` : (s.subject_code ? `<span style="font-size: 0.78rem; color: var(--purple-300); font-weight: 600;">(${escapeHtml(s.subject_code)})</span>` : '')}
+                  ${s.linked_syllabus_subject ? `<span style="display:inline-block; margin-left:6px; font-size:0.74rem; padding:2px 8px; border-radius:999px; background:rgba(34, 211, 238, 0.14); color:var(--cyan-300); border:1px solid rgba(34, 211, 238, 0.35); font-weight:600;">${escapeHtml(s.linked_syllabus_subject)}</span>` : (s.subject_code ? `<span style="font-size: 0.78rem; color: var(--purple-300); font-weight: 600;">(${escapeHtml(s.subject_code)})</span>` : '')}
                 </h3>
                 <div class="ex-subj-meta">
                   <span><i class="fa-regular fa-calendar"></i> ${s.exam_date} at ${s.exam_time}</span>
@@ -355,14 +355,14 @@
                 <span style="color: var(--cyan-400);">${s.readiness_pct}%</span>
               </div>
               <div class="ex-bar-track">
-                <div class="ex-bar-fill" style="width: ${s.readiness_pct}%; background: linear-gradient(90deg, ${s.color || '#8B5CF6'}, #22D3EE);"></div>
+                <div class="ex-bar-fill" style="width: ${s.readiness_pct}%; background: var(--aira-silver-mist);"></div>
               </div>
             </div>
 
             <div class="ex-units-list">${unitsHtml}</div>
 
             ${(s.syllabus_units && s.syllabus_units.length) ? `
-              <div style="margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(34,211,238,0.05); border: 1px solid rgba(34,211,238,0.2);">
+              <div style="margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(34, 211, 238, 0.14); border: 1px solid rgba(34, 211, 238, 0.14);">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
                   <span style="font-size:0.74rem; font-weight:700; color:var(--cyan-300); text-transform:uppercase;">
                     <i class="fa-solid fa-book-open"></i> Syllabus (${escapeHtml(s.resolved_syllabus_subject || s.subject_name)})
@@ -373,7 +373,7 @@
                 </div>
                 <div style="display:flex; flex-direction:column; gap:6px; max-height: 220px; overflow-y: auto;">
                   ${s.syllabus_units.map(su => `
-                    <div style="padding:6px 8px; border-radius:8px; background:rgba(15,23,42,0.75); border:1px solid rgba(255,255,255,0.06);">
+                    <div style="padding:6px 8px; border-radius:8px; background:rgba(11, 16, 32, 0.85); border:1px solid rgba(255,255,255,0.06);">
                       <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:700; color:#E2E8F0; margin-bottom:4px;">
                         <span>${escapeHtml(su.unit_name)}</span>
                         <span style="color:var(--cyan-400);">${su.completed}/${su.total}</span>
@@ -382,8 +382,8 @@
                         ${(su.topics || []).map(tp => {
                           const isDone = tp.status === 'Completed';
                           const isProg = tp.status === 'In Progress';
-                          const bg = isDone ? 'rgba(16,185,129,0.2)' : (isProg ? 'rgba(34,211,238,0.18)' : 'rgba(255,255,255,0.05)');
-                          const col = isDone ? '#34D399' : (isProg ? '#22D3EE' : '#94A3B8');
+                          const bg = isDone ? 'rgba(16,185,129,0.2)' : (isProg ? 'rgba(139, 92, 246, 0.22)' : 'rgba(255,255,255,0.05)');
+                          const col = isDone ? '#34D399' : (isProg ? '#C4B5FD' : '#94A3B8');
                           return `<button type="button" onclick="window.toggleExamSyllabusTopic('${tp.id}', '${tp.status}')" title="Click to cycle status" style="border:1px solid rgba(255,255,255,0.08); background:${bg}; color:${col}; border-radius:6px; padding:2px 7px; font-size:0.7rem; cursor:pointer;">
                             ${isDone ? '✓ ' : (isProg ? '◐ ' : '')}${escapeHtml(tp.chapter_title)}
                           </button>`;
@@ -440,7 +440,7 @@
           html += data.overdue.map(u => `
             <div class="ex-plan-item overdue">
               <div>
-                <div style="font-size: 0.85rem; font-weight: 700; color: #F472B6;">[OVERDUE: ${u.planned_date}] ${escapeHtml(u.subject_name)}</div>
+                <div style="font-size: 0.85rem; font-weight: 700; color: #FCA5A5;">[OVERDUE: ${u.planned_date}] ${escapeHtml(u.subject_name)}</div>
                 <div style="font-size: 0.8rem; color: var(--text-secondary);">${escapeHtml(u.unit_name)}</div>
               </div>
               <button class="ex-stage-btn ${u.reading_done ? 'done-read' : ''}" onclick="window.toggleUnitStage('${u.id}', 'reading_done', ${u.reading_done})">Mark Read</button>

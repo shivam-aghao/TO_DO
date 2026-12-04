@@ -37,14 +37,14 @@
       const res = await fetch(`/api/settings/preferences${getUserIdParam()}`);
       if (!res.ok) throw new Error('Failed to load preferences');
       currentPrefs = await res.json();
-      populateUI(currentPrefs);
+      await populateUI(currentPrefs);
       loadCategories();
     } catch (e) {
       if (window.showToast) window.showToast('Failed to load settings', 'error');
     }
   }
 
-  function populateUI(prefs) {
+  async function populateUI(prefs) {
     const p = prefs.profile || {};
     setVal('prof-name', p.full_name || 'Shivam');
     setVal('prof-email', p.email || '');
@@ -338,7 +338,7 @@
     const wrap = document.getElementById('categories-list');
     if (!wrap) return;
     wrap.innerHTML = cats.map(c => `
-      <span style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(108,99,255,0.12);border:1px solid var(--border);font-size:0.8rem;">
+      <span style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(139, 92, 246, 0.14);border:1px solid var(--border);font-size:0.8rem;">
         <span style="width:10px;height:10px;border-radius:50%;background:${c.color || '#6C63FF'};"></span>
         ${c.name}
         ${!c.is_default ? `<button type="button" onclick="window.removeCat('${c.id}')" style="background:none;border:none;color:var(--text-muted);cursor:pointer;">&times;</button>` : ''}

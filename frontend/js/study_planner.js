@@ -203,7 +203,7 @@
       return;
     }
     el.innerHTML = suggestions.map(s => `
-      <div style="padding:10px 12px; border-radius:10px; background:rgba(34,211,238,0.06); border:1px solid rgba(34,211,238,0.25); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div style="padding:10px 12px; border-radius:10px; background:rgba(34, 211, 238, 0.14); border:1px solid rgba(34, 211, 238, 0.14); display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <div>
           <div style="font-weight:700; font-size:0.86rem; color:#fff;">${s.chapter_title}</div>
           <div style="font-size:0.74rem; color:var(--text-muted);">${s.reason}</div>

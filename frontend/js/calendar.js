@@ -206,13 +206,13 @@ function renderCalendarGrid(data) {
       return `<span class="cal-exam-chip" title="Exam: ${escapeHtml(label)} (${ex.readiness_pct}% ready)">${escapeHtml(label)} – ${formatExamTimeShort(ex.exam_time)}</span>`;
     }).join('');
     const revChip = d.revisions_due > 0
-      ? `<span class="cal-exam-chip" style="background:rgba(34,211,238,0.18); border-color:rgba(34,211,238,0.45); color:#67E8F9;">Rev (${d.revisions_due})</span>`
+      ? `<span class="cal-exam-chip" style="background:rgba(167, 139, 250, 0.22); border-color:rgba(167, 139, 250, 0.45); color:#E9D5FF;">Rev (${d.revisions_due})</span>`
       : '';
     const pracChips = (d.practical_exams || []).map(pe =>
       `<span class="cal-exam-chip" style="background:rgba(245,158,11,0.18); border-color:rgba(245,158,11,0.45); color:#FCD34D;">Prac: ${escapeHtml(pe.subject_name)}</span>`
     ).join('');
     const lecChip = (d.lecture_targets && d.lecture_targets.target > 0)
-      ? `<span class="cal-exam-chip" style="background:rgba(139,92,246,0.18); border-color:rgba(139,92,246,0.45); color:#C4B5FD;">WebDev ${d.lecture_targets.completed}/${d.lecture_targets.target}</span>`
+      ? `<span class="cal-exam-chip" style="background:rgba(34, 211, 238, 0.16); border-color:rgba(34, 211, 238, 0.45); color:#A5F3FC;">WebDev ${d.lecture_targets.completed}/${d.lecture_targets.target}</span>`
       : '';
 
     html += `
@@ -286,7 +286,7 @@ async function loadDateTasks(dateStr) {
           </div>
           ${ex.cheat_sheet ? `<div style="font-size:0.76rem; color:var(--text-secondary); margin-top:6px;">Notes: ${escapeHtml(ex.cheat_sheet)}</div>` : ''}
           <div style="height:5px; border-radius:999px; background:rgba(255,255,255,0.08); margin-top:8px; overflow:hidden;">
-            <div style="height:100%; width:${Math.min(100, ex.readiness_pct ?? 0)}%; background:linear-gradient(90deg, #EC4899, #22D3EE);"></div>
+            <div style="height:100%; width:${Math.min(100, ex.readiness_pct ?? 0)}%; background:linear-gradient(90deg, #8B5CF6, #22D3EE);"></div>
           </div>
         </div>
       </div>
@@ -302,10 +302,10 @@ async function loadDateTasks(dateStr) {
     `).join('');
 
     const lecHtml = (data.lectures || []).map(l => `
-      <div class="focus-card" style="border-left: 3px solid #8B5CF6; background: rgba(139, 92, 246, 0.08);">
+      <div class="focus-card" style="border-left: 3px solid #22D3EE; background: rgba(34, 211, 238, 0.08);">
         <div class="focus-info" style="width:100%;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <div class="focus-title"><i class="fa-solid fa-laptop-code" style="color:#A78BFA;"></i> ${escapeHtml(l.course_name || 'Course')}: #${l.lecture_number} ${escapeHtml(l.title)}</div>
+            <div class="focus-title"><i class="fa-solid fa-laptop-code" style="color:#22D3EE;"></i> ${escapeHtml(l.course_name || 'Course')}: #${l.lecture_number} ${escapeHtml(l.title)}</div>
             <a href="courses.html" style="font-size:0.74rem; color:var(--cyan-400); text-decoration:none; font-weight:600;">Open Course →</a>
           </div>
           <div class="focus-meta" style="margin-top:4px; gap:8px; flex-wrap:wrap;">
@@ -328,7 +328,7 @@ async function loadDateTasks(dateStr) {
     }
 
     const revHtml = revisions.map(r => `
-      <div class="focus-card" style="border-left: 3px solid #A78BFA; background: rgba(167, 139, 250, 0.08);">
+      <div class="focus-card" style="border-left: 3px solid #A78BFA; background: rgba(139, 92, 246, 0.09);">
         <div class="focus-info">
           <div class="focus-title"><i class="fa-solid fa-repeat" style="color:#A78BFA;"></i> ${escapeHtml(r.chapter_title)} (${escapeHtml(r.subject_name)})</div>
           <div class="focus-meta"><span>${escapeHtml(r.label)}</span> • <strong>${escapeHtml(r.status)}</strong></div>
@@ -346,7 +346,7 @@ async function loadDateTasks(dateStr) {
     `).join('');
 
     const studyHtml = studySessions.map(ss => `
-      <div class="focus-card" style="border-left: 3px solid var(--cyan-400); background: rgba(34, 211, 238, 0.06);">
+      <div class="focus-card" style="border-left: 3px solid var(--cyan-400); background: rgba(34, 211, 238, 0.14);">
         <div class="focus-info">
           <div class="focus-title"><i class="fa-solid fa-stopwatch" style="color:var(--cyan-400);"></i> Study Session (${ss.duration_minutes || 0} min)</div>
           <div class="focus-meta">

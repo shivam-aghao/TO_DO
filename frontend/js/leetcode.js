@@ -231,7 +231,7 @@
               label: 'Cumulative Solved',
               data: data.cumulative,
               borderColor: '#8B5CF6',
-              backgroundColor: 'rgba(139, 92, 246, 0.12)',
+              backgroundColor: 'rgba(139, 92, 246, 0.16)',
               borderWidth: 2.5,
               tension: 0.35,
               fill: true,
@@ -244,7 +244,7 @@
               label: 'Daily Solved',
               data: data.daily,
               borderColor: '#22D3EE',
-              backgroundColor: 'rgba(34, 211, 238, 0.7)',
+              backgroundColor: 'rgba(34, 211, 238, 0.22)',
               borderWidth: 1.5,
               type: 'bar',
               borderRadius: 3,
@@ -273,7 +273,7 @@
               backgroundColor: 'rgba(13, 11, 26, 0.95)',
               titleColor: '#FFFFFF',
               bodyColor: '#CBD5E1',
-              borderColor: 'rgba(168, 85, 247, 0.4)',
+              borderColor: 'rgba(139, 92, 246, 0.45)',
               borderWidth: 1,
               padding: 10,
               displayColors: true
@@ -323,7 +323,7 @@
             <span class="lc-topic-counts">${t.solved} / ${t.target} (${t.percentage}%)</span>
           </div>
           <div class="lc-bar-track">
-            <div class="lc-bar-fill" style="width: ${t.percentage}%; background: linear-gradient(90deg, #6366F1, #A855F7);"></div>
+            <div class="lc-bar-fill" style="width: ${t.percentage}%; background: var(--aira-silver-mist);"></div>
           </div>
         </div>
       `).join('');

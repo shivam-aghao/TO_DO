@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from backend.config import settings
-from backend.routes import tasks, dashboard, analytics, calendar, settings as settings_route, study, auth, ai, leetcode, exams, productivity, course, practicals, courses, daily
+from backend.routes import tasks, dashboard, analytics, calendar, settings as settings_route, study, auth, ai, leetcode, exams, productivity, course, practicals, courses, daily, os_hub
 from backend.database import db
 from backend.database.auth_context import resolve_user_from_bearer, set_current_user_id, reset_current_user_id
 
@@ -59,6 +59,7 @@ app.include_router(course.router)
 app.include_router(practicals.router)
 app.include_router(courses.router)
 app.include_router(daily.router)
+app.include_router(os_hub.router)
 
 # Root redirect & health
 @app.get("/api/health")
@@ -70,6 +71,16 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 if FRONTEND_DIR.exists():
     if (FRONTEND_DIR / "icons").exists():
         app.mount("/icons", StaticFiles(directory=str(FRONTEND_DIR / "icons")), name="icons")
+
+    if (FRONTEND_DIR / "assets").exists():
+        app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIR / "assets")), name="assets")
+
+    @app.get("/favicon.ico")
+    def serve_favicon():
+        fav = FRONTEND_DIR / "icons" / "favicon.ico"
+        if fav.exists():
+            return FileResponse(str(fav), media_type="image/x-icon")
+        return FileResponse(str(FRONTEND_DIR / "icons" / "icon-192.png"), media_type="image/png")
 
     @app.get("/manifest.json")
     def serve_manifest():
@@ -112,6 +123,18 @@ if FRONTEND_DIR.exists():
     @app.get("/dashboard")
     def serve_dashboard():
         return RedirectResponse(url="/static/dashboard.html")
+
+    @app.get("/my-day")
+    def serve_my_day():
+        return RedirectResponse(url="/static/my-day.html")
+
+    @app.get("/weekly-review")
+    def serve_weekly_review():
+        return RedirectResponse(url="/static/weekly-review.html")
+
+    @app.get("/courses")
+    def serve_courses():
+        return RedirectResponse(url="/static/courses.html")
 
 if __name__ == "__main__":
     import uvicorn

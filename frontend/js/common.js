@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupNotifications();
   setupGlobalModals();
   setupGlobalSearch();
+  setupQuickCapture();
   populateCategorySelects();
 });
 
@@ -66,32 +67,75 @@ function setupSidebar() {
     // Close drawer when selecting any nav link
     sidebar.querySelectorAll('.nav-link').forEach(link => {
       link.addEventListener('click', closeDrawer);
+      const label = link.querySelector('span')?.textContent?.trim();
+      if (label && !link.getAttribute('data-tooltip')) {
+        link.setAttribute('data-tooltip', label);
+      }
     });
+
+    // Desktop Expand/Collapse Sidebar & Collapsible Groups (remember preferences)
+    try {
+      if (localStorage.getItem('aira_sidebar_collapsed') === '1' && window.innerWidth > 768) {
+        document.body.classList.add('sidebar-collapsed');
+      }
+      const collapsedGroups = JSON.parse(localStorage.getItem('aira_sidebar_groups') || '[]');
+      if (Array.isArray(collapsedGroups)) {
+        collapsedGroups.forEach(gName => {
+          const gEl = sidebar.querySelector(`.sidebar-group[data-group="${gName}"]`);
+          if (gEl) {
+            gEl.classList.add('collapsed');
+            gEl.querySelector('.sidebar-group-toggle')?.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+    } catch (_) {}
+
+    const collapseBtn = document.getElementById('sidebar-collapse-btn');
+    if (collapseBtn) {
+      collapseBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
+        collapseBtn.setAttribute('title', isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar');
+        try { localStorage.setItem('aira_sidebar_collapsed', isCollapsed ? '1' : '0'); } catch (_) {}
+      });
+    }
+
+    sidebar.querySelectorAll('.sidebar-group-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const group = btn.closest('.sidebar-group');
+        if (!group) return;
+        const willCollapse = !group.classList.contains('collapsed');
+        group.classList.toggle('collapsed', willCollapse);
+        btn.setAttribute('aria-expanded', willCollapse ? 'false' : 'true');
+        try {
+          const current = Array.from(sidebar.querySelectorAll('.sidebar-group.collapsed'))
+            .map(g => g.getAttribute('data-group'))
+            .filter(Boolean);
+          localStorage.setItem('aira_sidebar_groups', JSON.stringify(current));
+        } catch (_) {}
+      });
+    });
+
+    // Sync active highlight when navigating with study.html#study-planner-hub
+    const syncStudyPlannerHashActive = () => {
+      if (window.location.pathname.endsWith('study.html')) {
+        const plannerLink = sidebar.querySelector('a[href="study.html#study-planner-hub"]');
+        const sessionsLink = sidebar.querySelector('a[href="study.html"]');
+        if (window.location.hash === '#study-planner-hub' && plannerLink && sessionsLink) {
+          sessionsLink.classList.remove('active');
+          plannerLink.classList.add('active');
+        } else if (plannerLink && sessionsLink) {
+          plannerLink.classList.remove('active');
+          sessionsLink.classList.add('active');
+        }
+      }
+    };
+    syncStudyPlannerHashActive();
+    window.addEventListener('hashchange', syncStudyPlannerHashActive);
 
     // Mobile Quick Actions inside Sidebar Drawer (Create Mission + Import CSV)
     const sidebarNav = sidebar.querySelector('.sidebar-nav');
-    if (sidebarNav && !sidebarNav.querySelector('a[href="courses.html"]')) {
-      const studyLink = sidebarNav.querySelector('a[href="study.html"]');
-      if (studyLink) {
-        const cLink = document.createElement('a');
-        cLink.href = 'courses.html';
-        cLink.className = `nav-link${window.location.pathname.endsWith('courses.html') ? ' active' : ''}`;
-        cLink.innerHTML = '<i class="fa-solid fa-laptop-code"></i><span>My Courses</span>';
-        cLink.addEventListener('click', closeDrawer);
-        studyLink.after(cLink);
-      }
-    }
-    if (sidebarNav && !sidebarNav.querySelector('a[href="practicals.html"]')) {
-      const examsLink = sidebarNav.querySelector('a[href="exams.html"]');
-      if (examsLink) {
-        const pLink = document.createElement('a');
-        pLink.href = 'practicals.html';
-        pLink.className = `nav-link${window.location.pathname.endsWith('practicals.html') ? ' active' : ''}`;
-        pLink.innerHTML = '<i class="fa-solid fa-flask"></i><span>Practicals</span>';
-        pLink.addEventListener('click', closeDrawer);
-        examsLink.after(pLink);
-      }
-    }
     if (sidebarNav && !sidebar.querySelector('.mobile-drawer-actions')) {
       const actionsBar = document.createElement('div');
       actionsBar.className = 'mobile-drawer-actions';
@@ -123,7 +167,7 @@ function setupSidebar() {
     brandChip.id = 'mobile-brand-chip';
     brandChip.href = 'dashboard.html';
     brandChip.className = 'mobile-brand-chip';
-    brandChip.innerHTML = `<span class="mobile-brand-icon"><i class="fa-solid fa-bolt"></i></span><span>AIRA</span>`;
+    brandChip.innerHTML = `<span class="mobile-brand-icon"><img src="/assets/logo-mark.png" alt="AIRA" class="mobile-brand-mark"></span><span>AIRA</span>`;
     if (menuBtn) {
       menuBtn.after(brandChip);
     } else {
@@ -602,21 +646,21 @@ function setupMobilePillNav() {
       <i class="fa-solid fa-house"></i>
       <span class="pill-tooltip">Home</span>
     </a>
-    <a href="tasks.html" class="mobile-pill-item ${isActive('tasks.html')}" data-idx="1" data-label="Tasks" title="Tasks">
-      <i class="fa-solid fa-list-check"></i>
-      <span class="pill-tooltip">Tasks</span>
+    <a href="my-day.html" class="mobile-pill-item ${isActive('my-day.html')}" data-idx="1" data-label="My Day" title="My Day">
+      <i class="fa-solid fa-sun"></i>
+      <span class="pill-tooltip">My Day</span>
     </a>
-    <button type="button" id="mobile-pill-add-btn" class="mobile-pill-item mobile-pill-center" data-idx="2" data-label="Create Mission" title="Create Mission">
+    <button type="button" id="mobile-pill-add-btn" class="mobile-pill-item mobile-pill-center" data-idx="2" data-label="Quick Capture" title="Quick Capture" data-open-quick-capture>
       <i class="fa-solid fa-circle-plus"></i>
-      <span class="pill-tooltip">Create Mission</span>
+      <span class="pill-tooltip">Quick Add</span>
     </button>
-    <a href="study.html" class="mobile-pill-item ${isActive('study.html')}" data-idx="3" data-label="Study" title="Study">
+    <a href="courses.html" class="mobile-pill-item ${isActive('courses.html')}" data-idx="3" data-label="Courses" title="Courses">
+      <i class="fa-solid fa-layer-group"></i>
+      <span class="pill-tooltip">Courses</span>
+    </a>
+    <a href="study.html" class="mobile-pill-item ${isActive('study.html')}" data-idx="4" data-label="Study" title="Study">
       <i class="fa-solid fa-graduation-cap"></i>
       <span class="pill-tooltip">Study</span>
-    </a>
-    <a href="settings.html" class="mobile-pill-item ${isActive('settings.html')}" data-idx="4" data-label="Settings" title="Settings">
-      <i class="fa-solid fa-gear"></i>
-      <span class="pill-tooltip">Settings</span>
     </a>
   `;
 
@@ -731,7 +775,7 @@ async function setupNotifications() {
 
     document.getElementById('aira-mark-read-btn')?.addEventListener('click', async (e) => {
       e.stopPropagation();
-      await Promise.all(unread.map(n => fetch(`/api/daily/notifications/${n.id}/read`, { method: 'PATCH' }).catch(() => {})));
+      await fetch('/api/daily/notifications/read-all', { method: 'POST' }).catch(() => {});
       notifications = notifications.map(n => ({ ...n, is_read: true }));
       renderPopover();
     });
@@ -836,7 +880,7 @@ async function applySavedAppearance() {
   } catch (e) {}
 }
 
-// Global Search (Ctrl+K or Topbar Search Button)
+// Global Command Palette & Search (Ctrl+K or Topbar Search Button)
 function setupGlobalSearch() {
   const path = window.location.pathname.toLowerCase();
   if (path.endsWith('/index.html') || path === '/' || path.endsWith('/login.html')) return;
@@ -847,11 +891,22 @@ function setupGlobalSearch() {
     searchBtn.id = 'global-search-trigger';
     searchBtn.type = 'button';
     searchBtn.className = 'btn-icon-btn';
-    searchBtn.title = 'Global Search (Ctrl+K)';
+    searchBtn.title = 'Command Palette & Global Search (Ctrl+K)';
     searchBtn.setAttribute('aria-label', 'Global Search');
     searchBtn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i>';
     topbarRight.prepend(searchBtn);
   }
+
+  // Global Escape key closes any active modal overlay
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const openModals = document.querySelectorAll('.modal-overlay.active');
+      if (openModals.length) {
+        openModals.forEach(m => m.classList.remove('active'));
+        document.body.style.overflow = '';
+      }
+    }
+  });
 
   let modal = document.getElementById('global-search-modal');
   if (!modal) {
@@ -859,14 +914,34 @@ function setupGlobalSearch() {
     modal.id = 'global-search-modal';
     modal.className = 'modal-overlay';
     modal.innerHTML = `
-      <div class="modal-card" style="max-width: 540px;">
+      <div class="modal-card" style="max-width: 640px;">
         <div class="modal-header">
-          <h3><i class="fa-solid fa-magnifying-glass" style="color: var(--cyan-400);"></i> Global Search</h3>
+          <h3><i class="fa-solid fa-magnifying-glass"></i> Command Palette &amp; Global Search</h3>
           <button type="button" class="modal-close" id="global-search-close" aria-label="Close">&times;</button>
         </div>
-        <div class="modal-body">
-          <input type="text" id="global-search-input" class="form-input" placeholder="Search tasks, habits, notes, goals..." autocomplete="off">
-          <div id="global-search-results" style="display:flex; flex-direction:column; gap:8px; max-height:320px; overflow-y:auto;"></div>
+        <div class="modal-body" style="gap:12px;">
+          <input type="text" id="global-search-input" class="form-input" placeholder="Search tasks, courses, lectures, notes, exams, subjects, goals..." autocomplete="off">
+          <div class="mission-tabs" id="gs-cat-filters" style="gap:6px;">
+            <button type="button" class="mission-tab active" data-gscat="all">All</button>
+            <button type="button" class="mission-tab" data-gscat="task">Tasks</button>
+            <button type="button" class="mission-tab" data-gscat="course">Courses</button>
+            <button type="button" class="mission-tab" data-gscat="lecture">Lectures</button>
+            <button type="button" class="mission-tab" data-gscat="note">Notes</button>
+            <button type="button" class="mission-tab" data-gscat="exam">Exams</button>
+            <button type="button" class="mission-tab" data-gscat="subject">Subjects</button>
+            <button type="button" class="mission-tab" data-gscat="goal">Goals</button>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; padding-bottom:6px; border-bottom:1px solid var(--border);">
+            <span style="font-size:0.72rem; color:var(--text-muted); align-self:center; margin-right:4px;">Quick Create:</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-qc-preset="task">+ Task</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-qc-preset="reminder">+ Reminder</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-qc-preset="note">+ Note</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-qc-preset="course">+ Course</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-qc-preset="lecture">+ Lecture</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-qc-preset="study_session">+ Focus</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-qc-preset="goal">+ Goal</button>
+          </div>
+          <div id="global-search-results" style="display:flex; flex-direction:column; gap:7px; max-height:310px; overflow-y:auto;"></div>
         </div>
       </div>
     `;
@@ -875,6 +950,50 @@ function setupGlobalSearch() {
 
   const input = document.getElementById('global-search-input');
   const resultsEl = document.getElementById('global-search-results');
+  let activeCat = 'all';
+  let activeResultIdx = -1;
+
+  const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const runSearch = async () => {
+    const q = (input?.value || '').trim();
+    if (!q && activeCat === 'all') {
+      resultsEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.84rem;">Type a keyword or select a category above, or use Quick Create actions. Use ↑/↓ and Enter to navigate.</div>';
+      activeResultIdx = -1;
+      return;
+    }
+    try {
+      const res = await api.get(`/api/search?q=${encodeURIComponent(q)}&category=${encodeURIComponent(activeCat)}`);
+      const items = res.results || [];
+      if (!items.length) {
+        resultsEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem; padding:12px 0;">No matching items found.</div>';
+        activeResultIdx = -1;
+        return;
+      }
+      activeResultIdx = 0;
+      resultsEl.innerHTML = items.map((it, idx) => `
+        <a href="${esc(it.href)}" class="gs-result-item" data-idx="${idx}" style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:10px; background:${idx === 0 ? 'rgba(139,92,246,0.18)' : 'rgba(17,22,42,0.78)'}; border:1px solid ${idx === 0 ? 'var(--cyan-400)' : 'var(--border)'}; text-decoration:none; color:var(--text-primary);">
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:600; font-size:0.88rem;">${esc(it.title)}</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">${esc(it.subtitle)}</div>
+          </div>
+          <span class="badge-subject">${esc(it.category)}</span>
+        </a>
+      `).join('');
+    } catch (e) {
+      resultsEl.innerHTML = '<div style="color:var(--danger); font-size:0.84rem;">Search failed. Please try again.</div>';
+    }
+  };
+
+  const highlightIdx = () => {
+    const els = resultsEl.querySelectorAll('.gs-result-item');
+    els.forEach((el, i) => {
+      const sel = i === activeResultIdx;
+      el.style.background = sel ? 'rgba(139,92,246,0.18)' : 'rgba(17,22,42,0.78)';
+      el.style.borderColor = sel ? 'var(--cyan-400)' : 'var(--border)';
+      if (sel) el.scrollIntoView({ block: 'nearest' });
+    });
+  };
 
   const openSearch = async () => {
     modal.classList.add('active');
@@ -883,7 +1002,7 @@ function setupGlobalSearch() {
       input.value = '';
       setTimeout(() => input.focus(), 60);
     }
-    resultsEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem;">Type to search across tasks, habits, notes, and goals...</div>';
+    runSearch();
   };
 
   const closeSearch = () => {
@@ -895,56 +1014,227 @@ function setupGlobalSearch() {
   document.getElementById('global-search-close')?.addEventListener('click', closeSearch);
   modal.addEventListener('click', (e) => { if (e.target === modal) closeSearch(); });
 
+  modal.querySelectorAll('[data-gscat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      modal.querySelectorAll('[data-gscat]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeCat = btn.getAttribute('data-gscat') || 'all';
+      runSearch();
+    });
+  });
+
+  modal.querySelectorAll('[data-qc-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const t = btn.getAttribute('data-qc-preset');
+      closeSearch();
+      if (window.openQuickCaptureModal) window.openQuickCaptureModal(t);
+    });
+  });
+
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       openSearch();
-    } else if (e.key === 'Escape' && modal.classList.contains('active')) {
-      closeSearch();
+    }
+  });
+
+  input?.addEventListener('keydown', (e) => {
+    const els = resultsEl.querySelectorAll('.gs-result-item');
+    if (!els.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeResultIdx = (activeResultIdx + 1) % els.length;
+      highlightIdx();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeResultIdx = (activeResultIdx - 1 + els.length) % els.length;
+      highlightIdx();
+    } else if (e.key === 'Enter' && activeResultIdx >= 0 && els[activeResultIdx]) {
+      e.preventDefault();
+      els[activeResultIdx].click();
     }
   });
 
   let debounceTimer = null;
   input?.addEventListener('input', () => {
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(async () => {
-      const q = input.value.trim().toLowerCase();
-      if (!q) {
-        resultsEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem;">Type to search across tasks, habits, notes, and goals...</div>';
-        return;
-      }
-      try {
-        const [tasks, habits, notes, goals] = await Promise.all([
-          api.get('/api/tasks').catch(() => []),
-          api.get('/api/habits').catch(() => []),
-          api.get('/api/notes').catch(() => []),
-          api.get('/api/goals').catch(() => [])
-        ]);
-        const items = [];
-        tasks.filter(t => (t.title || '').toLowerCase().includes(q)).slice(0, 5)
-          .forEach(t => items.push({ type: 'Task', title: t.title, sub: `${t.task_date || ''} • ${t.priority}`, href: 'tasks.html' }));
-        habits.filter(h => (h.title || '').toLowerCase().includes(q)).slice(0, 3)
-          .forEach(h => items.push({ type: 'Habit', title: h.title, sub: `${h.category} • ${h.streak}d streak`, href: 'habits.html' }));
-        notes.filter(n => (n.title || '').toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q)).slice(0, 3)
-          .forEach(n => items.push({ type: 'Note', title: n.title, sub: n.category || 'General', href: 'notes.html' }));
-        goals.filter(g => (g.title || '').toLowerCase().includes(q)).slice(0, 3)
-          .forEach(g => items.push({ type: 'Goal', title: g.title, sub: `${g.timeframe} • ${g.current_value}/${g.target_value}`, href: 'goals.html' }));
+    debounceTimer = setTimeout(runSearch, 180);
+  });
+}
 
-        if (!items.length) {
-          resultsEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem; padding:12px 0;">No matching items found.</div>';
-          return;
-        }
-        resultsEl.innerHTML = items.map(it => `
-          <a href="${it.href}" style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border); text-decoration:none; color:var(--text-primary);">
-            <div>
-              <div style="font-weight:600; font-size:0.88rem;">${it.title}</div>
-              <div style="font-size:0.75rem; color:var(--text-muted);">${it.sub}</div>
+// Global Quick Capture Modal (Task, Reminder, Note, Course, Lecture, Study Session, Goal)
+function setupQuickCapture() {
+  const path = window.location.pathname.toLowerCase();
+  if (path.endsWith('/index.html') || path === '/' || path.endsWith('/login.html')) return;
+
+  if (!document.getElementById('quick-capture-modal')) {
+    const modal = document.createElement('div');
+    modal.id = 'quick-capture-modal';
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal-card" style="max-width:560px;">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-bolt"></i> Quick Capture</h3>
+          <button type="button" class="modal-close" id="qc-close-btn" aria-label="Close">&times;</button>
+        </div>
+        <form id="qc-form">
+          <div class="modal-body" style="gap:12px;">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Type</label>
+                <select id="qc-type" class="form-select">
+                  <option value="task">Task</option>
+                  <option value="reminder">Reminder</option>
+                  <option value="note">Note</option>
+                  <option value="course">Course</option>
+                  <option value="lecture">Lecture</option>
+                  <option value="study_session">Study Session</option>
+                  <option value="goal">Goal</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Priority / Timeframe</label>
+                <select id="qc-priority" class="form-select">
+                  <option value="Medium">Medium</option>
+                  <option value="High">High</option>
+                  <option value="Urgent">Urgent</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
             </div>
-            <span style="font-size:0.7rem; padding:3px 8px; border-radius:999px; background:rgba(139,92,246,0.2); color:var(--purple-300);">${it.type}</span>
-          </a>
-        `).join('');
-      } catch (e) {}
-    }, 180);
+            <div class="form-group">
+              <label class="form-label">Title *</label>
+              <input type="text" id="qc-title" class="form-input" placeholder="What do you want to capture?" required>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Date</label>
+                <input type="date" id="qc-date" class="form-input">
+              </div>
+              <div class="form-group" id="qc-time-wrap">
+                <label class="form-label">Time / Duration (min)</label>
+                <div style="display:flex; gap:6px;">
+                  <input type="time" id="qc-time" class="form-input">
+                  <input type="number" id="qc-mins" class="form-input" value="30" min="5" max="480" style="width:84px;" title="Duration in minutes">
+                </div>
+              </div>
+            </div>
+            <div class="form-row" id="qc-extra-row" style="display:none;">
+              <div class="form-group" id="qc-course-wrap" style="display:none;">
+                <label class="form-label">Course</label>
+                <select id="qc-course" class="form-select"></select>
+              </div>
+              <div class="form-group" id="qc-subject-wrap" style="display:none;">
+                <label class="form-label">Subject</label>
+                <select id="qc-subject" class="form-select"></select>
+              </div>
+              <div class="form-group" id="qc-url-wrap" style="display:none;">
+                <label class="form-label">URL</label>
+                <input type="url" id="qc-url" class="form-input" placeholder="https://...">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category / Details</label>
+              <input type="text" id="qc-category" class="form-input" value="Personal" placeholder="Category (e.g. Study, Coding, Personal)">
+              <textarea id="qc-desc" class="form-textarea" rows="2" placeholder="Optional notes or details..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="qc-cancel-btn">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="qc-submit-btn"><i class="fa-solid fa-check"></i> Save to AIRA</button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  const modal = document.getElementById('quick-capture-modal');
+  const typeSel = document.getElementById('qc-type');
+  const extraRow = document.getElementById('qc-extra-row');
+  const courseWrap = document.getElementById('qc-course-wrap');
+  const subjectWrap = document.getElementById('qc-subject-wrap');
+  const urlWrap = document.getElementById('qc-url-wrap');
+
+  const syncFields = async () => {
+    const t = typeSel.value;
+    courseWrap.style.display = t === 'lecture' ? 'flex' : 'none';
+    subjectWrap.style.display = t === 'study_session' ? 'flex' : 'none';
+    urlWrap.style.display = (t === 'course' || t === 'lecture') ? 'flex' : 'none';
+    extraRow.style.display = (t === 'lecture' || t === 'study_session' || t === 'course') ? 'grid' : 'none';
+
+    if (t === 'lecture') {
+      const cSel = document.getElementById('qc-course');
+      if (cSel && !cSel.options.length) {
+        const list = await api.get('/api/courses').catch(() => []);
+        cSel.innerHTML = (list || []).map(c => `<option value="${c.id}">${c.name}</option>`).join('') || '<option value="">No courses found</option>';
+      }
+    } else if (t === 'study_session') {
+      const sSel = document.getElementById('qc-subject');
+      if (sSel && !sSel.options.length) {
+        const list = await api.get('/api/study/subjects').catch(() => []);
+        sSel.innerHTML = '<option value="">General Focus</option>' + (list || []).map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      }
+    }
+  };
+
+  window.openQuickCaptureModal = (presetType = 'task') => {
+    const dInput = document.getElementById('qc-date');
+    if (dInput && !dInput.value) dInput.value = new Date().toISOString().split('T')[0];
+    if (typeSel) typeSel.value = presetType;
+    syncFields();
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => document.getElementById('qc-title')?.focus(), 60);
+  };
+
+  typeSel?.addEventListener('change', syncFields);
+  document.querySelectorAll('[data-open-quick-capture]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.openQuickCaptureModal('task');
+    });
+  });
+
+  const closeQC = () => {
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+  };
+  document.getElementById('qc-close-btn')?.addEventListener('click', closeQC);
+  document.getElementById('qc-cancel-btn')?.addEventListener('click', closeQC);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeQC(); });
+
+  document.getElementById('qc-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('qc-submit-btn');
+    const payload = {
+      type: typeSel.value,
+      title: document.getElementById('qc-title').value.trim(),
+      description: document.getElementById('qc-desc').value.trim(),
+      date: document.getElementById('qc-date').value || null,
+      time: document.getElementById('qc-time').value || '',
+      duration_minutes: parseInt(document.getElementById('qc-mins').value, 10) || 30,
+      priority: document.getElementById('qc-priority').value,
+      category: document.getElementById('qc-category').value.trim() || 'Personal',
+      url: document.getElementById('qc-url').value.trim(),
+      course_id: document.getElementById('qc-course').value || null,
+      subject_id: document.getElementById('qc-subject').value || null,
+    };
+    if (!payload.title) return;
+    if (btn) btn.disabled = true;
+    try {
+      await api.post('/api/capture', payload);
+      showToast(`Saved ${payload.type.replace('_', ' ')} to AIRA`, 'success');
+      document.getElementById('qc-title').value = '';
+      document.getElementById('qc-desc').value = '';
+      closeQC();
+      window.dispatchEvent(new CustomEvent('aira:task-saved', { detail: payload }));
+      if (typeof window.loadDashboard === 'function') window.loadDashboard();
+    } catch (err) {
+      showToast(err.message || 'Quick capture failed', 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   });
 }
 

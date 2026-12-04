@@ -101,12 +101,15 @@ class SubjectResponse(SubjectBase):
 class StudySessionCreate(BaseModel):
     subject_id: Optional[str] = None
     task_id: Optional[str] = None
+    course_id: Optional[str] = None
+    lecture_id: Optional[str] = None
     start_time: Optional[str] = None
     end_time: Optional[str] = None
     duration_minutes: int = Field(..., ge=1)
     session_type: Optional[str] = "pomodoro" # pomodoro, custom, stopwatch
     notes: Optional[str] = ""
     completed: Optional[bool] = True
+    mark_task_completed: Optional[bool] = False
 
 class StudySessionResponse(BaseModel):
     id: str

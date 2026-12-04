@@ -34,7 +34,7 @@
     document.getElementById('st-weekly-bar').style.width = `${st.weekly_pct}%`;
     const weekRow = document.getElementById('st-week-row');
     weekRow.innerHTML = (st.weekly_tracker || []).map(w => `
-      <div onclick="inspectDay('${w.date}')" style="cursor:pointer; text-align:center; padding:10px 4px; border-radius:12px; border:1px solid ${w.is_today ? 'var(--cyan-400)' : 'var(--border)'}; background:${w.active ? 'rgba(139,92,246,0.2)' : 'rgba(255,255,255,0.03)'};">
+      <div onclick="inspectDay('${w.date}')" style="cursor:pointer; text-align:center; padding:10px 4px; border-radius:12px; border:1px solid ${w.is_today ? 'var(--cyan-400)' : 'var(--border)'}; background:${w.active ? 'rgba(139, 92, 246, 0.16)' : 'rgba(255,255,255,0.03)'};">
         <div style="font-size:0.72rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">${w.day.toUpperCase()}</div>
         <div style="font-size:1.1rem; color:${w.active ? 'var(--cyan-400)' : 'var(--text-dim)'};">
           <i class="fa-solid ${w.active ? 'fa-fire' : 'fa-minus'}"></i>
@@ -45,7 +45,7 @@
     // Achievements
     const achGrid = document.getElementById('st-achievements-grid');
     achGrid.innerHTML = (st.achievements || []).map(a => `
-      <div class="kpi-card" style="align-items:center; text-align:center; padding:18px; border-color:${a.unlocked ? 'rgba(34,211,238,0.45)' : 'var(--border)'}; opacity:${a.unlocked ? '1' : '0.6'};">
+      <div class="kpi-card" style="align-items:center; text-align:center; padding:18px; border-color:${a.unlocked ? 'rgba(34, 211, 238, 0.14)' : 'var(--border)'}; opacity:${a.unlocked ? '1' : '0.6'};">
         <div style="font-size:1.7rem; margin-bottom:6px; color:${a.unlocked ? 'var(--cyan-400)' : 'var(--text-dim)'};"><i class="fa-solid ${a.icon}"></i></div>
         <strong style="font-size:0.95rem;">${a.title}</strong>
         <span style="font-size:0.76rem; color:var(--text-muted);">${a.days} Day${a.days === 1 ? '' : 's'}</span>
@@ -70,7 +70,7 @@
     const sep = uidParam ? '&' : '?';
     const hm = await api.get(`/api/dashboard/streaks/heatmap${uidParam}${sep}year=${year}`);
     const grid = document.getElementById('st-yearly-heatmap');
-    const colors = ['rgba(255,255,255,0.05)', '#2E1065', '#5B21B6', '#7C3AED', '#22D3EE'];
+    const colors = ['#11101C', '#2E1065', '#5B21B6', '#7C3AED', '#22D3EE'];
     grid.innerHTML = (hm.days || []).map(d => `
       <div onclick="inspectDay('${d.date}')" title="${d.date}: ${d.count} qualifying activit${d.count === 1 ? 'y' : 'ies'}"
            style="width:13px; height:13px; border-radius:3px; cursor:pointer; background:${colors[d.level] || colors[0]}; border:${d.is_today ? '1.5px solid #22D3EE' : '1px solid rgba(255,255,255,0.04)'};"></div>

@@ -695,6 +695,102 @@ def generate_and_list_notifications(user_id: Optional[str] = None) -> List[Dict[
                     ex["exam_date"],
                 )
 
+    # Task due today & Overdue task alerts (respecting task_deadline_reminders)
+    if cfg.get("task_deadline_reminders", True):
+        all_tasks = db.get_tasks()
+        due_today = [t for t in all_tasks if not t.get("completed") and (t.get("task_date") or "")[:10] == today_str]
+        overdue = [t for t in all_tasks if not t.get("completed") and t.get("task_date") and str(t["task_date"])[:10] < today_str]
+        if due_today:
+            _ensure_notif_by_key(
+                uid,
+                f"tasks_due_{today_str}",
+                "task_due_today",
+                f"{len(due_today)} task(s) due today",
+                f"Next: {due_today[0].get('title', 'Pending task')}",
+                "my-day.html",
+                today_str,
+            )
+        if overdue:
+            _ensure_notif_by_key(
+                uid,
+                f"tasks_overdue_{today_str}",
+                "overdue_task",
+                f"{len(overdue)} overdue task(s)",
+                f"Needs attention: {overdue[0].get('title', 'Overdue task')}",
+                "tasks.html",
+                today_str,
+            )
+
+    # Upcoming lecture scheduled today
+    if cfg.get("course_lecture_reminders", True):
+        today_lecs = [
+            s for s in courses_db.get_course_schedule(user_id=uid)
+            if (s.get("scheduled_date") or "")[:10] == today_str and not s.get("completed")
+        ]
+        if today_lecs:
+            _ensure_notif_by_key(
+                uid,
+                f"lecture_today_{today_str}",
+                "upcoming_lecture",
+                f"{len(today_lecs)} course lecture(s) scheduled today",
+                f"Next lecture: {today_lecs[0].get('title', 'Course lecture')}",
+                "courses.html",
+                today_str,
+            )
+
+    # Revisions due & Scheduled study sessions
+    if cfg.get("revision_reminders", True):
+        revs = study_planner_db.get_revisions_grouped(user_id=uid)
+        due_revs = (revs.get("overdue") or []) + (revs.get("today") or [])
+        if due_revs:
+            _ensure_notif_by_key(
+                uid,
+                f"rev_due_{today_str}",
+                "revision_due",
+                f"{len(due_revs)} revision(s) due",
+                f"{due_revs[0].get('subject_name', '')}: {due_revs[0].get('chapter_title', '')}",
+                "study.html#study-planner-hub",
+                today_str,
+            )
+
+    today_plans = [p for p in study_planner_db.get_study_plans(user_id=uid) if (p.get("planned_date") or "")[:10] == today_str and not p.get("completed")]
+    if today_plans:
+        _ensure_notif_by_key(
+            uid,
+            f"study_sess_{today_str}",
+            "scheduled_study_session",
+            f"{len(today_plans)} study session(s) planned today",
+            f"{today_plans[0].get('subject_name', '')}: {today_plans[0].get('chapter_title', '')}",
+            "study.html",
+            today_str,
+        )
+
+    yesterday_str = (now_dt.date() - timedelta(days=1)).isoformat()
+    y_unfinished = [t for t in get_plan_tasks_for_date(yesterday_str, user_id=uid) if t.get("status") != "Completed"]
+    if y_unfinished:
+        _ensure_notif_by_key(
+            uid,
+            f"missed_act_{today_str}",
+            "missed_activity",
+            f"{len(y_unfinished)} missed item(s) from yesterday",
+            f"Review or reschedule '{y_unfinished[0].get('title', '')}' in My Day.",
+            "my-day.html",
+            today_str,
+        )
+
+    # Weekly review available notification (week-keyed deduplication)
+    iso_year, iso_week, _ = now_dt.isocalendar()
+    if now_dt.weekday() in (5, 6, 0):
+        _ensure_notif_by_key(
+            uid,
+            f"weekly_rev_{iso_year}_W{iso_week:02d}",
+            "weekly_review",
+            "Weekly Productivity Review Available",
+            "Review this week's tasks, study hours, lectures, and habits.",
+            "weekly-review.html",
+            today_str,
+        )
+
     if _sb_ready("notifications"):
         return get_supabase_client().table("notifications").select("*").eq("user_id", uid).order("created_at", desc=True).limit(30).execute().data or []
 
@@ -707,6 +803,21 @@ def generate_and_list_notifications(user_id: Optional[str] = None) -> List[Dict[
     for r in rows:
         r["is_read"] = bool(r.get("is_read"))
     return rows
+
+
+def mark_all_notifications_read(user_id: Optional[str] = None) -> int:
+    uid = get_effective_user_id(user_id)
+    if _sb_ready("notifications"):
+        res = get_supabase_client().table("notifications").update({"is_read": True}).eq("user_id", uid).eq("is_read", False).execute()
+        return len(res.data or [])
+    init_daily_tables()
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("UPDATE notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0", (uid,))
+    cnt = cur.rowcount
+    conn.commit()
+    conn.close()
+    return cnt
 
 
 def mark_notification_read(notif_id: str, user_id: Optional[str] = None) -> bool:

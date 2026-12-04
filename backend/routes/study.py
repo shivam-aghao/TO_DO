@@ -6,7 +6,8 @@ from backend.models.schemas import (
     StudySessionCreate, StudySessionResponse,
     StudyGoalCreate, StudyGoalUpdate, StudyGoalResponse
 )
-from backend.database import db, study_planner_db
+from backend.database import db, study_planner_db, courses_db
+from backend.database.auth_context import get_effective_user_id
 from backend.services import study_service
 
 router = APIRouter(prefix="/api/study", tags=["Study Mode"])
@@ -79,6 +80,20 @@ def get_study_sessions(
 @router.post("/sessions", response_model=StudySessionResponse, status_code=201)
 def create_study_session(session: StudySessionCreate):
     created = db.create_study_session(session.model_dump())
+    if session.course_id:
+        try:
+            uid = get_effective_user_id()
+            courses_db._log_history(
+                uid,
+                session.course_id,
+                session.lecture_id,
+                "focus_session",
+                int(created.get("duration_minutes") or session.duration_minutes),
+                "",
+                session.notes or "Completed Focus Mode session",
+            )
+        except Exception:
+            pass
     return created
 
 @router.get("/sessions/{session_id}", response_model=StudySessionResponse)

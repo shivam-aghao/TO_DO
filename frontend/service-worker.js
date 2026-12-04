@@ -1,8 +1,10 @@
 /* AIRA Service Worker — Safe Static Asset Caching & Offline Fallback (Phase 2) */
-const CACHE_VERSION = 'aira-static-v20261201f';
+const CACHE_VERSION = 'aira-static-v20261204arise';
 const PRECACHE_ASSETS = [
   '/offline.html',
   '/manifest.json',
+  '/assets/logo.png',
+  '/assets/logo-mark.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png'
 ];

@@ -15,6 +15,7 @@ let pomodoroSettings = {
 let customDurationMinutes = 45;
 let timerSecondsRemaining = 25 * 60;
 let stopwatchSecondsElapsed = 0;
+let activeFocusSeconds = 0; // Counts ONLY active running focus seconds (never paused time!)
 let timerInterval = null;
 let currentSessionStartTime = null;
 
@@ -27,6 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupFocusMode();
   setupSubjectAndGoalModals();
   loadStudySubjects();
+  loadStudyCourses();
   loadLinkedTasksDropdown();
   loadStudyDashboard();
   loadSubjectProgress();
@@ -134,10 +136,14 @@ function startTimer() {
   timerInterval = setInterval(() => {
     if (timerMode === 'stopwatch') {
       stopwatchSecondsElapsed++;
+      activeFocusSeconds++;
       renderClockDisplay(stopwatchSecondsElapsed);
     } else {
       if (timerSecondsRemaining > 0) {
         timerSecondsRemaining--;
+        if (!(timerMode === 'pomodoro' && (pomodoroPhase === 'short_break' || pomodoroPhase === 'long_break'))) {
+          activeFocusSeconds++;
+        }
         renderClockDisplay(timerSecondsRemaining);
       } else {
         // Countdown reached zero!
@@ -157,6 +163,7 @@ function resetTimer() {
   clearInterval(timerInterval);
   timerState = 'stopped';
   stopwatchSecondsElapsed = 0;
+  activeFocusSeconds = 0;
   currentSessionStartTime = null;
 
   if (timerMode === 'pomodoro') {
@@ -219,34 +226,27 @@ async function finishSession(completedNormally = true) {
   const now = new Date();
   const startTime = currentSessionStartTime || new Date(now.getTime() - 25 * 60000);
 
-  // Compute duration in minutes
-  let durationMinutes = 0;
-  if (timerMode === 'stopwatch') {
-    durationMinutes = Math.max(1, Math.round(stopwatchSecondsElapsed / 60));
-  } else if (timerMode === 'pomodoro') {
-    const totalSec = pomodoroSettings.study * 60;
-    const elapsedSec = totalSec - timerSecondsRemaining;
-    durationMinutes = Math.max(1, Math.round(elapsedSec / 60));
-  } else {
-    const totalSec = customDurationMinutes * 60;
-    const elapsedSec = totalSec - timerSecondsRemaining;
-    durationMinutes = Math.max(1, Math.round(elapsedSec / 60));
-  }
+  // Compute actual duration strictly from active focus seconds (never paused time!)
+  const durationMinutes = Math.max(1, Math.round(activeFocusSeconds / 60));
 
   const subjectSelect = document.getElementById('timer-subject-select');
+  const courseSelect = document.getElementById('timer-course-select');
   const taskSelect = document.getElementById('timer-task-select');
 
   const subjectId = subjectSelect ? subjectSelect.value || null : null;
+  const courseId = courseSelect ? courseSelect.value || null : null;
   const taskId = taskSelect ? taskSelect.value || null : null;
+  const courseName = courseSelect && courseSelect.selectedIndex > 0 ? courseSelect.options[courseSelect.selectedIndex].text : '';
 
   const payload = {
     subject_id: subjectId,
+    course_id: courseId,
     task_id: taskId,
     start_time: startTime.toISOString(),
     end_time: now.toISOString(),
     duration_minutes: durationMinutes,
     session_type: timerMode,
-    notes: `Completed ${timerMode} study session`,
+    notes: `Completed ${timerMode} focus session` + (courseName ? ` (${courseName})` : ''),
     completed: completedNormally,
     mark_task_completed: Boolean(taskId)
   };
@@ -416,6 +416,17 @@ function syncFocusModeDetails() {
 }
 
 // --- SESSION CELEBRATION MODAL ---
+
+async function loadStudyCourses() {
+  try {
+    const courses = await api.get('/api/courses').catch(() => []);
+    const sel = document.getElementById('timer-course-select');
+    if (sel) {
+      sel.innerHTML = '<option value="">-- Optional Link to Course --</option>' +
+        (courses || []).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    }
+  } catch (_) {}
+}
 
 function showSessionCelebrationModal(session) {
   const modal = document.getElementById('session-complete-modal');

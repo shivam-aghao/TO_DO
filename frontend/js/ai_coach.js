@@ -160,12 +160,12 @@
     if (!box) return;
     const div = document.createElement('div');
     const bg = kind === 'user'
-      ? 'rgba(139,92,246,0.14)'
-      : (kind === 'error' ? 'rgba(239,68,68,0.1)' : 'rgba(34,211,238,0.08)');
+      ? 'rgba(139, 92, 246, 0.14)'
+      : (kind === 'error' ? 'rgba(239,68,68,0.1)' : 'rgba(34, 211, 238, 0.08)');
     const border = kind === 'user'
-      ? 'rgba(139,92,246,0.3)'
-      : (kind === 'error' ? 'rgba(239,68,68,0.3)' : 'rgba(34,211,238,0.22)');
-    const nameColor = kind === 'user' ? '#C4B5FD' : (kind === 'error' ? '#FCA5A5' : '#22D3EE');
+      ? 'rgba(139, 92, 246, 0.32)'
+      : (kind === 'error' ? 'rgba(239,68,68,0.3)' : 'rgba(34, 211, 238, 0.25)');
+    const nameColor = kind === 'user' ? '#C4B5FD' : (kind === 'error' ? '#FCA5A5' : '#67E8F9');
 
     div.style.cssText = `padding:10px 12px; border-radius:10px; background:${bg}; border:1px solid ${border}; font-size:0.84rem; color:#E2E8F0; white-space:pre-line; line-height:1.45;`;
     div.innerHTML = `<strong style="color:${nameColor};">${escapeHtml(sender)}:</strong> ${escapeHtml(text)}`;
@@ -186,10 +186,10 @@
 
     wrap.style.display = 'block';
     list.innerHTML = pendingSuggestions.map((item, idx) => `
-      <div class="ai-sug-row" data-idx="${idx}" style="padding:12px; border-radius:10px; background:rgba(15,23,42,0.85); border:1px solid ${item._saved ? 'rgba(16,185,129,0.4)' : 'rgba(139,92,246,0.28)'}; display:flex; flex-direction:column; gap:8px;">
+      <div class="ai-sug-row" data-idx="${idx}" style="padding:12px; border-radius:10px; background:var(--bg-primary); border:1px solid ${item._saved ? 'rgba(16,185,129,0.4)' : 'rgba(139, 92, 246, 0.28)'}; display:flex; flex-direction:column; gap:8px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(139,92,246,0.2); color:#C4B5FD; text-transform:uppercase;">
+            <span style="font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(139, 92, 246, 0.22); color:#C4B5FD; text-transform:uppercase;">
               AI Suggested • ${escapeHtml(item.kind || 'study_plan')}
             </span>
             <strong style="color:#F8FAFC; font-size:0.88rem;">${escapeHtml(item.subject_name)}</strong>

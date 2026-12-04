@@ -74,8 +74,17 @@ def init_productivity_tables():
 # HABIT TRACKER CRUD & STREAK CALCULATIONS
 # ==============================================================================
 
-def _compute_habit_stats(habits: List[Dict[str, Any]], logs_by_habit: Dict[str, set]) -> List[Dict[str, Any]]:
-    today = date.today()
+def _user_today_date(uid: str) -> date:
+    try:
+        from backend.database import daily_review_db
+        cfg = daily_review_db.get_notification_settings(uid)
+        return daily_review_db._now_in_tz(cfg.get("timezone") or "Asia/Kolkata").date()
+    except Exception:
+        return date.today()
+
+
+def _compute_habit_stats(habits: List[Dict[str, Any]], logs_by_habit: Dict[str, set], today: Optional[date] = None) -> List[Dict[str, Any]]:
+    today = today or date.today()
     today_str = today.isoformat()
     start_of_week = today - timedelta(days=today.weekday())
     week_dates = [(start_of_week + timedelta(days=i)).isoformat() for i in range(7)]
@@ -100,31 +109,35 @@ def _compute_habit_stats(habits: List[Dict[str, Any]], logs_by_habit: Dict[str, 
 
 
 def get_habits() -> List[Dict[str, Any]]:
+    uid = get_effective_user_id()
+    user_today = _user_today_date(uid)
     client = get_supabase_client()
     if client:
         try:
-            h_res = client.table("habits").select("*").eq("user_id", get_effective_user_id()).order("created_at").execute()
+            h_res = client.table("habits").select("*").eq("user_id", uid).order("created_at").execute()
             habits = h_res.data or []
-            l_res = client.table("habit_logs").select("habit_id, log_date, completed").eq("completed", True).execute()
+            habit_ids = [h["id"] for h in habits]
             logs_by_habit: Dict[str, set] = {}
-            for r in (l_res.data or []):
-                d = (r.get("log_date") or "")[:10]
-                if d:
-                    logs_by_habit.setdefault(r["habit_id"], set()).add(d)
-            return _compute_habit_stats(habits, logs_by_habit)
+            if habit_ids:
+                l_res = client.table("habit_logs").select("habit_id, log_date, completed").in_("habit_id", habit_ids).eq("completed", True).execute()
+                for r in (l_res.data or []):
+                    d = (r.get("log_date") or "")[:10]
+                    if d:
+                        logs_by_habit.setdefault(r["habit_id"], set()).add(d)
+            return _compute_habit_stats(habits, logs_by_habit, today=user_today)
         except Exception:
             pass
 
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("SELECT * FROM habits ORDER BY created_at ASC")
+    cur.execute("SELECT * FROM habits WHERE user_id = ? OR (user_id IS NULL AND ? = ?) ORDER BY created_at ASC", (uid, uid, settings.DEFAULT_USER_ID))
     habits = [dict(r) for r in cur.fetchall()]
     logs_by_habit = {}
     for h in habits:
         cur.execute("SELECT log_date FROM habit_logs WHERE habit_id = ? AND completed = 1 ORDER BY log_date DESC", (h["id"],))
         logs_by_habit[h["id"]] = set(r[0] for r in cur.fetchall())
     conn.close()
-    return _compute_habit_stats(habits, logs_by_habit)
+    return _compute_habit_stats(habits, logs_by_habit, today=user_today)
 
 
 def create_habit(data: Dict[str, Any]) -> Dict[str, Any]:
@@ -157,7 +170,8 @@ def create_habit(data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def toggle_habit_log(habit_id: str, log_date: Optional[str] = None) -> Dict[str, Any]:
-    ldate = log_date or date.today().isoformat()
+    uid = get_effective_user_id()
+    ldate = log_date or _user_today_date(uid).isoformat()
     client = get_supabase_client()
     if client:
         existing = client.table("habit_logs").select("id, completed").eq("habit_id", habit_id).eq("log_date", ldate).limit(1).execute()

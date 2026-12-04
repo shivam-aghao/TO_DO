@@ -248,7 +248,7 @@
     wrap.innerHTML = list.map(l => {
       const isDone = l.status === 'Completed';
       return `
-        <div style="padding:10px 12px; border-radius:10px; background:rgba(15,23,42,0.8); border:1px solid ${isDone ? 'rgba(16,185,129,0.35)' : 'var(--border)'}; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div style="padding:10px 12px; border-radius:10px; background:rgba(11, 16, 32, 0.85); border:1px solid ${isDone ? 'rgba(16,185,129,0.35)' : 'var(--border)'}; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
           <div>
             <strong style="color:#F8FAFC;">#${l.lecture_number} ${esc(l.title)}</strong>
             <div style="font-size:0.76rem; color:var(--text-muted);">
@@ -652,9 +652,9 @@
       if (mWrap) {
         const matches = smartCache.matches || [];
         mWrap.innerHTML = matches.length ? matches.map(m => {
-          const stColor = m.match_status === 'Completed' ? '#34D399' : (m.match_status === 'Confirmed' ? '#22D3EE' : (m.match_status === 'Partially Covered' ? '#FBBF24' : '#C4B5FD'));
+          const stColor = m.match_status === 'Completed' ? '#34D399' : (m.match_status === 'Confirmed' ? '#22D3EE' : (m.match_status === 'Partially Covered' ? '#FBBF24' : '#F8FAFC'));
           return `
-            <div style="padding:12px; border-radius:10px; background:rgba(15,23,42,0.82); border:1px solid var(--border); display:flex; flex-direction:column; gap:8px;">
+            <div style="padding:12px; border-radius:10px; background:rgba(11, 16, 32, 0.85); border:1px solid var(--border); display:flex; flex-direction:column; gap:8px;">
               <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
                 <div>
                   <span style="font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,0.06); color:${stColor};">${esc(m.match_status)}</span>
@@ -681,7 +681,7 @@
       if (pWrap) {
         const blocks = smartCache.combined_planner_blocks || [];
         pWrap.innerHTML = blocks.length ? blocks.map(b => `
-          <div style="padding:8px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid ${b.kind === 'combined_overlap' ? 'rgba(34,211,238,0.28)' : 'var(--border)'};">
+          <div style="padding:8px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid ${b.kind === 'combined_overlap' ? 'rgba(34, 211, 238, 0.14)' : 'var(--border)'};">
             <strong style="color:${b.kind === 'combined_overlap' ? 'var(--cyan-300)' : '#E2E8F0'};">${b.kind === 'combined_overlap' ? 'Combined Block' : 'DBMS Exam Task'}</strong>: ${esc(b.title)} (${b.estimated_minutes}m)
           </div>
         `).join('') : '<div style="color:var(--text-muted);">No pending combined blocks.</div>';

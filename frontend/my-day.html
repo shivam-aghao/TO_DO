@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIRA — My Day</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261202ms2">
+  <link rel="stylesheet" href="css/dashboard.css?v=20261202ms2">
+  <link rel="stylesheet" href="css/responsive.css?v=20261202ms2">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <meta name="theme-color" content="#080B16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <a href="dashboard.html" class="brand">
+          <div class="brand-icon"><img src="/assets/logo-mark.png" alt="AIRA" class="brand-icon-img"></div>
+          <div class="brand-info">
+            <span class="brand-title">AIRA</span>
+            <span class="brand-subtitle">Productivity System</span>
+          </div>
+        </a>
+        <button type="button" class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="Collapse Sidebar" aria-label="Collapse Sidebar">
+          <i class="fa-solid fa-angles-left"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="sidebar-group" data-group="WORKSPACE">
+          <button type="button" class="sidebar-group-toggle" aria-expanded="true"><span>WORKSPACE</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="sidebar-group-items">
+          <a href="dashboard.html" class="nav-link" data-tooltip="Dashboard">
+            <i class="fa-solid fa-table-cells-large"></i>
+            <span>Dashboard</span>
+          </a>
+          <a href="my-day.html" class="nav-link active" data-tooltip="My Day">
+            <i class="fa-solid fa-sun"></i>
+            <span>My Day</span>
+          </a>
+          <a href="tasks.html" class="nav-link" data-tooltip="Tasks">
+            <i class="fa-regular fa-square-check"></i>
+            <span>Tasks</span>
+          </a>
+          <a href="calendar.html" class="nav-link" data-tooltip="Calendar">
+            <i class="fa-regular fa-calendar"></i>
+            <span>Calendar</span>
+          </a>
+          </div>
+        </div>
+        <div class="sidebar-group" data-group="LEARNING">
+          <button type="button" class="sidebar-group-toggle" aria-expanded="true"><span>LEARNING</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="sidebar-group-items">
+          <a href="courses.html" class="nav-link" data-tooltip="My Courses">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>My Courses</span>
+          </a>
+          <a href="study.html#study-planner-hub" class="nav-link" data-tooltip="Study Planner">
+            <i class="fa-solid fa-book-bookmark"></i>
+            <span>Study Planner</span>
+          </a>
+          <a href="exams.html" class="nav-link" data-tooltip="Semester Exams">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Semester Exams</span>
+          </a>
+          <a href="practicals.html" class="nav-link" data-tooltip="Practicals">
+            <i class="fa-solid fa-flask"></i>
+            <span>Practicals</span>
+          </a>
+          <a href="study.html" class="nav-link" data-tooltip="Study Sessions">
+            <i class="fa-regular fa-circle-play"></i>
+            <span>Study Sessions</span>
+          </a>
+          </div>
+        </div>
+        <div class="sidebar-group" data-group="INSIGHTS">
+          <button type="button" class="sidebar-group-toggle" aria-expanded="true"><span>INSIGHTS</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="sidebar-group-items">
+          <a href="analytics.html" class="nav-link" data-tooltip="Analytics">
+            <i class="fa-solid fa-chart-column"></i>
+            <span>Analytics</span>
+          </a>
+          <a href="habits.html" class="nav-link" data-tooltip="Habit Tracker">
+            <i class="fa-solid fa-repeat"></i>
+            <span>Habit Tracker</span>
+          </a>
+          <a href="streaks.html" class="nav-link" data-tooltip="Streaks">
+            <i class="fa-solid fa-fire"></i>
+            <span>Streaks</span>
+          </a>
+          <a href="weekly-review.html" class="nav-link" data-tooltip="Weekly Review">
+            <i class="fa-solid fa-calendar-week"></i>
+            <span>Weekly Review</span>
+          </a>
+          </div>
+        </div>
+        <div class="sidebar-group" data-group="PERSONAL">
+          <button type="button" class="sidebar-group-toggle" aria-expanded="true"><span>PERSONAL</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="sidebar-group-items">
+          <a href="notes.html" class="nav-link" data-tooltip="Notes">
+            <i class="fa-regular fa-file-lines"></i>
+            <span>Notes</span>
+          </a>
+          <a href="goals.html" class="nav-link" data-tooltip="Goals">
+            <i class="fa-solid fa-bullseye"></i>
+            <span>Goals</span>
+          </a>
+          <a href="history.html" class="nav-link" data-tooltip="History">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>History</span>
+          </a>
+          <a href="settings.html" class="nav-link" data-tooltip="Settings">
+            <i class="fa-solid fa-gear"></i>
+            <span>Settings</span>
+          </a>
+          </div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-mini">
+          <div class="avatar">S</div>
+          <div class="user-info">
+            <span class="user-name" id="sidebar-user-name">Shivam</span>
+            <span class="user-status">AIRA Productivity OS</span>
+          </div>
+          <button class="btn-logout" id="logout-btn" title="Sign Out" aria-label="Sign Out" style="background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 6px; margin-left: auto; transition: var(--transition);">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu"><i class="fa-solid fa-bars"></i></button>
+          <div class="topbar-page-badge"><i class="fa-solid fa-sun"></i><span>My Day</span></div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="topbar-search-trigger" id="global-search-trigger" title="Global Search & Quick Capture (Ctrl+K)" aria-label="Global Search">
+            <span class="topbar-search-left"><i class="fa-solid fa-magnifying-glass"></i><span class="topbar-search-text">Search or Quick Capture...</span></span>
+            <kbd class="search-shortcut-hint">Ctrl + K</kbd>
+          </button>
+          <button type="button" class="btn-icon-btn" title="Notifications" style="position:relative;" aria-label="Notifications"><i class="fa-regular fa-bell"></i><span class="topbar-notif-dot"></span></button>
+          <button type="button" class="btn btn-secondary btn-sm" id="md-smart-plan-btn"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>Smart Plan</span></button>
+          <button type="button" class="btn btn-primary btn-sm" id="md-quick-capture-btn" data-open-quick-capture><i class="fa-solid fa-plus"></i> <span>Quick Add</span></button>
+          <a href="settings.html" class="avatar" title="Profile &amp; Settings" style="width:36px;height:36px;font-size:0.85rem;text-decoration:none;cursor:pointer;">S</a>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="dashboard-root" id="my-day-root">
+          <!-- A. Today's Overview -->
+          <section class="hero-section" style="padding-top: 4px;">
+            <div class="hero-content">
+              <div class="hero-eyebrow"><i class="fa-solid fa-sun"></i> Central Daily Command Center</div>
+              <h1 class="hero-title" id="md-greeting">Good Morning</h1>
+              <p class="hero-subtitle" id="md-date-sub">Loading today's workspace...</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-secondary btn-sm" id="md-refresh-btn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+              <a href="study.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-stopwatch"></i> Start Focus Timer</a>
+            </div>
+          </section>
+
+          <div class="kpi-grid" id="md-overview-kpis">
+            <div class="kpi-card"><span class="kpi-label">Daily Score</span><strong class="kpi-value" id="md-kpi-score">--%</strong><span class="kpi-sub" id="md-kpi-score-sub">Based on today's activity</span></div>
+            <div class="kpi-card"><span class="kpi-label">Today's Tasks</span><strong class="kpi-value" id="md-kpi-tasks">0 / 0</strong><span class="kpi-sub" id="md-kpi-remaining">0 remaining</span></div>
+            <div class="kpi-card"><span class="kpi-label">Planned Time</span><strong class="kpi-value" id="md-kpi-planned">0m</strong><span class="kpi-sub">Scheduled work &amp; study</span></div>
+            <div class="kpi-card"><span class="kpi-label">Actual Study Time</span><strong class="kpi-value" id="md-kpi-study">0m</strong><span class="kpi-sub" id="md-kpi-focus-sessions">0 focus sessions</span></div>
+          </div>
+
+          <!-- F. Next Best Action + E. Daily Progress -->
+          <div class="dashboard-main-row" style="display:grid; grid-template-columns: 1.4fr 1fr; gap: 18px;">
+            <div class="dashboard-card" id="md-nba-card">
+              <div class="card-title-row">
+                <h3 class="card-title"><i class="fa-solid fa-compass"></i> Next Best Action</h3>
+                <span class="badge-subject" id="md-nba-source">Live Data</span>
+              </div>
+              <div id="md-nba-body" style="color:var(--text-secondary); font-size:0.9rem;">Analyzing your real tasks, lectures, and exams...</div>
+            </div>
+
+            <div class="dashboard-card" id="md-progress-card">
+              <div class="card-title-row">
+                <h3 class="card-title"><i class="fa-solid fa-chart-simple"></i> Daily Progress</h3>
+                <strong id="md-progress-pct" style="color:var(--ms-platinum);">0%</strong>
+              </div>
+              <div style="height:10px; border-radius:999px; background:rgba(17,22,42,0.9); border:1px solid var(--border); overflow:hidden; margin:10px 0;">
+                <div id="md-progress-fill" style="height:100%; width:0%; background:linear-gradient(90deg, #8B5CF6, #22D3EE); transition:width 0.3s ease;"></div>
+              </div>
+              <div id="md-progress-meta" style="font-size:0.82rem; color:var(--text-muted);">0 of 0 planned activities completed</div>
+            </div>
+          </div>
+
+          <!-- Smart Daily Planner Review / Conflict Panel (collapsible when requested) -->
+          <div class="dashboard-card" id="md-smart-planner-panel" style="display:none;">
+            <div class="card-title-row">
+              <h3 class="card-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Smart Daily Plan Proposal</h3>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <label style="font-size:0.78rem; color:var(--text-muted);">Available Hours:</label>
+                <input type="number" id="md-avail-hours" class="form-input" value="6" min="1" max="16" step="0.5" style="width:74px; padding:5px 8px;">
+                <button type="button" class="btn btn-secondary btn-sm" id="md-regen-plan-btn">Re-generate</button>
+                <button type="button" class="btn btn-primary btn-sm" id="md-approve-plan-btn"><i class="fa-solid fa-check"></i> Approve &amp; Save Plan</button>
+                <button type="button" class="modal-close" id="md-close-planner-btn" aria-label="Close">&times;</button>
+              </div>
+            </div>
+            <div id="md-planner-capacity" style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:10px;"></div>
+            <div id="md-planner-conflicts" style="display:none; padding:10px 14px; border-radius:10px; border:1px solid rgba(245,158,11,0.45); background:rgba(245,158,11,0.08); margin-bottom:12px; font-size:0.82rem;"></div>
+            <div id="md-planner-items" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <!-- B. Today's Tasks & C. Today's Learning & D. Reminders -->
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px;">
+            <div class="dashboard-card">
+              <div class="card-title-row">
+                <h3 class="card-title"><i class="fa-regular fa-square-check"></i> Today's Tasks</h3>
+                <button type="button" class="btn btn-secondary btn-sm" data-open-task-modal>+ Task</button>
+              </div>
+              <div id="md-tasks-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <div class="dashboard-card">
+              <div class="card-title-row">
+                <h3 class="card-title"><i class="fa-solid fa-graduation-cap"></i> Today's Learning</h3>
+                <a href="courses.html" class="btn btn-secondary btn-sm">Courses</a>
+              </div>
+              <div id="md-learning-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <div class="dashboard-card">
+              <div class="card-title-row">
+                <h3 class="card-title"><i class="fa-regular fa-bell"></i> Today's Reminders</h3>
+                <a href="exams.html" class="btn btn-secondary btn-sm">Exams</a>
+              </div>
+              <div id="md-reminders-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+          </div>
+
+          <!-- AIRA AI Productivity Coach -->
+          <div class="dashboard-card" id="ai-study-coach-card">
+            <div class="card-title-row" style="flex-wrap:wrap; gap:10px;">
+              <div>
+                <h3 class="card-title" style="margin:0;"><i class="fa-solid fa-wand-magic-sparkles"></i> AIRA AI Productivity Coach</h3>
+                <div style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;">Analyzes your real tasks, overdue items, courses, exams, revisions, habits &amp; weekly execution.</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <label style="font-size:0.76rem; color:var(--text-secondary); display:flex; align-items:center; gap:6px;">
+                  Daily hrs:
+                  <input type="number" id="ai-daily-hours" class="form-input" value="4" min="0.5" max="16" step="0.5" style="width:68px; padding:4px 8px; font-size:0.8rem;">
+                </label>
+                <span id="ai-coach-status-badge" class="badge-subject">Checking AI status...</span>
+              </div>
+            </div>
+            <div id="ai-coach-prompts" style="display:flex; flex-wrap:wrap; gap:7px; margin:12px 0;"></div>
+            <div id="ai-coach-error" style="display:none; margin-bottom:12px; padding:10px 14px; border-radius:10px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#FCA5A5; font-size:0.84rem;"></div>
+            <div id="ai-coach-messages" style="display:flex; flex-direction:column; gap:10px; max-height:280px; overflow-y:auto; padding:12px; border-radius:12px; background:rgba(15,23,34,0.8); border:1px solid var(--border); margin-bottom:12px;">
+              <div style="font-size:0.84rem; color:var(--text-secondary);"><strong>AIRA Coach:</strong> Ask what to do today, which tasks are overdue, how productive your week was, or how to organize tomorrow.</div>
+            </div>
+            <form id="ai-coach-form" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <input type="text" id="ai-coach-input" class="form-input" placeholder="Ask AIRA AI Productivity Coach..." style="flex:1; min-width:220px;" required>
+              <button type="submit" class="btn btn-primary" id="ai-coach-send-btn"><i class="fa-solid fa-paper-plane"></i> Ask Coach</button>
+            </form>
+            <div id="ai-coach-preview-wrap" style="display:none; margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                <span style="font-size:0.86rem; font-weight:800; color:var(--text-primary);">Suggested Plan Preview (Accept, Edit, or Reject)</span>
+                <button type="button" class="btn btn-primary btn-sm" id="ai-coach-accept-all-btn"><i class="fa-solid fa-check-double"></i> Accept All &amp; Save</button>
+              </div>
+              <div id="ai-coach-recommendations-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+            <div id="ai-coach-usage" style="display:none; margin-top:10px; font-size:0.74rem; color:var(--text-muted); text-align:right;"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="js/api.js?v=20261201d"></script>
+  <script src="js/auth.js?v=20261201d"></script>
+  <script src="js/common.js?v=20261202ms2"></script>
+  <script src="js/realtime.js?v=20261201k"></script>
+  <script src="js/my-day.js?v=20261202ms" defer></script>
+  <script src="js/ai_coach.js?v=20261202ms" defer></script>
+  <script src="js/pwa.js?v=20261201f"></script>
+</body>
+</html>

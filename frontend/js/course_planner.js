@@ -42,12 +42,12 @@
           ${statusBadge}
         </div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-bottom:14px;">
-          <div style="padding:10px 12px; border-radius:10px; background:rgba(139,92,246,0.09); border:1px solid rgba(139,92,246,0.25);">
+          <div style="padding:10px 12px; border-radius:10px; background:rgba(139, 92, 246, 0.16); border:1px solid rgba(139, 92, 246, 0.16);">
             <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Web Dev Today</div>
             <div style="font-weight:800; font-size:1.05rem; color:#F8FAFC;">${wd.today_completed_count}/${wd.today_target_count} Lectures</div>
             <div style="font-size:0.74rem; color:var(--cyan-300);">${wd.completed_lectures}/${wd.total_lectures} total (${wd.completion_pct}%)</div>
           </div>
-          <div style="padding:10px 12px; border-radius:10px; background:rgba(34,211,238,0.08); border:1px solid rgba(34,211,238,0.22);">
+          <div style="padding:10px 12px; border-radius:10px; background:rgba(34, 211, 238, 0.14); border:1px solid rgba(34, 211, 238, 0.14);">
             <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Semester Topics Today</div>
             <div style="font-weight:800; font-size:1.05rem; color:#F8FAFC;">${(b.today_plans || []).length} Planned</div>
             <div style="font-size:0.74rem; color:var(--text-secondary);">${b.pending_chapters || 0} chapters remaining</div>
@@ -160,7 +160,7 @@
     wrap.innerHTML = filtered.map(l => {
       const isDone = l.status === 'Completed';
       return `
-        <div style="padding:10px 12px; border-radius:10px; background:rgba(15,23,42,0.8); border:1px solid ${isDone ? 'rgba(16,185,129,0.3)' : 'var(--border)'}; display:flex; flex-direction:column; gap:8px;">
+        <div style="padding:10px 12px; border-radius:10px; background:rgba(11, 16, 32, 0.85); border:1px solid ${isDone ? 'rgba(16,185,129,0.3)' : 'var(--border)'}; display:flex; flex-direction:column; gap:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:210px;">
               <span style="font-weight:800; color:var(--cyan-400); font-size:0.8rem;">#${l.lecture_number}</span>

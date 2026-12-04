@@ -22,6 +22,7 @@ def init_db():
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS tasks (
         id TEXT PRIMARY KEY,
+        user_id TEXT,
         title TEXT NOT NULL,
         description TEXT DEFAULT '',
         task_date TEXT NOT NULL,
@@ -161,6 +162,17 @@ def init_db():
             )
 
     conn.commit()
+    for tbl in ("tasks", "subjects", "daily_productivity"):
+        try:
+            cursor.execute(f"ALTER TABLE {tbl} ADD COLUMN user_id TEXT")
+            conn.commit()
+        except Exception:
+            pass
+    try:
+        cursor.execute("UPDATE tasks SET user_id = ? WHERE user_id IS NULL", (settings.DEFAULT_USER_ID,))
+        conn.commit()
+    except Exception:
+        pass
     conn.close()
 
 # Initialize upon import
@@ -243,20 +255,22 @@ def _from_supabase_task(row: Dict[str, Any], local_meta: Optional[Dict[str, Any]
 
 def _cache_task_sqlite(task: Dict[str, Any]):
     try:
+        uid = get_effective_user_id(task.get("user_id"))
         conn = get_connection()
         cursor = conn.cursor()
         cursor.execute("""
         INSERT OR REPLACE INTO tasks (
-            id, title, description, task_date, due_date, start_time, end_time,
+            id, user_id, title, description, task_date, due_date, start_time, end_time,
             priority, category, status, completed, completed_at, is_focus,
             is_recurring, recurrence_rule, notes, position, created_at, updated_at
         ) VALUES (
-            :id, :title, :description, :task_date, :due_date, :start_time, :end_time,
+            :id, :user_id, :title, :description, :task_date, :due_date, :start_time, :end_time,
             :priority, :category, :status, :completed, :completed_at, :is_focus,
             :is_recurring, :recurrence_rule, :notes, :position, :created_at, :updated_at
         )
         """, {
             **task,
+            "user_id": uid,
             "completed": 1 if task.get("completed") else 0,
             "is_focus": 1 if task.get("is_focus") else 0,
             "is_recurring": 1 if task.get("is_recurring") else 0,
@@ -362,11 +376,12 @@ def get_tasks(
         except Exception:
             pass
 
+    uid = get_effective_user_id()
     conn = get_connection()
     cursor = conn.cursor()
     
-    query = "SELECT * FROM tasks WHERE 1=1"
-    params = []
+    query = "SELECT * FROM tasks WHERE (user_id = ? OR (user_id IS NULL AND ? = ?))"
+    params = [uid, uid, settings.DEFAULT_USER_ID]
 
     if status:
         if status == "pending":
@@ -441,9 +456,10 @@ def get_task_by_id(task_id: str) -> Optional[Dict[str, Any]]:
         except Exception:
             pass
 
+    uid = get_effective_user_id()
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+    cursor.execute("SELECT * FROM tasks WHERE id = ? AND (user_id = ? OR (user_id IS NULL AND ? = ?))", (task_id, uid, uid, settings.DEFAULT_USER_ID))
     row = cursor.fetchone()
     conn.close()
     return dict(row) if row else None

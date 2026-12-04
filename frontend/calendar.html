@@ -1,19 +1,20 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Calendar — AIRA</title>
+  <title>Calendar â€” AIRA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261201r">
-  <link rel="stylesheet" href="css/dashboard.css?v=20261201d">
-  <link rel="stylesheet" href="css/tasks.css">
-  <link rel="stylesheet" href="css/calendar.css?v=20261201d">
-  <link rel="stylesheet" href="css/responsive.css?v=20261201d">
+  <link rel="stylesheet" href="css/style.css?v=20261202ms2">
+  <link rel="stylesheet" href="css/dashboard.css?v=20261202ms2">
+  <link rel="stylesheet" href="css/tasks.css?v=20261202ms">
+  <link rel="stylesheet" href="css/calendar.css?v=20261202ms">
+  <link rel="stylesheet" href="css/responsive.css?v=20261202ms2">
   <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <meta name="theme-color" content="#080B16">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,71 +26,106 @@
     <aside class="sidebar" id="app-sidebar">
       <div class="sidebar-header">
         <a href="dashboard.html" class="brand">
-          <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+          <div class="brand-icon"><img src="/assets/logo-mark.png" alt="AIRA" class="brand-icon-img"></div>
           <div class="brand-info">
             <span class="brand-title">AIRA</span>
-            <span class="brand-subtitle">Personal Productivity System</span>
+            <span class="brand-subtitle">Productivity System</span>
           </div>
         </a>
+        <button type="button" class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="Collapse Sidebar" aria-label="Collapse Sidebar">
+          <i class="fa-solid fa-angles-left"></i>
+        </button>
       </div>
 
       <nav class="sidebar-nav">
-        <a href="dashboard.html" class="nav-link">
-          <i class="fa-solid fa-house"></i>
-          <span>Dashboard</span>
-        </a>
-        <a href="tasks.html" class="nav-link">
-          <i class="fa-solid fa-list-check"></i>
-          <span>Tasks</span>
-        </a>
-        <a href="calendar.html" class="nav-link active">
-          <i class="fa-regular fa-calendar-days"></i>
-          <span>Calendar</span>
-        </a>
-        <a href="study.html" class="nav-link">
-          <i class="fa-solid fa-book-open"></i>
-          <span>Study Mode</span>
-        </a>
-        <a href="courses.html" class="nav-link">
-          <i class="fa-solid fa-laptop-code"></i>
-          <span>My Courses</span>
-        </a>
-        <a href="exams.html" class="nav-link">
-          <i class="fa-solid fa-graduation-cap"></i>
-          <span>Sem Exams</span>
-        </a>
-        <a href="practicals.html" class="nav-link">
-          <i class="fa-solid fa-flask"></i>
-          <span>Practicals</span>
-        </a>
-        <a href="habits.html" class="nav-link">
-          <i class="fa-solid fa-repeat"></i>
-          <span>Habit Tracker</span>
-        </a>
-        <a href="notes.html" class="nav-link">
-          <i class="fa-regular fa-note-sticky"></i>
-          <span>Notes</span>
-        </a>
-        <a href="goals.html" class="nav-link">
-          <i class="fa-solid fa-bullseye"></i>
-          <span>Goals</span>
-        </a>
-        <a href="analytics.html" class="nav-link">
-          <i class="fa-solid fa-chart-line"></i>
-          <span>Analytics</span>
-        </a>
-        <a href="streaks.html" class="nav-link">
-          <i class="fa-solid fa-fire"></i>
-          <span>Streaks</span>
-        </a>
-        <a href="history.html" class="nav-link">
-          <i class="fa-solid fa-clock-rotate-left"></i>
-          <span>History</span>
-        </a>
-        <a href="settings.html" class="nav-link">
-          <i class="fa-solid fa-gear"></i>
-          <span>Settings</span>
-        </a>
+        <div class="sidebar-group" data-group="WORKSPACE">
+          <button type="button" class="sidebar-group-toggle" aria-expanded="true"><span>WORKSPACE</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="sidebar-group-items">
+          <a href="dashboard.html" class="nav-link" data-tooltip="Dashboard">
+            <i class="fa-solid fa-table-cells-large"></i>
+            <span>Dashboard</span>
+          </a>
+          <a href="my-day.html" class="nav-link" data-tooltip="My Day">
+            <i class="fa-solid fa-sun"></i>
+            <span>My Day</span>
+          </a>
+          <a href="tasks.html" class="nav-link" data-tooltip="Tasks">
+            <i class="fa-regular fa-square-check"></i>
+            <span>Tasks</span>
+          </a>
+          <a href="calendar.html" class="nav-link active" data-tooltip="Calendar">
+            <i class="fa-regular fa-calendar"></i>
+            <span>Calendar</span>
+          </a>
+          </div>
+        </div>
+        <div class="sidebar-group" data-group="LEARNING">
+          <button type="button" class="sidebar-group-toggle" aria-expanded="true"><span>LEARNING</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="sidebar-group-items">
+          <a href="courses.html" class="nav-link" data-tooltip="My Courses">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>My Courses</span>
+          </a>
+          <a href="study.html#study-planner-hub" class="nav-link" data-tooltip="Study Planner">
+            <i class="fa-solid fa-book-bookmark"></i>
+            <span>Study Planner</span>
+          </a>
+          <a href="exams.html" class="nav-link" data-tooltip="Semester Exams">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Semester Exams</span>
+          </a>
+          <a href="practicals.html" class="nav-link" data-tooltip="Practicals">
+            <i class="fa-solid fa-flask"></i>
+            <span>Practicals</span>
+          </a>
+          <a href="study.html" class="nav-link" data-tooltip="Study Sessions">
+            <i class="fa-regular fa-circle-play"></i>
+            <span>Study Sessions</span>
+          </a>
+          </div>
+        </div>
+        <div class="sidebar-group" data-group="INSIGHTS">
+          <button type="button" class="sidebar-group-toggle" aria-expanded="true"><span>INSIGHTS</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="sidebar-group-items">
+          <a href="analytics.html" class="nav-link" data-tooltip="Analytics">
+            <i class="fa-solid fa-chart-column"></i>
+            <span>Analytics</span>
+          </a>
+          <a href="habits.html" class="nav-link" data-tooltip="Habit Tracker">
+            <i class="fa-solid fa-repeat"></i>
+            <span>Habit Tracker</span>
+          </a>
+          <a href="streaks.html" class="nav-link" data-tooltip="Streaks">
+            <i class="fa-solid fa-fire"></i>
+            <span>Streaks</span>
+          </a>
+          <a href="weekly-review.html" class="nav-link" data-tooltip="Weekly Review">
+            <i class="fa-solid fa-calendar-week"></i>
+            <span>Weekly Review</span>
+          </a>
+          </div>
+        </div>
+        <div class="sidebar-group" data-group="PERSONAL">
+          <button type="button" class="sidebar-group-toggle" aria-expanded="true"><span>PERSONAL</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="sidebar-group-items">
+          <a href="notes.html" class="nav-link" data-tooltip="Notes">
+            <i class="fa-regular fa-file-lines"></i>
+            <span>Notes</span>
+          </a>
+          <a href="goals.html" class="nav-link" data-tooltip="Goals">
+            <i class="fa-solid fa-bullseye"></i>
+            <span>Goals</span>
+          </a>
+          <a href="history.html" class="nav-link" data-tooltip="History">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>History</span>
+          </a>
+          <a href="settings.html" class="nav-link" data-tooltip="Settings">
+            <i class="fa-solid fa-gear"></i>
+            <span>Settings</span>
+          </a>
+          </div>
+        </div>
       </nav>
 
       <div class="sidebar-footer">
@@ -97,7 +133,7 @@
           <div class="avatar">S</div>
           <div class="user-info">
             <span class="user-name" id="sidebar-user-name">Shivam</span>
-            <span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span>
+            <span class="user-status">AIRA Productivity OS</span>
           </div>
           <button class="btn-logout" id="logout-btn" title="Sign Out" aria-label="Sign Out" style="background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 6px; margin-left: auto; transition: var(--transition);">
             <i class="fa-solid fa-right-from-bracket"></i>
@@ -113,13 +149,16 @@
           <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu">
             <i class="fa-solid fa-bars"></i>
           </button>
-          <div class="greeting-container">
-            <h2><i class="fa-regular fa-calendar-days" style="color: var(--primary);"></i> Productivity Calendar</h2>
-            <div class="greeting-date">Track consistency and daily completion trends</div>
-          </div>
+          <div class="topbar-page-badge"><i class="fa-regular fa-calendar"></i><span>Calendar</span></div>
         </div>
 
         <div class="topbar-right">
+          <button type="button" class="topbar-search-trigger" id="global-search-trigger" title="Global Search (Ctrl+K)" aria-label="Global Search">
+            <span class="topbar-search-left"><i class="fa-solid fa-magnifying-glass"></i><span class="topbar-search-text">Search courses, tasks, notes...</span></span>
+            <kbd class="search-shortcut-hint">Ctrl + K</kbd>
+          </button>
+          <button type="button" class="btn-icon-btn" title="Notifications" style="position:relative;" aria-label="Notifications"><i class="fa-regular fa-bell"></i><span class="topbar-notif-dot"></span></button>
+          <a href="calendar.html" class="btn-icon-btn" title="Calendar" aria-label="Calendar"><i class="fa-regular fa-calendar"></i></a>
           <button class="btn btn-secondary" data-open-csv-modal>
             <i class="fa-solid fa-file-csv"></i>
             <span class="btn-text">Upload CSV</span>
@@ -131,6 +170,7 @@
           <button class="btn-icon-btn" id="theme-toggle-btn" title="Toggle theme">
             <i class="fa-solid fa-sun"></i>
           </button>
+          <a href="settings.html" class="avatar" title="Profile &amp; Settings" style="width:36px;height:36px;font-size:0.85rem;text-decoration:none;cursor:pointer;">S</a>
         </div>
       </header>
 
@@ -279,7 +319,7 @@
 
           <label class="checkbox-label">
             <input type="checkbox" id="task-is-focus">
-            <span>Set as one of Today's Focus tasks Ã¢Â­Â</span>
+            <span>Set as one of Today's Focus tasks ÃƒÂ¢Ã‚Â­Ã‚Â</span>
           </label>
         </div>
         <div class="modal-footer">
@@ -330,9 +370,9 @@
   <script src="js/api.js?v=20261201d"></script>
   <script src="js/auth.js?v=20261201d"></script>
   <script src="js/theme.js"></script>
-  <script src="js/common.js?v=20261201d"></script>
+  <script src="js/common.js?v=20261202ms2"></script>
   <script src="js/realtime.js?v=20261201e"></script>
-  <script src="js/calendar.js?v=20261201g"></script>
+  <script src="js/calendar.js?v=20261202ms"></script>
   <script src="js/pwa.js?v=20261201f"></script>
 </body>
 </html>

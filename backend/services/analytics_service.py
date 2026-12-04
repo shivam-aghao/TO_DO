@@ -70,112 +70,83 @@ def get_analytics(days: int = 30) -> Dict[str, Any]:
     start_str = start_date.isoformat()
     end_str = end_date.isoformat()
 
-    conn = db.get_connection()
-    cursor = conn.cursor()
+    # Use Supabase-first / user-isolated tasks instead of raw unauthenticated SQLite
+    all_tasks = db.get_tasks()
+    trend_rows: Dict[str, Dict[str, int]] = {}
+    cat_map: Dict[str, Dict[str, int]] = {}
+    prio_map: Dict[str, Dict[str, int]] = {}
+    dow_counts: Dict[int, int] = {}
 
-    # 1. Daily trends
-    cursor.execute("""
-        SELECT 
-            task_date,
-            COUNT(*) as total,
-            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as completed
-        FROM tasks
-        WHERE task_date BETWEEN ? AND ?
-        GROUP BY task_date
-        ORDER BY task_date ASC
-    """, (start_str, end_str))
-    trend_rows = {r["task_date"]: {"total": r["total"], "completed": r["completed"]} for r in cursor.fetchall()}
+    for t in all_tasks:
+        tdate = (t.get("task_date") or "")[:10]
+        comp = 1 if t.get("completed") else 0
+        if tdate and start_str <= tdate <= end_str:
+            bucket = trend_rows.setdefault(tdate, {"total": 0, "completed": 0})
+            bucket["total"] += 1
+            bucket["completed"] += comp
 
-    # Fill full date range
+        cat = t.get("category") or "Personal"
+        cb = cat_map.setdefault(cat, {"total": 0, "completed": 0})
+        cb["total"] += 1
+        cb["completed"] += comp
+
+        prio = (t.get("priority") or "Medium").capitalize()
+        pb = prio_map.setdefault(prio, {"total": 0, "completed": 0})
+        pb["total"] += 1
+        pb["completed"] += comp
+
+        if comp and tdate:
+            try:
+                dow = date.fromisoformat(tdate).weekday()
+                dow_counts[dow] = dow_counts.get(dow, 0) + 1
+            except Exception:
+                pass
+
     daily_trends = []
     curr = start_date
     while curr <= end_date:
         d_str = curr.isoformat()
         row = trend_rows.get(d_str, {"total": 0, "completed": 0})
-        t = row["total"]
-        c = row["completed"]
-        rate = round((c / t * 100.0), 1) if t > 0 else 0.0
+        tot = row["total"]
+        comp = row["completed"]
+        rate = round((comp / tot * 100.0), 1) if tot > 0 else 0.0
         daily_trends.append({
             "date": d_str,
             "display_date": curr.strftime("%b %d"),
-            "total": t,
-            "completed": c,
-            "completion_rate": rate
+            "total": tot,
+            "completed": comp,
+            "completion_rate": rate,
         })
         curr += timedelta(days=1)
 
-    # 2. Category distribution
-    cursor.execute("""
-        SELECT 
-            category,
-            COUNT(*) as total,
-            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as completed
-        FROM tasks
-        GROUP BY category
-        ORDER BY total DESC
-    """)
-    cat_rows = cursor.fetchall()
-    category_stats = []
-    for r in cat_rows:
-        tot = r["total"]
-        comp = r["completed"]
-        category_stats.append({
-            "category": r["category"] or "Personal",
-            "total": tot,
-            "completed": comp,
-            "completion_rate": round((comp / tot * 100.0), 1) if tot > 0 else 0.0
-        })
+    category_stats = sorted([
+        {
+            "category": k,
+            "total": v["total"],
+            "completed": v["completed"],
+            "completion_rate": round((v["completed"] / v["total"] * 100.0), 1) if v["total"] > 0 else 0.0,
+        }
+        for k, v in cat_map.items()
+    ], key=lambda x: x["total"], reverse=True)
 
-    # 3. Priority distribution
-    cursor.execute("""
-        SELECT 
-            priority,
-            COUNT(*) as total,
-            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as completed
-        FROM tasks
-        GROUP BY priority
-    """)
-    prio_rows = cursor.fetchall()
-    priority_stats = []
-    prio_order = {"urgent": 1, "high": 2, "medium": 3, "low": 4}
-    for r in sorted(prio_rows, key=lambda x: prio_order.get((x["priority"] or "").lower(), 5)):
-        tot = r["total"]
-        comp = r["completed"]
-        priority_stats.append({
-            "priority": (r["priority"] or "Medium").capitalize(),
-            "total": tot,
-            "completed": comp,
-            "completion_rate": round((comp / tot * 100.0), 1) if tot > 0 else 0.0
-        })
+    prio_order = {"Urgent": 1, "High": 2, "Medium": 3, "Low": 4}
+    priority_stats = sorted([
+        {
+            "priority": k,
+            "total": v["total"],
+            "completed": v["completed"],
+            "completion_rate": round((v["completed"] / v["total"] * 100.0), 1) if v["total"] > 0 else 0.0,
+        }
+        for k, v in prio_map.items()
+    ], key=lambda x: prio_order.get(x["priority"], 5))
 
-    # Summary metrics
-    cursor.execute("""
-        SELECT 
-            COUNT(*) as grand_total,
-            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as grand_completed
-        FROM tasks
-    """)
-    overall = cursor.fetchone()
-    grand_tot = overall["grand_total"] or 0
-    grand_comp = overall["grand_completed"] or 0
+    grand_tot = len(all_tasks)
+    grand_comp = sum(1 for t in all_tasks if t.get("completed"))
     overall_rate = round((grand_comp / grand_tot * 100.0), 1) if grand_tot > 0 else 0.0
 
-    # Most productive day of week
-    cursor.execute("""
-        SELECT strftime('%w', task_date) as dow, COUNT(*) as cnt
-        FROM tasks
-        WHERE completed = 1
-        GROUP BY dow
-        ORDER BY cnt DESC
-        LIMIT 1
-    """)
-    dow_row = cursor.fetchone()
-    dow_names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-    most_prod_day = dow_names[int(dow_row["dow"])] if dow_row and dow_row["dow"] is not None else "Thursday"
-
+    dow_names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    most_prod_day = dow_names[max(dow_counts.items(), key=lambda kv: kv[1])[0]] if dow_counts else "Thursday"
     top_cat = category_stats[0]["category"] if category_stats else "Personal"
-
-    conn.close()
 
     return {
         "daily_trends": daily_trends,
@@ -185,24 +156,22 @@ def get_analytics(days: int = 30) -> Dict[str, Any]:
         "grand_total": grand_tot,
         "grand_completed": grand_comp,
         "top_category": top_cat,
-        "most_productive_day": most_prod_day
+        "most_productive_day": most_prod_day,
     }
 
+
 def get_heatmap_matrix(days: int = 365) -> Dict[str, Any]:
-    """Generates GitHub-style heatmap data for the past 365 days."""
+    """Generates GitHub-style heatmap data for the past 365 days across authenticated user tasks."""
     end_date = date.today()
     start_date = end_date - timedelta(days=days - 1)
-    
-    conn = db.get_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT task_date, COUNT(*) as count
-        FROM tasks
-        WHERE completed = 1 AND task_date >= ?
-        GROUP BY task_date
-    """, (start_date.isoformat(),))
-    rows = {r["task_date"]: r["count"] for r in cursor.fetchall()}
-    conn.close()
+    start_str = start_date.isoformat()
+
+    rows: Dict[str, int] = {}
+    for t in db.get_tasks():
+        if t.get("completed"):
+            tdate = (t.get("task_date") or "")[:10]
+            if tdate >= start_str:
+                rows[tdate] = rows.get(tdate, 0) + 1
 
     # Build full matrix
     matrix = []

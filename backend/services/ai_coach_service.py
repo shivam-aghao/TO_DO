@@ -8,7 +8,7 @@ import requests
 
 from backend.config import settings
 from backend.database.auth_context import get_effective_user_id
-from backend.database import db, exam_db, settings_db, study_planner_db
+from backend.database import db, exam_db, settings_db, study_planner_db, courses_db, productivity_db
 
 try:
     from zoneinfo import ZoneInfo
@@ -61,6 +61,9 @@ def build_user_study_context(user_id: Optional[str] = None, daily_hours: Optiona
     mock_tests = study_planner_db.get_mock_tests(user_id=uid)
     sessions = db.get_study_sessions(limit=40)
     prefs = settings_db.get_preferences(user_id=uid) or {}
+    all_tasks = db.get_tasks()
+    course_dash = courses_db.get_courses_dashboard(user_id=uid)
+    habits = productivity_db.get_habits()
 
     avail_hours = daily_hours
     if avail_hours is None:
@@ -144,11 +147,76 @@ def build_user_study_context(user_id: Optional[str] = None, daily_hours: Optiona
         if not p.get("completed")
     ][:25]
 
+    overdue_tasks = [
+        {
+            "title": t.get("title"),
+            "task_date": t.get("task_date"),
+            "priority": t.get("priority", "Medium"),
+            "category": t.get("category", "Personal"),
+        }
+        for t in all_tasks
+        if not t.get("completed") and t.get("task_date") and str(t.get("task_date"))[:10] < today_str
+    ][:15]
+
+    today_tasks = [
+        {
+            "title": t.get("title"),
+            "priority": t.get("priority", "Medium"),
+            "category": t.get("category", "Personal"),
+            "completed": bool(t.get("completed")),
+        }
+        for t in all_tasks
+        if (t.get("task_date") or "")[:10] == today_str
+    ][:20]
+
+    week_ago_str = (datetime.strptime(today_str, "%Y-%m-%d").date() - timedelta(days=6)).isoformat()
+    tasks_done_7d = sum(
+        1 for t in all_tasks
+        if t.get("completed") and ((t.get("completed_at") or t.get("task_date") or "")[:10] >= week_ago_str)
+    )
+    study_mins_7d = sum(
+        int(s.get("duration_minutes") or 0)
+        for s in sessions
+        if ((s.get("start_time") or s.get("created_at") or "")[:10] >= week_ago_str)
+    )
+
+    courses_summary = [
+        {
+            "name": c.get("name"),
+            "completed_lectures": c.get("completed_lectures", 0),
+            "total_lectures": c.get("total_lectures", 0),
+            "progress_pct": c.get("progress_pct", 0),
+            "target_date": c.get("target_date"),
+            "status": c.get("status"),
+        }
+        for c in (course_dash.get("courses") or [])
+    ]
+
+    habits_summary = [
+        {
+            "title": h.get("title"),
+            "streak": h.get("streak", 0),
+            "completed_today": bool(h.get("completed_today")),
+            "weekly_completion_pct": h.get("completion_rate", 0),
+        }
+        for h in (habits or [])
+    ]
+
     return {
         "user_id": uid,
         "today_date_ist": today_str,
         "daily_study_availability_hours": avail_hours,
         "recent_study_hours_logged": round(total_study_minutes / 60.0, 1),
+        "overdue_tasks": overdue_tasks,
+        "today_tasks": today_tasks,
+        "courses_summary": courses_summary,
+        "continue_course_lecture": course_dash.get("continue_lecture"),
+        "habits_summary": habits_summary,
+        "weekly_summary": {
+            "tasks_completed_last_7_days": tasks_done_7d,
+            "study_hours_last_7_days": round(study_mins_7d / 60.0, 1),
+            "overall_course_progress_pct": course_dash.get("overall_completion_pct", 0),
+        },
         "upcoming_exams": upcoming_exams,
         "subject_progress": subject_summary,
         "completed_topics_count": completed_topics_count,
@@ -278,14 +346,15 @@ def run_ai_study_coach(
     today_str = ctx["today_date_ist"]
 
     system_instruction = (
-        "You are AIRA AI Study Coach, a personalized semester exam preparation strategist. "
-        "Use ONLY the authenticated student's JSON study data provided in the prompt. Never invent exam dates, scores, or subjects not in the data. "
+        "You are AIRA AI Productivity & Study Coach, an analytical personal productivity strategist. "
+        "Use ONLY the authenticated user's JSON data provided in the prompt (tasks, overdue_tasks, courses_summary, habits_summary, weekly_summary, exams, syllabus, revisions, mock tests, and focus sessions). "
+        "Never fabricate tasks, exam dates, course lectures, or scores not present in the JSON. Explain every recommendation clearly using real counts and dates.\n"
         "Return a valid JSON object with these exact keys:\n"
-        "- summary (string): Clear, actionable answer to the student's question referencing their real exams, countdowns, revisions, and scores.\n"
-        "- strategy (string): Concise prioritization strategy across subjects.\n"
-        "- weak_topic_recommendations (array of strings): Specific weak-topic or overdue-revision recommendations.\n"
-        "- mock_test_suggestions (array of strings): Specific mock test practice suggestions.\n"
-        "- recommended_plans (array of objects): 1 to 6 concrete study/revision tasks for the user to preview and accept/edit/reject. "
+        "- summary (string): Clear, direct answer to the user's question citing their real overdue tasks, courses, exams, revisions, habits, or weekly productivity.\n"
+        "- strategy (string): Concise prioritization strategy across tasks, courses, and exams.\n"
+        "- weak_topic_recommendations (array of strings): Specific overdue tasks, weak-topic, or due-revision recommendations.\n"
+        "- mock_test_suggestions (array of strings): Specific mock test or lecture practice suggestions.\n"
+        "- recommended_plans (array of objects): 1 to 6 concrete actionable items for the user to preview and accept/edit/reject (never auto-saved). "
         "Each object must have: kind ('study_plan' or 'revision'), subject_name (string), unit_name (string), chapter_title (string), "
         f"planned_date (YYYY-MM-DD, starting from {today_str}), planned_time (HH:MM 24h), target_minutes (int 15..180), priority ('Urgent'|'High'|'Medium'), reason (string)."
     )

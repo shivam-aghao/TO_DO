@@ -102,7 +102,7 @@ def accept_ai_study_plans(req: AcceptPlansRequest, request: Request):
             created_task = db.create_task({
                 "title": f"{item.subject_name.strip()}: {item.chapter_title.strip()}",
                 "task_date": item.planned_date[:10],
-                "task_time": (item.planned_time or "17:00")[:5],
+                "start_time": (item.planned_time or "17:00")[:5],
                 "priority": item.priority or "High",
                 "category": "Study",
                 "notes": reason_note,
@@ -119,16 +119,16 @@ def accept_ai_study_plans(req: AcceptPlansRequest, request: Request):
 
 @router.get("/coach/prompts")
 def get_study_coach_prompts():
-    """Returns curated Study Coach example prompts."""
+    """Returns curated AIRA AI Productivity & Study Coach example prompts."""
     return [
-        "What should I study today?",
-        "Which topics are pending?",
-        "Prepare my revision schedule.",
-        "Which subject needs more attention?",
-        "Create a 3-day study plan.",
+        "What should I do today?",
+        "Which tasks are overdue?",
+        "Which subjects need more attention?",
+        "Which revisions are due?",
+        "Am I following my study plan?",
+        "How productive was my week?",
+        "How should I organize tomorrow?",
         "Prepare me for my next examination.",
-        "Analyze my mock test performance.",
-        "Suggest revision for my weak topics.",
     ]
 
 

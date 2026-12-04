@@ -53,7 +53,7 @@
         const isDone = t.status === 'Completed';
         const isProg = t.status === 'In Progress';
         return `
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-radius:10px; background:rgba(15,23,42,0.8); border:1px solid ${isDone ? 'rgba(16,185,129,0.35)' : (isProg ? 'rgba(34,211,238,0.35)' : 'var(--border)')}; flex-wrap:wrap;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-radius:10px; background:rgba(11, 16, 32, 0.85); border:1px solid ${isDone ? 'rgba(16,185,129,0.35)' : (isProg ? 'rgba(34, 211, 238, 0.14)' : 'var(--border)')}; flex-wrap:wrap;">
             <div>
               <strong style="color:${isDone ? 'var(--text-muted)' : '#F8FAFC'}; ${isDone ? 'text-decoration:line-through;' : ''}">${esc(t.title)}</strong>
               <div style="font-size:0.74rem; color:var(--text-muted);">

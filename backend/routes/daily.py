@@ -140,3 +140,9 @@ def mark_notif_read(notif_id: str):
     if not daily_review_db.mark_notification_read(notif_id):
         raise HTTPException(status_code=404, detail="Notification not found")
     return {"success": True}
+
+
+@router.post("/notifications/read-all")
+def mark_all_notifs_read():
+    count = daily_review_db.mark_all_notifications_read()
+    return {"success": True, "marked_count": count}

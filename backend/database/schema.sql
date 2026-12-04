@@ -880,6 +880,34 @@ CREATE POLICY "Users manage own user_notification_settings" ON public.user_notif
 DROP POLICY IF EXISTS "Users manage own notifications" ON public.notifications;
 CREATE POLICY "Users manage own notifications" ON public.notifications FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
+-- =============================================================================
+-- WEEKLY REVIEW REPORTS
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS public.weekly_reviews (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    week_start TEXT NOT NULL,
+    week_end TEXT NOT NULL,
+    tasks_completed INTEGER NOT NULL DEFAULT 0,
+    tasks_missed INTEGER NOT NULL DEFAULT 0,
+    study_hours REAL NOT NULL DEFAULT 0.0,
+    lectures_completed INTEGER NOT NULL DEFAULT 0,
+    focus_sessions INTEGER NOT NULL DEFAULT 0,
+    habit_consistency_pct REAL NOT NULL DEFAULT 0.0,
+    goals_achieved INTEGER NOT NULL DEFAULT 0,
+    wins TEXT DEFAULT '',
+    improvements TEXT DEFAULT '',
+    next_week_focus TEXT DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (user_id, week_start)
+);
+
+ALTER TABLE public.weekly_reviews ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users manage own weekly_reviews" ON public.weekly_reviews;
+CREATE POLICY "Users manage own weekly_reviews" ON public.weekly_reviews
+    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
 DO $$
 DECLARE
     tbl TEXT;

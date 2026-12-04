@@ -6,6 +6,8 @@
     { "source": "/service-worker.js", "destination": "/frontend/service-worker.js" },
     { "source": "/offline.html", "destination": "/frontend/offline.html" },
     { "source": "/icons/(.*)", "destination": "/frontend/icons/$1" },
+    { "source": "/assets/(.*)", "destination": "/frontend/assets/$1" },
+    { "source": "/favicon.ico", "destination": "/frontend/icons/favicon.ico" },
     { "source": "/static/(.*)", "destination": "/frontend/$1" },
     { "source": "/css/(.*)", "destination": "/frontend/css/$1" },
     { "source": "/js/(.*)", "destination": "/frontend/js/$1" },
@@ -14,6 +16,9 @@
     { "source": "/notes", "destination": "/frontend/notes.html" },
     { "source": "/goals", "destination": "/frontend/goals.html" },
     { "source": "/dashboard", "destination": "/frontend/dashboard.html" },
+    { "source": "/my-day", "destination": "/frontend/my-day.html" },
+    { "source": "/weekly-review", "destination": "/frontend/weekly-review.html" },
+    { "source": "/courses", "destination": "/frontend/courses.html" },
     { "source": "/([^/]+\\.html)", "destination": "/frontend/$1" },
     { "source": "/", "destination": "/frontend/index.html" }
   ]

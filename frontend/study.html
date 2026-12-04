@@ -1,21 +1,22 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Study Mode — AIRA</title>
+  <title>Study Mode â€” AIRA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261201r">
-  <link rel="stylesheet" href="css/dashboard.css?v=20261201d">
-  <link rel="stylesheet" href="css/tasks.css">
-  <link rel="stylesheet" href="css/analytics.css">
-  <link rel="stylesheet" href="css/study.css">
-  <link rel="stylesheet" href="css/responsive.css?v=20261201d">
+  <link rel="stylesheet" href="css/style.css?v=20261202ms2">
+  <link rel="stylesheet" href="css/dashboard.css?v=20261202ms2">
+  <link rel="stylesheet" href="css/tasks.css?v=20261202ms">
+  <link rel="stylesheet" href="css/analytics.css?v=20261202ms">
+  <link rel="stylesheet" href="css/study.css?v=20261202ms">
+  <link rel="stylesheet" href="css/responsive.css?v=20261202ms2">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <meta name="theme-color" content="#080B16">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -27,71 +28,106 @@
     <aside class="sidebar" id="app-sidebar">
       <div class="sidebar-header">
         <a href="dashboard.html" class="brand">
-          <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+          <div class="brand-icon"><img src="/assets/logo-mark.png" alt="AIRA" class="brand-icon-img"></div>
           <div class="brand-info">
             <span class="brand-title">AIRA</span>
-            <span class="brand-subtitle">Personal Productivity System</span>
+            <span class="brand-subtitle">Productivity System</span>
           </div>
         </a>
+        <button type="button" class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="Collapse Sidebar" aria-label="Collapse Sidebar">
+          <i class="fa-solid fa-angles-left"></i>
+        </button>
       </div>
 
       <nav class="sidebar-nav">
-        <a href="dashboard.html" class="nav-link">
-          <i class="fa-solid fa-house"></i>
-          <span>Dashboard</span>
-        </a>
-        <a href="tasks.html" class="nav-link">
-          <i class="fa-solid fa-list-check"></i>
-          <span>Tasks</span>
-        </a>
-        <a href="calendar.html" class="nav-link">
-          <i class="fa-regular fa-calendar-days"></i>
-          <span>Calendar</span>
-        </a>
-        <a href="study.html" class="nav-link active">
-          <i class="fa-solid fa-book-open"></i>
-          <span>Study Mode</span>
-        </a>
-        <a href="courses.html" class="nav-link">
-          <i class="fa-solid fa-laptop-code"></i>
-          <span>My Courses</span>
-        </a>
-        <a href="exams.html" class="nav-link">
-          <i class="fa-solid fa-graduation-cap"></i>
-          <span>Sem Exams</span>
-        </a>
-        <a href="practicals.html" class="nav-link">
-          <i class="fa-solid fa-flask"></i>
-          <span>Practicals</span>
-        </a>
-        <a href="habits.html" class="nav-link">
-          <i class="fa-solid fa-repeat"></i>
-          <span>Habit Tracker</span>
-        </a>
-        <a href="notes.html" class="nav-link">
-          <i class="fa-regular fa-note-sticky"></i>
-          <span>Notes</span>
-        </a>
-        <a href="goals.html" class="nav-link">
-          <i class="fa-solid fa-bullseye"></i>
-          <span>Goals</span>
-        </a>
-        <a href="analytics.html" class="nav-link">
-          <i class="fa-solid fa-chart-line"></i>
-          <span>Analytics</span>
-        </a>
-        <a href="streaks.html" class="nav-link">
-          <i class="fa-solid fa-fire"></i>
-          <span>Streaks</span>
-        </a>
-        <a href="history.html" class="nav-link">
-          <i class="fa-solid fa-clock-rotate-left"></i>
-          <span>History</span>
-        </a>
-        <a href="settings.html" class="nav-link">
-          <i class="fa-solid fa-gear"></i>
-          <span>Settings</span>
-        </a>
+        <div class="sidebar-group" data-group="WORKSPACE">
+          <button type="button" class="sidebar-group-toggle" aria-expanded="true"><span>WORKSPACE</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="sidebar-group-items">
+          <a href="dashboard.html" class="nav-link" data-tooltip="Dashboard">
+            <i class="fa-solid fa-table-cells-large"></i>
+            <span>Dashboard</span>
+          </a>
+          <a href="my-day.html" class="nav-link" data-tooltip="My Day">
+            <i class="fa-solid fa-sun"></i>
+            <span>My Day</span>
+          </a>
+          <a href="tasks.html" class="nav-link" data-tooltip="Tasks">
+            <i class="fa-regular fa-square-check"></i>
+            <span>Tasks</span>
+          </a>
+          <a href="calendar.html" class="nav-link" data-tooltip="Calendar">
+            <i class="fa-regular fa-calendar"></i>
+            <span>Calendar</span>
+          </a>
+          </div>
+        </div>
+        <div class="sidebar-group" data-group="LEARNING">
+          <button type="button" class="sidebar-group-toggle" aria-expanded="true"><span>LEARNING</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="sidebar-group-items">
+          <a href="courses.html" class="nav-link" data-tooltip="My Courses">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>My Courses</span>
+          </a>
+          <a href="study.html#study-planner-hub" class="nav-link" data-tooltip="Study Planner">
+            <i class="fa-solid fa-book-bookmark"></i>
+            <span>Study Planner</span>
+          </a>
+          <a href="exams.html" class="nav-link" data-tooltip="Semester Exams">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Semester Exams</span>
+          </a>
+          <a href="practicals.html" class="nav-link" data-tooltip="Practicals">
+            <i class="fa-solid fa-flask"></i>
+            <span>Practicals</span>
+          </a>
+          <a href="study.html" class="nav-link active" data-tooltip="Study Sessions">
+            <i class="fa-regular fa-circle-play"></i>
+            <span>Study Sessions</span>
+          </a>
+          </div>
+        </div>
+        <div class="sidebar-group" data-group="INSIGHTS">
+          <button type="button" class="sidebar-group-toggle" aria-expanded="true"><span>INSIGHTS</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="sidebar-group-items">
+          <a href="analytics.html" class="nav-link" data-tooltip="Analytics">
+            <i class="fa-solid fa-chart-column"></i>
+            <span>Analytics</span>
+          </a>
+          <a href="habits.html" class="nav-link" data-tooltip="Habit Tracker">
+            <i class="fa-solid fa-repeat"></i>
+            <span>Habit Tracker</span>
+          </a>
+          <a href="streaks.html" class="nav-link" data-tooltip="Streaks">
+            <i class="fa-solid fa-fire"></i>
+            <span>Streaks</span>
+          </a>
+          <a href="weekly-review.html" class="nav-link" data-tooltip="Weekly Review">
+            <i class="fa-solid fa-calendar-week"></i>
+            <span>Weekly Review</span>
+          </a>
+          </div>
+        </div>
+        <div class="sidebar-group" data-group="PERSONAL">
+          <button type="button" class="sidebar-group-toggle" aria-expanded="true"><span>PERSONAL</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="sidebar-group-items">
+          <a href="notes.html" class="nav-link" data-tooltip="Notes">
+            <i class="fa-regular fa-file-lines"></i>
+            <span>Notes</span>
+          </a>
+          <a href="goals.html" class="nav-link" data-tooltip="Goals">
+            <i class="fa-solid fa-bullseye"></i>
+            <span>Goals</span>
+          </a>
+          <a href="history.html" class="nav-link" data-tooltip="History">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>History</span>
+          </a>
+          <a href="settings.html" class="nav-link" data-tooltip="Settings">
+            <i class="fa-solid fa-gear"></i>
+            <span>Settings</span>
+          </a>
+          </div>
+        </div>
       </nav>
 
       <div class="sidebar-footer">
@@ -99,7 +135,7 @@
           <div class="avatar">S</div>
           <div class="user-info">
             <span class="user-name" id="sidebar-user-name">Shivam</span>
-            <span class="user-status"><i class="fa-solid fa-crown" style="font-size: 0.7rem;"></i> Stay Consistent</span>
+            <span class="user-status">AIRA Productivity OS</span>
           </div>
           <button class="btn-logout" id="logout-btn" title="Sign Out" aria-label="Sign Out" style="background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 6px; margin-left: auto; transition: var(--transition);">
             <i class="fa-solid fa-right-from-bracket"></i>
@@ -115,13 +151,16 @@
           <button class="menu-toggle" id="menu-toggle-btn" aria-label="Toggle menu">
             <i class="fa-solid fa-bars"></i>
           </button>
-          <div class="greeting-container">
-            <h2><i class="fa-solid fa-book-open" style="color: var(--primary);"></i> Study Mode & Deep Focus</h2>
-            <div class="greeting-date" id="current-date">Subject-wise tracking, Pomodoro timer & study analytics</div>
-          </div>
+          <div class="topbar-page-badge"><i class="fa-regular fa-circle-play"></i><span>Study Mode</span></div>
         </div>
 
         <div class="topbar-right">
+          <button type="button" class="topbar-search-trigger" id="global-search-trigger" title="Global Search (Ctrl+K)" aria-label="Global Search">
+            <span class="topbar-search-left"><i class="fa-solid fa-magnifying-glass"></i><span class="topbar-search-text">Search courses, tasks, notes...</span></span>
+            <kbd class="search-shortcut-hint">Ctrl + K</kbd>
+          </button>
+          <button type="button" class="btn-icon-btn" title="Notifications" style="position:relative;" aria-label="Notifications"><i class="fa-regular fa-bell"></i><span class="topbar-notif-dot"></span></button>
+          <a href="calendar.html" class="btn-icon-btn" title="Calendar" aria-label="Calendar"><i class="fa-regular fa-calendar"></i></a>
           <button class="btn btn-secondary" id="open-add-goal-modal-btn">
             <i class="fa-solid fa-bullseye"></i>
             <span class="btn-text">Add Goal</span>
@@ -133,6 +172,7 @@
           <button class="btn-icon-btn" id="theme-toggle-btn" title="Toggle theme">
             <i class="fa-solid fa-sun"></i>
           </button>
+          <a href="settings.html" class="avatar" title="Profile &amp; Settings" style="width:36px;height:36px;font-size:0.85rem;text-decoration:none;cursor:pointer;">S</a>
         </div>
       </header>
 
@@ -164,12 +204,19 @@
               </div>
             </div>
 
-            <!-- Subject & Task selector -->
+            <!-- Subject, Course & Task selector -->
             <div class="timer-config-row">
               <div class="timer-select-group">
                 <i class="fa-solid fa-tag" style="color: var(--primary);"></i>
                 <select id="timer-subject-select">
                   <option value="">Loading subjects...</option>
+                </select>
+              </div>
+
+              <div class="timer-select-group">
+                <i class="fa-solid fa-layer-group" style="color: var(--cyan-400);"></i>
+                <select id="timer-course-select">
+                  <option value="">-- Optional Link to Course --</option>
                 </select>
               </div>
 
@@ -261,7 +308,7 @@
             <div class="kpi-card">
               <div class="kpi-header">
                 <span class="kpi-title">Deep Focus Time</span>
-                <div class="kpi-icon" style="background: rgba(139, 92, 246, 0.15); color: #8b5cf6;">
+                <div class="kpi-icon" style="background: var(--aira-midnight); color: var(--aira-silver-mist); border: 1px solid var(--aira-steel-blue);">
                   <i class="fa-solid fa-brain"></i>
                 </div>
               </div>
@@ -405,7 +452,7 @@
             </div>
 
             <div class="heatmap-footer">
-              <span>Intensity scale: 0h (Empty), &lt;1h, 1Ã¢â‚¬â€œ2h, 2Ã¢â‚¬â€œ4h, 4+h</span>
+              <span>Intensity scale: 0h (Empty), &lt;1h, 1ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“2h, 2ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“4h, 4+h</span>
               <div class="heatmap-legend">
                 <span>0h</span>
                 <span class="legend-square heatmap-cell" data-level="0"></span>
@@ -426,14 +473,14 @@
                 <button type="button" class="btn btn-secondary btn-sm" id="sp-open-custom-subject-btn">
                   <i class="fa-solid fa-plus"></i> Custom Subject
                 </button>
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-seed-theory-plan" title="Seed 2–13 Dec Theory Exam Plan">
-                  <i class="fa-solid fa-calendar-check"></i> Load 2–13 Dec Theory Plan
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-seed-theory-plan" title="Seed 2â€“13 Dec Theory Exam Plan">
+                  <i class="fa-solid fa-calendar-check"></i> Load 2â€“13 Dec Theory Plan
                 </button>
               </div>
               <div class="mission-tabs" id="sp-tabs" style="margin: 0;">
                 <button type="button" class="mission-tab active" data-sp-tab="progress">Subject Progress</button>
                 <button type="button" class="mission-tab" data-sp-tab="topics">Topics &amp; Chapters</button>
-                <button type="button" class="mission-tab" data-sp-tab="revisions">Revision Manager <span id="sp-rev-badge" style="color:#F472B6;"></span></button>
+                <button type="button" class="mission-tab" data-sp-tab="revisions">Revision Manager <span id="sp-rev-badge" style="color:var(--aira-silver-mist);"></span></button>
                 <button type="button" class="mission-tab" data-sp-tab="plans">Daily Planner &amp; Suggestions</button>
                 <button type="button" class="mission-tab" data-sp-tab="mocks">Mock Tests</button>
               </div>
@@ -522,14 +569,14 @@
           </div>
 
           <!-- 8. AI Study Coach (Gemini) -->
-          <div class="dashboard-card" id="ai-study-coach-card" style="margin-top: 24px; border: 1px solid rgba(139,92,246,0.35); background: linear-gradient(145deg, rgba(17,23,42,0.96), rgba(23,29,52,0.92));">
+          <div class="dashboard-card" id="ai-study-coach-card" style="margin-top: 24px; border: 1px solid var(--aira-steel-blue); background: var(--aira-deep-slate);">
             <div class="card-title-row" style="flex-wrap: wrap; gap: 10px;">
               <div>
                 <h3 class="card-title" style="margin:0;">
                   <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--cyan-400);"></i> AIRA AI Study Coach
                 </h3>
                 <div style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;">
-                  Powered by Gemini — analyzes your real exams, syllabus, revisions, study hours &amp; mock scores.
+                  Powered by Gemini â€” analyzes your real exams, syllabus, revisions, study hours &amp; mock scores.
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -537,7 +584,7 @@
                   Daily hrs:
                   <input type="number" id="ai-daily-hours" class="form-input" value="3" min="0.5" max="16" step="0.5" style="width:68px; padding:4px 8px; font-size:0.8rem;">
                 </label>
-                <span id="ai-coach-status-badge" style="font-size:0.74rem; padding:4px 10px; border-radius:999px; background:rgba(34,211,238,0.12); color:var(--cyan-300); border:1px solid rgba(34,211,238,0.28);">
+                <span id="ai-coach-status-badge" style="font-size:0.74rem; padding:4px 10px; border-radius:999px; background:var(--aira-midnight); color:var(--aira-platinum); border:1px solid var(--aira-steel-blue);">
                   Checking AI status...
                 </span>
               </div>
@@ -585,7 +632,7 @@
           </div>
 
           <!-- 9. Daily Study Dashboard / Morning Brief -->
-          <div class="dashboard-card" id="aira-morning-brief-card" style="margin-top: 24px; border: 1px solid rgba(34,211,238,0.28);">
+          <div class="dashboard-card" id="aira-morning-brief-card" style="margin-top: 24px; border: 1px solid var(--aira-steel-blue);">
             <div class="card-title-row">
               <h3 class="card-title"><i class="fa-solid fa-sun" style="color:#FBBF24;"></i> Daily Study Dashboard &amp; Morning Brief</h3>
             </div>
@@ -597,7 +644,7 @@
             <div class="card-title-row" style="flex-wrap:wrap; gap:10px;">
               <div>
                 <h3 class="card-title" style="margin:0;"><i class="fa-solid fa-laptop-code" style="color:var(--cyan-400);"></i> Web Development Course Tracker (80 Lectures)</h3>
-                <div id="wd-schedule-banner" style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;">Target completion: 9 December 2026 (1–1.5h/lecture)</div>
+                <div id="wd-schedule-banner" style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;">Target completion: 9 December 2026 (1â€“1.5h/lecture)</div>
               </div>
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <label style="font-size:0.76rem; color:var(--text-secondary);">Daily target:
@@ -609,7 +656,7 @@
 
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin:14px 0;">
               <div class="glass-panel" style="padding:10px 12px;"><div style="font-size:0.7rem; color:var(--text-muted);">Completed</div><strong id="wd-kpi-done" style="font-size:1.1rem; color:#F8FAFC;">34 / 80</strong><div id="wd-kpi-pct" style="font-size:0.74rem; color:var(--cyan-400);">42.5% Complete</div></div>
-              <div class="glass-panel" style="padding:10px 12px;"><div style="font-size:0.7rem; color:var(--text-muted);">Remaining</div><strong id="wd-kpi-rem" style="font-size:1.1rem; color:#F8FAFC;">46 Left</strong><div id="wd-kpi-hrs" style="font-size:0.74rem; color:var(--text-secondary);">Est. 46–69h</div></div>
+              <div class="glass-panel" style="padding:10px 12px;"><div style="font-size:0.7rem; color:var(--text-muted);">Remaining</div><strong id="wd-kpi-rem" style="font-size:1.1rem; color:#F8FAFC;">46 Left</strong><div id="wd-kpi-hrs" style="font-size:0.74rem; color:var(--text-secondary);">Est. 46â€“69h</div></div>
               <div class="glass-panel" style="padding:10px 12px;"><div style="font-size:0.7rem; color:var(--text-muted);">Today's Target</div><strong id="wd-kpi-today" style="font-size:1.1rem; color:#F8FAFC;">0 / 0</strong><div style="font-size:0.74rem; color:var(--text-secondary);">Target: 9 Dec 2026</div></div>
             </div>
 
@@ -630,7 +677,7 @@
             <div id="wd-lectures-list" style="display:flex; flex-direction:column; gap:8px; max-height:380px; overflow-y:auto;"></div>
           </div>
 
-          <!-- 11. Editable Daily Study Timetable (5:45 AM – 10:30 PM) -->
+          <!-- 11. Editable Daily Study Timetable (5:45 AM â€“ 10:30 PM) -->
           <div class="dashboard-card" id="daily-timetable-card" style="margin-top: 24px;">
             <div class="card-title-row" style="flex-wrap:wrap; gap:10px;">
               <div>
@@ -683,11 +730,11 @@
   <div class="modal-overlay" id="session-complete-modal">
     <div class="modal-card" style="max-width: 480px;">
       <div class="modal-header">
-        <h3>Ã°Å¸Å½â€° Session Complete!</h3>
+        <h3>ÃƒÂ°Ã…Â¸Ã…Â½Ã¢â‚¬Â° Session Complete!</h3>
         <button class="modal-close" id="celebrate-modal-close">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="celebrate-icon">Ã°Å¸Ââ€ </div>
+        <div class="celebrate-icon">ÃƒÂ°Ã…Â¸Ã‚ÂÃ¢â‚¬Â </div>
         <p style="text-align: center; color: var(--text-secondary); margin-bottom: 20px;">
           Outstanding work! Your study time has been permanently recorded.
         </p>
@@ -703,7 +750,7 @@
           </div>
           <div class="summary-stat-row">
             <span style="color: var(--text-secondary);">Current Study Streak:</span>
-            <span class="summary-stat-val" id="celebrate-streak" style="color: var(--warning);">12 Days Ã°Å¸â€Â¥</span>
+            <span class="summary-stat-val" id="celebrate-streak" style="color: var(--warning);">12 Days ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ‚Â¥</span>
           </div>
           <div class="summary-stat-row">
             <span style="color: var(--text-secondary);">Today's Total Study:</span>
@@ -863,12 +910,12 @@
   <script src="js/api.js?v=20261201d"></script>
   <script src="js/auth.js?v=20261201d"></script>
   <script src="js/theme.js"></script>
-  <script src="js/common.js?v=20261201d"></script>
+  <script src="js/common.js?v=20261202ms2"></script>
   <script src="js/realtime.js?v=20261201e"></script>
-  <script src="js/study.js"></script>
+  <script src="js/study.js?v=20261202ms"></script>
   <script src="js/study_planner.js?v=20261201g"></script>
   <script src="js/ai_coach.js?v=20261201h"></script>
-  <script src="js/course_planner.js?v=20261201j" defer></script>
+  <script src="js/course_planner.js?v=20261202ms" defer></script>
   <script src="js/pwa.js?v=20261201f"></script>
 </body>
 </html>

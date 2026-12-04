@@ -197,7 +197,7 @@ body {
   height: 34px;
   border-radius: 9px;
   object-fit: cover;
-  border: 1px solid rgba(178, 193, 197, 0.32);
+  border: 1px solid rgba(139, 92, 246, 0.32);
 }
 
 .sidebar-collapse-btn {
@@ -205,8 +205,8 @@ body {
   height: 28px;
   border-radius: 7px;
   border: 1px solid var(--border);
-  background: rgba(38, 57, 77, 0.4);
-  color: var(--ms-muted);
+  background: rgba(17, 22, 42, 0.65);
+  color: var(--purple-400);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -217,9 +217,9 @@ body {
 }
 
 .sidebar-collapse-btn:hover {
-  color: var(--ms-platinum);
-  border-color: var(--ms-silver);
-  background: var(--ms-slate);
+  color: var(--cyan-400);
+  border-color: var(--cyan-400);
+  background: var(--bg-card-hover);
 }
 
 .brand {
@@ -456,6 +456,7 @@ body {
   body.sidebar-collapsed .sidebar {
     width: var(--sidebar-collapsed-width);
     overflow: visible;
+    z-index: 120;
   }
 
   body.sidebar-collapsed .main-wrapper {
@@ -487,7 +488,7 @@ body {
   }
 
   body.sidebar-collapsed .sidebar-nav {
-    overflow: visible;
+    overflow: visible !important;
     padding: 12px 10px;
   }
 
@@ -506,9 +507,9 @@ body {
     left: calc(100% + 10px);
     top: 50%;
     transform: translateY(-50%);
-    background: #141E2B;
-    color: #E8E9E2;
-    border: 1px solid rgba(178, 193, 197, 0.34);
+    background: #0D1020;
+    color: #F8FAFC;
+    border: 1px solid rgba(139, 92, 246, 0.36);
     padding: 5px 10px;
     border-radius: 7px;
     font-size: 0.76rem;
@@ -1320,4 +1321,28 @@ button, input, select, textarea {
     padding: 16px;
     border-radius: 16px;
   }
+}
+
+/* Custom Dark ARISE Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(8, 9, 20, 0.65);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.32);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.55);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 92, 246, 0.32) transparent;
 }

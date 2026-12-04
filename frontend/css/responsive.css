@@ -914,3 +914,38 @@ body {
     grid-template-columns: 1fr !important;
   }
 }
+
+@media (max-width: 420px) {
+  .topbar {
+    padding: 0 10px !important;
+    gap: 6px;
+  }
+  .topbar-left {
+    flex: 0 0 auto;
+    gap: 8px;
+    overflow: visible;
+  }
+  .menu-toggle {
+    min-width: 38px;
+    min-height: 38px;
+  }
+  .topbar-right {
+    gap: 4px;
+  }
+  .topbar-right .btn,
+  .topbar-right .btn-primary,
+  .topbar-right .btn-secondary,
+  .topbar-right .btn-icon-btn,
+  .topbar-search-trigger {
+    min-width: 36px !important;
+    width: 36px;
+    min-height: 36px !important;
+    height: 36px;
+    padding: 0 6px !important;
+  }
+  .topbar #export-csv-btn,
+  .topbar [data-open-csv-modal],
+  .topbar a[href="calendar.html"].btn-icon-btn {
+    display: none !important;
+  }
+}

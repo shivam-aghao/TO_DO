@@ -16,6 +16,7 @@ except Exception:
 logger = logging.getLogger("taskflow.daily_review")
 
 _SB_READY_CACHE: Dict[str, bool] = {}
+_SB_NOTIF_EXTENDED: Optional[bool] = None
 
 
 def _get_tz(tz_name: str = "Asia/Kolkata"):
@@ -32,13 +33,29 @@ def _now_in_tz(tz_name: str = "Asia/Kolkata") -> datetime:
 
 
 def _sb_ready(table_name: str) -> bool:
+    global _SB_NOTIF_EXTENDED
     if table_name in _SB_READY_CACHE:
         return _SB_READY_CACHE[table_name]
     sb = get_supabase_client()
     if not sb:
         return False
+    if table_name == "notifications":
+        try:
+            sb.table("notifications").select("id, notif_key, action_url").limit(1).execute()
+            _SB_NOTIF_EXTENDED = True
+            _SB_READY_CACHE[table_name] = True
+            return True
+        except Exception:
+            try:
+                sb.table("notifications").select("id, title, message, type, is_read, link").limit(1).execute()
+                _SB_NOTIF_EXTENDED = False
+                _SB_READY_CACHE[table_name] = True
+                return True
+            except Exception:
+                _SB_READY_CACHE[table_name] = False
+                return False
     try:
-        cols = "id, notif_key, action_url" if table_name == "notifications" else ("user_id" if table_name == "user_notification_settings" else "id")
+        cols = "user_id" if table_name == "user_notification_settings" else "id"
         sb.table(table_name).select(cols).limit(1).execute()
         _SB_READY_CACHE[table_name] = True
         return True
@@ -142,6 +159,10 @@ DEFAULT_NOTIF_SETTINGS = {
     "morning_planning_time": "07:00",
     "evening_review_enabled": True,
     "evening_review_time": "21:30",
+    "study_reminder_time": "08:30",
+    "revision_reminder_time": "18:00",
+    "exam_reminder_days": 3,
+    "upcoming_session_lead_minutes": 30,
     "task_deadline_reminders": True,
     "exam_reminders": True,
     "course_lecture_reminders": True,
@@ -158,6 +179,14 @@ def get_notification_settings(user_id: Optional[str] = None) -> Dict[str, Any]:
         if res:
             return {**DEFAULT_NOTIF_SETTINGS, **res[0]}
         return {"user_id": uid, **DEFAULT_NOTIF_SETTINGS}
+
+    try:
+        from backend.database import settings_db
+        prefs = settings_db.get_preferences(user_id=uid)
+        if isinstance(prefs, dict) and isinstance(prefs.get("daily_notification_settings"), dict) and prefs["daily_notification_settings"]:
+            return {"user_id": uid, **DEFAULT_NOTIF_SETTINGS, **prefs["daily_notification_settings"]}
+    except Exception:
+        pass
 
     init_daily_tables()
     conn = get_connection()
@@ -184,6 +213,10 @@ def save_notification_settings(data: Dict[str, Any], user_id: Optional[str] = No
         "morning_planning_time": str(data.get("morning_planning_time", cur_cfg["morning_planning_time"]))[:5],
         "evening_review_enabled": bool(data.get("evening_review_enabled", cur_cfg["evening_review_enabled"])),
         "evening_review_time": str(data.get("evening_review_time", cur_cfg["evening_review_time"]))[:5],
+        "study_reminder_time": str(data.get("study_reminder_time", cur_cfg["study_reminder_time"]))[:5],
+        "revision_reminder_time": str(data.get("revision_reminder_time", cur_cfg["revision_reminder_time"]))[:5],
+        "exam_reminder_days": int(data.get("exam_reminder_days", cur_cfg["exam_reminder_days"])),
+        "upcoming_session_lead_minutes": int(data.get("upcoming_session_lead_minutes", cur_cfg["upcoming_session_lead_minutes"])),
         "task_deadline_reminders": bool(data.get("task_deadline_reminders", cur_cfg["task_deadline_reminders"])),
         "exam_reminders": bool(data.get("exam_reminders", cur_cfg["exam_reminders"])),
         "course_lecture_reminders": bool(data.get("course_lecture_reminders", cur_cfg["course_lecture_reminders"])),
@@ -196,6 +229,12 @@ def save_notification_settings(data: Dict[str, Any], user_id: Optional[str] = No
     if _sb_ready("user_notification_settings"):
         get_supabase_client().table("user_notification_settings").upsert(merged, on_conflict="user_id").execute()
         return merged
+
+    try:
+        from backend.database import settings_db
+        settings_db.save_preferences({"daily_notification_settings": merged}, user_id=uid)
+    except Exception:
+        pass
 
     init_daily_tables()
     conn = get_connection()
@@ -618,25 +657,72 @@ def move_tasks_to_tomorrow(task_ids: List[str], tomorrow_date: str, user_id: Opt
 
 # --- PERSISTENT NOTIFICATIONS ---
 
+def _normalize_sb_notif(row: Dict[str, Any]) -> Dict[str, Any]:
+    raw_link = row.get("action_url") or row.get("link") or "dashboard.html"
+    notif_key = row.get("notif_key") or ""
+    kind = row.get("kind") or ""
+    clean_link = raw_link
+    if "#nk=" in raw_link:
+        parts = raw_link.split("#nk=", 1)
+        clean_link = parts[0] or "dashboard.html"
+        frag = parts[1]
+        if "&k=" in frag:
+            nk_part, k_part = frag.split("&k=", 1)
+            if not notif_key:
+                notif_key = nk_part
+            if not kind:
+                kind = k_part
+        elif not notif_key:
+            notif_key = frag
+    return {
+        **row,
+        "notif_key": notif_key,
+        "kind": kind or row.get("type") or "info",
+        "action_url": clean_link,
+        "link": clean_link,
+        "is_read": bool(row.get("is_read")),
+    }
+
+
 def _ensure_notif_by_key(uid: str, notif_key: str, kind: str, title: str, message: str, action_url: str, scheduled_for: str) -> None:
     now_iso = _now_in_tz().isoformat()
     if _sb_ready("notifications"):
         sb = get_supabase_client()
-        ex = sb.table("notifications").select("id").eq("user_id", uid).eq("notif_key", notif_key).limit(1).execute().data
-        if ex:
-            return
-        sb.table("notifications").insert({
-            "id": str(uuid.uuid4()),
-            "user_id": uid,
-            "notif_key": notif_key,
-            "kind": kind,
-            "title": title,
-            "message": message,
-            "action_url": action_url,
-            "is_read": False,
-            "scheduled_for": scheduled_for,
-            "created_at": now_iso,
-        }).execute()
+        if _SB_NOTIF_EXTENDED:
+            ex = sb.table("notifications").select("id").eq("user_id", uid).eq("notif_key", notif_key).limit(1).execute().data
+            if ex:
+                return
+            sb.table("notifications").insert({
+                "id": str(uuid.uuid4()),
+                "user_id": uid,
+                "notif_key": notif_key,
+                "kind": kind,
+                "title": title,
+                "message": message,
+                "action_url": action_url,
+                "is_read": False,
+                "scheduled_for": scheduled_for,
+                "created_at": now_iso,
+            }).execute()
+        else:
+            tagged_link = f"{action_url}#nk={notif_key}&k={kind}"
+            supa_type = "info" if kind in ("weekly_review", "info", "missed_activity") else "reminder"
+            existing_rows = sb.table("notifications").select("id, link, title").eq("user_id", uid).order("created_at", desc=True).limit(80).execute().data or []
+            if any((f"#nk={notif_key}" in (r.get("link") or "")) for r in existing_rows):
+                return
+            try:
+                sb.table("notifications").insert({
+                    "id": str(uuid.uuid4()),
+                    "user_id": uid,
+                    "type": supa_type,
+                    "title": title,
+                    "message": message,
+                    "link": tagged_link,
+                    "is_read": False,
+                    "created_at": now_iso,
+                }).execute()
+            except Exception as exc:
+                logger.warning(f"Supabase notification insert skipped: {exc}")
         return
 
     init_daily_tables()
@@ -654,6 +740,11 @@ def _ensure_notif_by_key(uid: str, notif_key: str, kind: str, title: str, messag
 
 def generate_and_list_notifications(user_id: Optional[str] = None) -> List[Dict[str, Any]]:
     uid = get_effective_user_id(user_id)
+    try:
+        from backend.database.semester_v_seed import ensure_semester_v_plan
+        ensure_semester_v_plan(user_id=uid)
+    except Exception:
+        pass
     cfg = get_notification_settings(uid)
     now_dt = _now_in_tz(cfg["timezone"])
     today_str = now_dt.date().isoformat()
@@ -681,23 +772,65 @@ def generate_and_list_notifications(user_id: Optional[str] = None) -> List[Dict[
             f"{today_str} {cfg.get('evening_review_time')}",
         )
 
+    exam_window = int(cfg.get("exam_reminder_days") if cfg.get("exam_reminder_days") is not None else 3)
     if cfg.get("exam_reminders"):
         for ex in exam_db.get_subjects():
             dl = ex.get("days_left")
-            if dl is not None and 0 <= dl <= 3:
+            if dl is not None and 0 <= dl <= exam_window:
+                tlabel = ex.get("exam_time_label") or ex.get("exam_time") or ""
                 _ensure_notif_by_key(
                     uid,
                     f"exam_{ex['id']}_{today_str}",
                     "exam_alert",
-                    f"Exam Alert: {ex['subject_name']} in {dl}d",
-                    f"Scheduled on {ex['exam_date']} ({ex.get('readiness_pct', 0)}% ready).",
+                    f"Exam Reminder: {ex['subject_code'] or ex['subject_name']} ({'Today' if dl == 0 else f'in {dl}d'})",
+                    f"On {ex['exam_date']} {tlabel} • Readiness: {ex.get('readiness_pct', 0)}%.",
                     "exams.html",
-                    ex["exam_date"],
+                    f"{ex['exam_date']} {ex.get('exam_time') or '11:00'}",
                 )
 
-    # Task due today & Overdue task alerts (respecting task_deadline_reminders)
+    all_tasks = db.get_tasks()
+    # Today's study tasks & upcoming sessions
+    lead_mins = int(cfg.get("upcoming_session_lead_minutes") or 30)
+    study_rem_time = cfg.get("study_reminder_time") or "08:30"
+    today_study = [
+        t for t in all_tasks
+        if not t.get("completed") and (t.get("task_date") or "")[:10] == today_str
+        and (t.get("task_type") in ("study", "revision", "exam") or (t.get("plan_key") or "").startswith("sem5_"))
+    ]
+    if today_study and now_hhmm >= study_rem_time:
+        _ensure_notif_by_key(
+            uid,
+            f"sem5_study_{today_str}",
+            "study_target_today",
+            f"Today's Study Targets ({len(today_study)} pending)",
+            f"Next up: {today_study[0].get('title', 'Study Session')}",
+            "tasks.html",
+            f"{today_str} {study_rem_time}",
+        )
+
+    # Upcoming timed sessions starting within lead window
+    now_mins = now_dt.hour * 60 + now_dt.minute
+    for t in today_study:
+        st = (t.get("start_time") or "")[:5]
+        if ":" in st:
+            try:
+                sh, sm = [int(x) for x in st.split(":")]
+                delta_m = (sh * 60 + sm) - now_mins
+                if 0 <= delta_m <= lead_mins:
+                    _ensure_notif_by_key(
+                        uid,
+                        f"upcoming_sess_{t['id']}_{today_str}",
+                        "upcoming_study_session",
+                        f"Upcoming Study Session at {st}: {t.get('title', '')}",
+                        f"Subject: {t.get('subject') or t.get('category') or 'Study'} • {t.get('estimated_minutes') or 60} min",
+                        "calendar.html",
+                        f"{today_str} {st}",
+                    )
+            except Exception:
+                pass
+
+    # Task due today & Unfinished / Overdue task alerts
     if cfg.get("task_deadline_reminders", True):
-        all_tasks = db.get_tasks()
         due_today = [t for t in all_tasks if not t.get("completed") and (t.get("task_date") or "")[:10] == today_str]
         overdue = [t for t in all_tasks if not t.get("completed") and t.get("task_date") and str(t["task_date"])[:10] < today_str]
         if due_today:
@@ -705,9 +838,9 @@ def generate_and_list_notifications(user_id: Optional[str] = None) -> List[Dict[
                 uid,
                 f"tasks_due_{today_str}",
                 "task_due_today",
-                f"{len(due_today)} task(s) due today",
+                f"{len(due_today)} unfinished task(s) today",
                 f"Next: {due_today[0].get('title', 'Pending task')}",
-                "my-day.html",
+                "tasks.html",
                 today_str,
             )
         if overdue:
@@ -715,8 +848,8 @@ def generate_and_list_notifications(user_id: Optional[str] = None) -> List[Dict[
                 uid,
                 f"tasks_overdue_{today_str}",
                 "overdue_task",
-                f"{len(overdue)} overdue task(s)",
-                f"Needs attention: {overdue[0].get('title', 'Overdue task')}",
+                f"{len(overdue)} overdue / unfinished task(s)",
+                f"Reschedule or complete: {overdue[0].get('title', 'Overdue task')}",
                 "tasks.html",
                 today_str,
             )
@@ -738,19 +871,28 @@ def generate_and_list_notifications(user_id: Optional[str] = None) -> List[Dict[
                 today_str,
             )
 
-    # Revisions due & Scheduled study sessions
+    # Revision deadlines (Semester V revision tasks + spaced revisions)
     if cfg.get("revision_reminders", True):
+        rev_rem_time = cfg.get("revision_reminder_time") or "18:00"
+        sem_revs_due = [
+            t for t in all_tasks
+            if not t.get("completed")
+            and (t.get("task_type") or "") == "revision"
+            and (t.get("task_date") or "")[:10] <= today_str
+        ]
         revs = study_planner_db.get_revisions_grouped(user_id=uid)
         due_revs = (revs.get("overdue") or []) + (revs.get("today") or [])
-        if due_revs:
+        if (sem_revs_due or due_revs) and (now_hhmm >= rev_rem_time or any((r.get("task_date") or "")[:10] < today_str for r in sem_revs_due)):
+            first_label = sem_revs_due[0].get("title") if sem_revs_due else f"{due_revs[0].get('subject_name', '')}: {due_revs[0].get('chapter_title', '')}"
+            total_rev_cnt = len(sem_revs_due) + len(due_revs)
             _ensure_notif_by_key(
                 uid,
                 f"rev_due_{today_str}",
                 "revision_due",
-                f"{len(due_revs)} revision(s) due",
-                f"{due_revs[0].get('subject_name', '')}: {due_revs[0].get('chapter_title', '')}",
-                "study.html#study-planner-hub",
-                today_str,
+                f"{total_rev_cnt} revision deadline(s) due",
+                first_label,
+                "tasks.html",
+                f"{today_str} {rev_rem_time}",
             )
 
     today_plans = [p for p in study_planner_db.get_study_plans(user_id=uid) if (p.get("planned_date") or "")[:10] == today_str and not p.get("completed")]
@@ -792,7 +934,8 @@ def generate_and_list_notifications(user_id: Optional[str] = None) -> List[Dict[
         )
 
     if _sb_ready("notifications"):
-        return get_supabase_client().table("notifications").select("*").eq("user_id", uid).order("created_at", desc=True).limit(30).execute().data or []
+        rows = get_supabase_client().table("notifications").select("*").eq("user_id", uid).order("created_at", desc=True).limit(30).execute().data or []
+        return [_normalize_sb_notif(r) for r in rows]
 
     init_daily_tables()
     conn = get_connection()

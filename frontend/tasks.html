@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261204arise">
-  <link rel="stylesheet" href="css/tasks.css?v=20261202ms">
+  <link rel="stylesheet" href="css/style.css?v=20261204sem5">
+  <link rel="stylesheet" href="css/tasks.css?v=20261204sem5">
   <link rel="stylesheet" href="css/responsive.css?v=20261204arise">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -185,15 +185,6 @@
               <button class="tab-btn active" data-task-filter="all">
                 All <span class="tab-count" id="count-all">0</span>
               </button>
-              <button class="tab-btn" data-task-filter="pending">
-                Pending <span class="tab-count" id="count-pending">0</span>
-              </button>
-              <button class="tab-btn" data-task-filter="completed">
-                Completed <span class="tab-count" id="count-completed">0</span>
-              </button>
-              <button class="tab-btn" data-task-filter="high-priority">
-                High Priority <span class="tab-count" id="count-high-priority">0</span>
-              </button>
               <button class="tab-btn" data-task-filter="today">
                 Today <span class="tab-count" id="count-today">0</span>
               </button>
@@ -202,6 +193,18 @@
               </button>
               <button class="tab-btn" data-task-filter="overdue">
                 Overdue <span class="tab-count" id="count-overdue">0</span>
+              </button>
+              <button class="tab-btn" data-task-filter="pending">
+                Pending <span class="tab-count" id="count-pending">0</span>
+              </button>
+              <button class="tab-btn" data-task-filter="in_progress">
+                In Progress <span class="tab-count" id="count-in_progress">0</span>
+              </button>
+              <button class="tab-btn" data-task-filter="completed">
+                Completed <span class="tab-count" id="count-completed">0</span>
+              </button>
+              <button class="tab-btn" data-task-filter="high-priority">
+                High Priority <span class="tab-count" id="count-high-priority">0</span>
               </button>
             </div>
 
@@ -214,11 +217,21 @@
             <div class="filter-controls-row">
               <div class="search-box">
                 <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                <input type="text" id="task-search-input" class="form-input search-input" placeholder="Search tasks by title, description or notes...">
+                <input type="text" id="task-search-input" class="form-input search-input" placeholder="Search tasks by title, subject, unit or notes...">
               </div>
 
-              <div class="sort-group">
-                <span class="sort-label">Sort by:</span>
+              <div class="sort-group" style="flex-wrap:wrap;">
+                <select id="task-subject-filter" class="form-select" style="width: auto; max-width: 210px;" aria-label="Filter by subject">
+                  <option value="all">All Subjects</option>
+                </select>
+                <select id="task-type-filter" class="form-select" style="width: auto;" aria-label="Filter by task type">
+                  <option value="all">All Types</option>
+                  <option value="study">Study</option>
+                  <option value="revision">Revision</option>
+                  <option value="exam">Exam</option>
+                  <option value="personal">Personal</option>
+                </select>
+                <span class="sort-label">Sort:</span>
                 <select id="task-sort-select" class="form-select" style="width: auto;">
                   <option value="time" selected>Time / Schedule</option>
                   <option value="priority">Priority (High to Low)</option>
@@ -357,9 +370,9 @@
   <script src="js/api.js?v=20261201d"></script>
   <script src="js/auth.js?v=20261201d"></script>
   <script src="js/theme.js"></script>
-  <script src="js/common.js?v=20261202ms2"></script>
+  <script src="js/common.js?v=20261204sem5"></script>
   <script src="js/realtime.js?v=20261201e"></script>
-  <script src="js/tasks.js?v=20261202ms"></script>
+  <script src="js/tasks.js?v=20261204sem5"></script>
   <script src="js/pwa.js?v=20261201f"></script>
 </body>
 </html>

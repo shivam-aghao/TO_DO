@@ -611,6 +611,33 @@ BEGIN
 END $$;
 
 -- =============================================================================
+-- SEMESTER V WINTER 2026 EXAM PREP METADATA & RLS PARITY
+-- =============================================================================
+ALTER TABLE public.tasks
+    ADD COLUMN IF NOT EXISTS subject TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS unit_number TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS duration_minutes INTEGER DEFAULT 60,
+    ADD COLUMN IF NOT EXISTS end_time TIME,
+    ADD COLUMN IF NOT EXISTS category TEXT DEFAULT 'Personal',
+    ADD COLUMN IF NOT EXISTS notes TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS checklist JSONB DEFAULT '[]'::jsonb,
+    ADD COLUMN IF NOT EXISTS task_kind TEXT DEFAULT 'personal',
+    ADD COLUMN IF NOT EXISTS plan_key TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS is_focus BOOLEAN DEFAULT FALSE;
+
+ALTER TABLE public.exam_subjects
+    ADD COLUMN IF NOT EXISTS end_time TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS exam_time_label TEXT DEFAULT '';
+
+CREATE INDEX IF NOT EXISTS idx_tasks_user_due ON public.tasks(user_id, due_date);
+CREATE INDEX IF NOT EXISTS idx_tasks_plan_key ON public.tasks(user_id, plan_key);
+
+ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users manage own tasks" ON public.tasks;
+CREATE POLICY "Users manage own tasks" ON public.tasks
+    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+-- =============================================================================
 -- MY COURSES MODULE: COURSES, TIMESTAMPS, SCHEDULE, NOTES, REVISIONS, HISTORY
 -- =============================================================================
 CREATE TABLE IF NOT EXISTS public.courses (
@@ -922,4 +949,51 @@ BEGIN
         END IF;
     END LOOP;
 END $$;
+
+-- =============================================================================
+-- SEMESTER V WINTER 2026 EXAM PREP METADATA & RLS PARITY
+-- =============================================================================
+ALTER TABLE public.tasks
+    ADD COLUMN IF NOT EXISTS subject TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS unit_number TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS duration_minutes INTEGER DEFAULT 60,
+    ADD COLUMN IF NOT EXISTS end_time TIME,
+    ADD COLUMN IF NOT EXISTS category TEXT DEFAULT 'Personal',
+    ADD COLUMN IF NOT EXISTS notes TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS checklist JSONB DEFAULT '[]'::jsonb,
+    ADD COLUMN IF NOT EXISTS task_kind TEXT DEFAULT 'personal',
+    ADD COLUMN IF NOT EXISTS plan_key TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS is_focus BOOLEAN DEFAULT FALSE;
+
+ALTER TABLE public.exam_subjects
+    ADD COLUMN IF NOT EXISTS end_time TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS exam_time_label TEXT DEFAULT '';
+
+CREATE INDEX IF NOT EXISTS idx_tasks_user_due ON public.tasks(user_id, due_date);
+CREATE INDEX IF NOT EXISTS idx_tasks_plan_key ON public.tasks(user_id, plan_key);
+
+ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users manage own tasks" ON public.tasks;
+CREATE POLICY "Users manage own tasks" ON public.tasks
+    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+-- =============================================================================
+-- SEMESTER V WINTER 2026 EXAM PREP & STUDY PLANNER EXTENSIONS
+-- =============================================================================
+ALTER TABLE public.tasks
+    ADD COLUMN IF NOT EXISTS subject TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS unit_number TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS estimated_minutes INTEGER,
+    ADD COLUMN IF NOT EXISTS task_type TEXT DEFAULT 'personal',
+    ADD COLUMN IF NOT EXISTS task_status TEXT DEFAULT 'Pending',
+    ADD COLUMN IF NOT EXISTS checklist JSONB DEFAULT '[]'::jsonb,
+    ADD COLUMN IF NOT EXISTS plan_key TEXT DEFAULT '';
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tasks_user_plan_key
+    ON public.tasks(user_id, plan_key)
+    WHERE plan_key IS NOT NULL AND plan_key <> '';
+
+ALTER TABLE public.exam_subjects
+    ADD COLUMN IF NOT EXISTS exam_end_time TEXT DEFAULT '';
+
 

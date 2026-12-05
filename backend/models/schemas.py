@@ -9,14 +9,21 @@ class TaskBase(BaseModel):
     due_date: Optional[str] = None
     start_time: Optional[str] = None  # HH:MM
     end_time: Optional[str] = None    # HH:MM
+    estimated_minutes: Optional[int] = Field(default=None, ge=5, le=720)
     priority: Optional[str] = "Medium"  # Low, Medium, High, Urgent
     category: Optional[str] = "Personal" # Study, Coding, College, Project, Gym, Personal, Other
-    status: Optional[str] = "pending"   # pending, completed, archived
+    subject: Optional[str] = ""
+    unit_number: Optional[str] = ""
+    task_type: Optional[str] = "personal"  # study, revision, exam, personal
+    task_status: Optional[str] = None      # Pending, In Progress, Completed
+    status: Optional[str] = "pending"      # pending, in_progress, completed, archived
     completed: Optional[bool] = False
     is_focus: Optional[bool] = False
     is_recurring: Optional[bool] = False
     recurrence_rule: Optional[str] = None
     notes: Optional[str] = ""
+    checklist: Optional[List[Dict[str, Any]]] = None
+    plan_key: Optional[str] = None
 
 class TaskCreate(TaskBase):
     pass
@@ -28,14 +35,21 @@ class TaskUpdate(BaseModel):
     due_date: Optional[str] = None
     start_time: Optional[str] = None
     end_time: Optional[str] = None
+    estimated_minutes: Optional[int] = Field(default=None, ge=5, le=720)
     priority: Optional[str] = None
     category: Optional[str] = None
+    subject: Optional[str] = None
+    unit_number: Optional[str] = None
+    task_type: Optional[str] = None
+    task_status: Optional[str] = None
     status: Optional[str] = None
     completed: Optional[bool] = None
     is_focus: Optional[bool] = None
     is_recurring: Optional[bool] = None
     recurrence_rule: Optional[str] = None
     notes: Optional[str] = None
+    checklist: Optional[List[Dict[str, Any]]] = None
+    plan_key: Optional[str] = None
 
 class TaskResponse(TaskBase):
     id: str

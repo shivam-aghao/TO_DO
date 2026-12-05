@@ -77,6 +77,10 @@
       setVal('n-morning-time', dn.morning_planning_time || '07:00');
       setCheck('n-evening-en', dn.evening_review_enabled);
       setVal('n-evening-time', dn.evening_review_time || '21:30');
+      setVal('n-study-time', dn.study_reminder_time || '08:30');
+      setVal('n-rev-time', dn.revision_reminder_time || '18:00');
+      setVal('n-exam-days', dn.exam_reminder_days ?? 3);
+      setVal('n-lead-mins', dn.upcoming_session_lead_minutes ?? 30);
       setCheck('n-exam-en', dn.exam_reminders);
       setCheck('n-course-en', dn.course_lecture_reminders);
       setCheck('n-rev-en', dn.revision_reminders);
@@ -178,6 +182,10 @@
           morning_planning_time: document.getElementById('n-morning-time')?.value || '07:00',
           evening_review_enabled: isChecked('n-evening-en'),
           evening_review_time: document.getElementById('n-evening-time')?.value || '21:30',
+          study_reminder_time: document.getElementById('n-study-time')?.value || '08:30',
+          revision_reminder_time: document.getElementById('n-rev-time')?.value || '18:00',
+          exam_reminder_days: parseInt(document.getElementById('n-exam-days')?.value || '3', 10),
+          upcoming_session_lead_minutes: parseInt(document.getElementById('n-lead-mins')?.value || '30', 10),
           task_deadline_reminders: isChecked('n-deadline'),
           exam_reminders: isChecked('n-exam-en'),
           course_lecture_reminders: isChecked('n-course-en'),
@@ -194,9 +202,47 @@
         return;
       }
       const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        const pushEl = document.getElementById('n-push');
+        if (pushEl) pushEl.checked = true;
+        await api.put('/api/daily/notification-settings', { browser_push_enabled: true }).catch(() => {});
+      }
       updateBrowserNotifStatus(perm === 'granted'
-        ? 'Granted! Note: Background delivery when the browser is closed requires OS/PWA support.'
+        ? 'Granted! In-session Web & PWA notifications enabled. Background delivery when closed requires an active SW/push server.'
         : `Permission: ${perm}. In-app notifications remain active.`);
+    });
+
+    document.getElementById('test-browser-notif-btn')?.addEventListener('click', async () => {
+      if (typeof Notification === 'undefined') {
+        showMsg('Web Notifications are not supported in this browser.', 'error');
+        return;
+      }
+      if (Notification.permission !== 'granted') {
+        const perm = await Notification.requestPermission();
+        updateBrowserNotifStatus(`Permission: ${perm}`);
+        if (perm !== 'granted') {
+          showMsg(`Permission not granted (${perm}). Cannot deliver browser notification.`, 'error');
+          return;
+        }
+      }
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          const reg = await navigator.serviceWorker.ready;
+          await reg.showNotification('AIRA Semester V Reminder', {
+            body: 'Notifications are configured and working in Asia/Kolkata time.',
+            icon: '/icons/icon-192.png',
+            data: { url: new URL('tasks.html', window.location.href).href }
+          });
+        } else {
+          new Notification('AIRA Semester V Reminder', {
+            body: 'Notifications are configured and working in Asia/Kolkata time.',
+            icon: '/icons/icon-192.png'
+          });
+        }
+        showMsg('Test notification dispatched!', 'success');
+      } catch (err) {
+        showMsg('Notification dispatch blocked by browser/OS settings.', 'error');
+      }
     });
 
     function updateBrowserNotifStatus(customMsg = '') {

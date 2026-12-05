@@ -90,13 +90,14 @@ def init_exam_tables():
 
 
 SEMESTER_TIMETABLE_SEED = [
-    ("2026-12-07", "OE", "Open Elective", "11:00", 3, "#8B5CF6"),
+    ("2026-12-07", "OE", "Industrial Robotics & Automation (OE)", "11:00", 3, "#8B5CF6"),
+    ("2026-12-09", "Foundation of Artificial Intelligence", "Foundation of Artificial Intelligence", "11:00", 3, "#06B6D4"),
     ("2026-12-21", "DBMS", "Database Management Systems", "14:00", 6, "#22D3EE"),
-    ("2026-12-23", "CD", "Compiler Design", "14:00", 6, "#A78BFA"),
-    ("2026-12-26", "CAO", "Computer Architecture & Organization", "14:00", 6, "#3B82F6"),
-    ("2026-12-29", "DSS", "Decision Support Systems", "14:00", 6, "#F59E0B"),
-    ("2026-12-31", "MDM 3", "Multidisciplinary Minor 3", "14:00", 3, "#EC4899"),
-    ("2027-01-04", "MDM 4", "Multidisciplinary Minor 4", "14:00", 3, "#10B981"),
+    ("2026-12-23", "CD", "Compiler Design (CD)", "14:00", 6, "#A78BFA"),
+    ("2026-12-26", "CAO", "Computer Architecture & Organization (CAO)", "14:00", 6, "#3B82F6"),
+    ("2026-12-29", "DSS", "Data Science and Statistics (DSS)", "14:00", 6, "#F59E0B"),
+    ("2026-12-31", "MDM 3", "Introduction to Microprocessors", "14:00", 3, "#EC4899"),
+    ("2027-01-04", "MDM 4", "Microcontroller Applications", "14:00", 3, "#10B981"),
 ]
 
 
@@ -138,11 +139,43 @@ def _compute_subject_readiness(units: List[Dict[str, Any]], pyqs: List[Dict[str,
 NON_MDM_SYLLABUS_ALIASES = {
     "oe": "Industrial Robotics and Automation",
     "open elective": "Industrial Robotics and Automation",
+    "industrial robotics & automation (oe)": "Industrial Robotics and Automation",
+    "industrial robotics and automation (oe)": "Industrial Robotics and Automation",
+    "fai": "Foundation of Artificial Intelligence",
+    "foundation of artificial intelligence": "Foundation of Artificial Intelligence",
     "cd": "Compiler Design",
+    "compiler design (cd)": "Compiler Design",
     "dbms": "DBMS",
     "cao": "CAO",
+    "computer architecture & organization (cao)": "CAO",
     "dss": "DSS",
+    "data science and statistics": "DSS",
+    "data science and statistics (dss)": "DSS",
+    "introduction to microprocessors": "Introduction to Microprocessors",
+    "microcontroller applications": "Microcontroller Applications",
 }
+
+DEFAULT_EXAM_TIME_LABELS = {
+    "2026-12-07": "11 AM–1 PM",
+    "2026-12-09": "11 AM–1 PM",
+    "2026-12-21": "2 PM–5 PM",
+    "2026-12-23": "2 PM–5 PM",
+    "2026-12-26": "2 PM–5 PM",
+    "2026-12-29": "2 PM–4 PM",
+    "2026-12-31": "2 PM–4 PM",
+    "2027-01-04": "2 PM–4 PM",
+}
+
+
+def _get_exam_meta_map(user_id: Optional[str] = None) -> Dict[str, Dict[str, Any]]:
+    try:
+        from backend.database import settings_db
+        prefs = settings_db.get_preferences(user_id=user_id)
+        if isinstance(prefs, dict) and isinstance(prefs.get("sem5_exam_meta"), dict):
+            return prefs["sem5_exam_meta"]
+    except Exception:
+        pass
+    return {}
 
 
 def _get_mdm_links_map(user_id: Optional[str] = None) -> Dict[str, str]:
@@ -176,6 +209,7 @@ def _save_mdm_link_to_prefs(exam_id: str, syllabus_subject: str, user_id: Option
 def _enrich_exam_subjects(subjects: List[Dict[str, Any]], units_by_sub: Dict[str, List[Dict[str, Any]]], pyqs_by_sub: Dict[str, List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
     today = ist_today()
     links_map = _get_mdm_links_map()
+    exam_meta_map = _get_exam_meta_map()
     try:
         from backend.database import study_planner_db
         all_topics = study_planner_db.get_topics()
@@ -203,6 +237,10 @@ def _enrich_exam_subjects(subjects: List[Dict[str, Any]], units_by_sub: Dict[str
         subj["units"] = units
         subj["pyqs"] = pyqs
         subj["days_left"] = days_left
+        meta_ex = exam_meta_map.get(str(sid)) or {}
+        subj["exam_time_end"] = meta_ex.get("end_time") or ""
+        subj["exam_time_label"] = meta_ex.get("time_label") or DEFAULT_EXAM_TIME_LABELS.get(edate_raw, "")
+        subj["priority_tier"] = meta_ex.get("priority_tier") or ""
         subj["readiness_pct"] = _compute_subject_readiness(units, pyqs)
         subj["completed_units"] = sum(1 for u in units if u.get("reading_done"))
         subj["total_units"] = len(units)
@@ -649,7 +687,7 @@ def toggle_pyq(pyq_id: str) -> Optional[Dict[str, Any]]:
 def auto_generate_study_plan() -> Dict[str, Any]:
     """Distributes unfinished units evenly across days between today and exam_date - 1."""
     subjects = get_subjects()
-    today = date.today()
+    today = ist_today()
     conn = get_connection()
     cursor = conn.cursor()
     scheduled_count = 0
@@ -780,7 +818,7 @@ def calculate_exam_streak() -> Dict[str, Any]:
     distinct_dates = set(r[0] for r in cursor.fetchall())
     conn.close()
 
-    today = date.today()
+    today = ist_today()
     today_str = today.isoformat()
     yesterday_str = (today - timedelta(days=1)).isoformat()
 
@@ -820,7 +858,7 @@ def calculate_exam_streak() -> Dict[str, Any]:
 
 
 def get_exam_heatmap(days_back: int = 90) -> List[Dict[str, Any]]:
-    today = date.today()
+    today = ist_today()
     start_date = today - timedelta(days=days_back)
     conn = get_connection()
     cursor = conn.cursor()
@@ -936,7 +974,7 @@ def seed_default_exam_data_if_empty():
         conn.close()
         return
 
-    today = date.today()
+    today = ist_today()
     uid = get_effective_user_id()
     now_str = datetime.now().isoformat()
 

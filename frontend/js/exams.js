@@ -269,9 +269,9 @@
           return `
             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); ${isNext ? 'background: rgba(139, 92, 246, 0.12);' : ''}">
               <td style="padding: 10px 8px; font-family: 'JetBrains Mono', monospace;">${s.exam_date}</td>
-              <td style="padding: 10px 8px;">${s.exam_time || '10:00'}</td>
+              <td style="padding: 10px 8px;">${escapeHtml(s.exam_time_label || s.exam_time || '10:00')}</td>
               <td style="padding: 10px 8px; font-weight: 700; color: #fff;">
-                ${escapeHtml(s.subject_name)}
+                ${escapeHtml(s.subject_code ? `${s.subject_name} — ${s.subject_code}` : s.subject_name)}
                 ${s.linked_syllabus_subject ? `<div style="font-size:0.72rem; font-weight:600; color:var(--cyan-400); margin-top:2px;"><i class="fa-solid fa-link"></i> ${escapeHtml(s.linked_syllabus_subject)}</div>` : ''}
                 ${isNext ? '<span style="margin-left:6px; font-size:0.68rem; padding:2px 6px; border-radius:999px; background:rgba(34, 211, 238, 0.18); color:var(--cyan-400);">NEXT</span>' : ''}
               </td>

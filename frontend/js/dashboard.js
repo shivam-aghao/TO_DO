@@ -39,7 +39,8 @@ window.loadDashboard = async function() {
       examOverview,
       examSubjects,
       streakData,
-      studyPlannerOverview
+      studyPlannerOverview,
+      semesterProgress
     ] = await Promise.all([
       api.get('/api/dashboard/stats').catch(() => ({})),
       api.get('/api/dashboard/today').catch(() => ({})),
@@ -53,7 +54,8 @@ window.loadDashboard = async function() {
       api.get('/api/exams/overview').catch(() => null),
       api.get('/api/exams/subjects').catch(() => null),
       api.get('/api/dashboard/streaks').catch(() => null),
-      api.get('/api/study/planner/overview').catch(() => null)
+      api.get('/api/study/planner/overview').catch(() => null),
+      api.get('/api/semester/progress').catch(() => null)
     ]);
 
     const safeRun = (fn, name) => { try { fn(); } catch (e) { console.error(`Dashboard widget [${name}] error:`, e); } };
@@ -66,6 +68,7 @@ window.loadDashboard = async function() {
     safeRun(() => renderPurpleHeatmap(heatmapData), 'heatmap');
     safeRun(() => renderUpcomingSchedule(upcomingTasks || []), 'schedule');
     safeRun(() => renderDashboardExams(examOverview, examSubjects || []), 'exams');
+    safeRun(() => renderDashboardSemesterProgress(semesterProgress), 'semester_progress');
     safeRun(() => renderDashboardStudyPlanner(studyPlannerOverview), 'study_planner');
   } catch (err) {
     console.error('Error loading dashboard:', err);
@@ -715,8 +718,11 @@ function renderDashboardExams(overview, subjectsFallback = []) {
   if (nearest && nameEl && metaEl && cdEl) {
     const matchedSub = subjects.find(s => s.subject_name === nearest.subject_name && s.exam_date === nearest.exam_date);
     const examTime = nearest.exam_time || matchedSub?.exam_time || '11:00';
-    nameEl.textContent = nearest.subject_name;
-    metaEl.textContent = `${formatExamDateLong(nearest.exam_date)} • ${formatExamTime12h(examTime)} • Readiness: ${nearest.readiness_pct ?? 0}%`;
+    const timeLabel = nearest.exam_time_label || matchedSub?.exam_time_label || formatExamTime12h(examTime);
+    nameEl.textContent = (matchedSub?.subject_code && matchedSub.subject_code !== nearest.subject_name)
+      ? `${nearest.subject_name} — ${matchedSub.subject_code}`
+      : nearest.subject_name;
+    metaEl.textContent = `${formatExamDateLong(nearest.exam_date)} • ${timeLabel} • Readiness: ${nearest.readiness_pct ?? 0}%`;
 
     const daysPill = document.getElementById('dash-next-exam-days-pill');
     const progBar = document.getElementById('dash-next-exam-progress');
@@ -774,11 +780,11 @@ function renderDashboardExams(overview, subjectsFallback = []) {
       listEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.84rem; padding:10px 0;">All exams completed or none scheduled.</div>';
       return;
     }
-    listEl.innerHTML = upcoming.slice(0, 5).map((ex, idx) => `
+    listEl.innerHTML = upcoming.slice(0, 8).map((ex, idx) => `
       <div class="dash-upcoming-exam-row" style="${idx === 0 ? 'border-color: rgba(34,211,238,0.45); background: rgba(34,211,238,0.06);' : ''}">
         <div>
-          <div style="font-weight:700; font-size:0.88rem; color:#fff;">${ex.subject_name} ${idx === 0 ? '<span style="font-size:0.65rem; padding:2px 6px; border-radius:999px; background:rgba(34,211,238,0.2); color:var(--cyan-400); margin-left:4px;">NEXT</span>' : ''}</div>
-          <div style="font-size:0.74rem; color:var(--text-muted);">${ex.exam_date} • ${formatExamTime12h(ex.exam_time)} • ${ex.days_left === 0 ? 'Exam Today' : `${ex.days_left}d left`}</div>
+          <div style="font-weight:700; font-size:0.88rem; color:#fff;">${escapeHtml(ex.subject_code && ex.subject_code !== ex.subject_name ? `${ex.subject_name} (${ex.subject_code})` : ex.subject_name)} ${idx === 0 ? '<span style="font-size:0.65rem; padding:2px 6px; border-radius:999px; background:rgba(34,211,238,0.2); color:var(--cyan-400); margin-left:4px;">NEXT</span>' : ''}</div>
+          <div style="font-size:0.74rem; color:var(--text-muted);">${ex.exam_date} • ${escapeHtml(ex.exam_time_label || formatExamTime12h(ex.exam_time))} • ${ex.days_left === 0 ? 'Exam Today' : `${ex.days_left}d left`}</div>
         </div>
         <div style="text-align:right;">
           <div style="font-size:0.78rem; font-weight:700; color:var(--cyan-400);">${ex.readiness_pct}%</div>
@@ -787,6 +793,99 @@ function renderDashboardExams(overview, subjectsFallback = []) {
       </div>
     `).join('');
   }
+}
+
+let _lastSemesterProgress = null;
+
+function renderDashboardSemesterProgress(sp) {
+  if (!sp) return;
+  _lastSemesterProgress = sp;
+
+  const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setT('sem-total-tasks', sp.total_study_tasks ?? 0);
+  setT('sem-completed-tasks', sp.completed_tasks ?? 0);
+  setT('sem-pending-tasks', sp.pending_tasks ?? 0);
+  setT('sem-overdue-tasks', sp.overdue_tasks ?? 0);
+  setT('sem-syllabus-pct', `${sp.syllabus_completion_pct ?? 0}%`);
+  setT('sem-syllabus-fraction', `${sp.syllabus_tasks_completed ?? 0} / ${sp.syllabus_tasks_total ?? 0} syllabus tasks`);
+
+  const sylBar = document.getElementById('sem-syllabus-bar');
+  if (sylBar) sylBar.style.width = `${Math.min(100, sp.syllabus_completion_pct ?? 0)}%`;
+
+  const nx = sp.next_exam;
+  if (nx) {
+    setT('sem-next-exam-name', nx.subject_code || nx.subject_name);
+    const dl = sp.days_remaining_next_exam;
+    setT('sem-next-exam-days', dl === 0 ? 'Exam Today!' : (dl === 1 ? '1 day left' : `${dl} days left • ${nx.exam_date}`));
+  } else {
+    setT('sem-next-exam-name', 'All Exams Done');
+    setT('sem-next-exam-days', '--');
+  }
+
+  const filterSel = document.getElementById('sem-subject-filter');
+  const subs = sp.subject_breakdown || [];
+  if (filterSel && !filterSel._bound) {
+    filterSel._bound = true;
+    subs.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.subject;
+      opt.textContent = s.subject;
+      filterSel.appendChild(opt);
+    });
+    filterSel.addEventListener('change', () => renderSemesterSubjectBars());
+  }
+  renderSemesterSubjectBars();
+
+  const targetsEl = document.getElementById('sem-today-targets');
+  if (targetsEl) {
+    const targets = sp.today_targets || [];
+    if (!targets.length) {
+      targetsEl.innerHTML = `
+        <div style="padding:12px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px dashed var(--border); font-size:0.8rem; color:var(--text-muted);">
+          No study tasks scheduled for today (${escapeHtml(sp.today_date || '')}). <a href="tasks.html" style="color:var(--cyan-400); text-decoration:none; font-weight:600;">View full study schedule →</a>
+        </div>
+      `;
+    } else {
+      targetsEl.innerHTML = targets.map(t => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);">
+          <div style="display:flex; align-items:center; gap:9px; min-width:0; flex:1;">
+            <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleMissionComplete('${t.id}')" aria-label="Toggle ${escapeHtml(t.title)}">
+            <div style="min-width:0;">
+              <div style="font-size:0.83rem; font-weight:600; color:#fff; ${t.completed ? 'text-decoration:line-through; opacity:0.6;' : ''}">${escapeHtml(t.title)}</div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(t.subject || t.category || 'Study')}${t.unit_number ? ' • ' + escapeHtml(t.unit_number) : ''}${t.start_time ? ' • ' + escapeHtml(t.start_time) : ''}${t.estimated_minutes ? ' (' + t.estimated_minutes + 'm)' : ''}</div>
+            </div>
+          </div>
+          <span class="badge-prio badge-prio-${(t.priority || 'medium').toLowerCase()}">${escapeHtml(t.priority || 'Medium')}</span>
+        </div>
+      `).join('');
+    }
+  }
+}
+
+function renderSemesterSubjectBars() {
+  const wrap = document.getElementById('sem-subject-bars');
+  if (!wrap || !_lastSemesterProgress) return;
+  const fVal = document.getElementById('sem-subject-filter')?.value || 'all';
+  let subs = _lastSemesterProgress.subject_breakdown || [];
+  if (fVal === 'top6') subs = subs.filter(s => s.total_units >= 6);
+  else if (fVal === 'sec3') subs = subs.filter(s => s.total_units <= 3 && s.exam_date > '2026-12-09');
+  else if (fVal !== 'all') subs = subs.filter(s => s.subject === fVal);
+
+  wrap.innerHTML = subs.map(s => `
+    <div style="padding:8px 10px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.78rem; margin-bottom:4px;">
+        <span style="font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(s.subject)}</span>
+        <span style="color:var(--text-muted); white-space:nowrap;">Units ${s.completed_units}/${s.total_units} • ${s.completion_pct}%</span>
+      </div>
+      <div style="height:5px; border-radius:999px; background:rgba(255,255,255,0.07); overflow:hidden;">
+        <div style="height:100%; width:${Math.min(100, s.completion_pct || 0)}%; background:${s.color || 'var(--cyan-400)'}; transition:width 0.4s ease;"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:0.68rem; color:var(--text-muted); margin-top:4px;">
+        <span>${escapeHtml(s.priority_tier || s.priority)} • ${s.planned_hours}h planned</span>
+        <span>${s.days_left < 0 ? 'Completed' : (s.days_left === 0 ? 'Exam Today' : `${s.days_left}d left`)}</span>
+      </div>
+    </div>
+  `).join('');
 }
 
 function renderDashboardStudyPlanner(sp) {
@@ -812,6 +911,7 @@ function setupCardCustomization() {
 
   const sections = [
     { key: 'stats', selector: '.stats-bar', label: 'Task & Productivity Overview' },
+    { key: 'semester_progress', selector: '#dash-semester-progress-card', label: 'Semester Preparation Progress' },
     { key: 'exams', selector: '.dash-exams-section', label: 'Exam Countdown & Upcoming Exams' },
     { key: 'core', selector: '.dashboard-columns-grid', label: 'Progress, Mission & Focus Timer' },
     { key: 'bottom', selector: '.bottom-columns-grid', label: 'Trend, Heatmap & Upcoming Schedule' },

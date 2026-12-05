@@ -73,6 +73,14 @@ def _merge_preferences(saved: Dict[str, Any], updated_at: str) -> Dict[str, Any]
         merged["revision_intervals"] = list(saved["revision_intervals"])
     if isinstance(saved.get("course_syllabus_links"), list):
         merged["course_syllabus_links"] = list(saved["course_syllabus_links"])
+    if isinstance(saved.get("task_meta"), dict):
+        merged["task_meta"] = dict(saved["task_meta"])
+    if isinstance(saved.get("sem5_exam_meta"), dict):
+        merged["sem5_exam_meta"] = dict(saved["sem5_exam_meta"])
+    if isinstance(saved.get("sem5_seed_version"), str):
+        merged["sem5_seed_version"] = saved["sem5_seed_version"]
+    if isinstance(saved.get("daily_notification_settings"), dict):
+        merged["daily_notification_settings"] = dict(saved["daily_notification_settings"])
     merged["updated_at"] = updated_at
     return merged
 
@@ -127,6 +135,14 @@ def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any
         current["revision_intervals"] = list(data["revision_intervals"])
     if "course_syllabus_links" in data and isinstance(data["course_syllabus_links"], list):
         current["course_syllabus_links"] = list(data["course_syllabus_links"])
+    if "task_meta" in data and isinstance(data["task_meta"], dict):
+        current["task_meta"] = dict(data["task_meta"])
+    if "sem5_exam_meta" in data and isinstance(data["sem5_exam_meta"], dict):
+        current["sem5_exam_meta"] = dict(data["sem5_exam_meta"])
+    if "sem5_seed_version" in data and isinstance(data["sem5_seed_version"], str):
+        current["sem5_seed_version"] = data["sem5_seed_version"]
+    if "daily_notification_settings" in data and isinstance(data["daily_notification_settings"], dict):
+        current["daily_notification_settings"] = dict(data["daily_notification_settings"])
 
     # Sync runtime settings
     if current["profile"].get("full_name"):
@@ -148,6 +164,14 @@ def save_preferences(data: Dict[str, Any], user_id: str = None) -> Dict[str, Any
         payload["revision_intervals"] = current["revision_intervals"]
     if isinstance(current.get("course_syllabus_links"), list):
         payload["course_syllabus_links"] = current["course_syllabus_links"]
+    if isinstance(current.get("task_meta"), dict):
+        payload["task_meta"] = current["task_meta"]
+    if isinstance(current.get("sem5_exam_meta"), dict):
+        payload["sem5_exam_meta"] = current["sem5_exam_meta"]
+    if isinstance(current.get("sem5_seed_version"), str):
+        payload["sem5_seed_version"] = current["sem5_seed_version"]
+    if isinstance(current.get("daily_notification_settings"), dict):
+        payload["daily_notification_settings"] = current["daily_notification_settings"]
 
     client = get_supabase_client()
     if client:

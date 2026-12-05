@@ -22,7 +22,8 @@ def get_dashboard_stats():
 
 @router.get("/today")
 def get_today_data():
-    today_str = date.today().isoformat()
+    today_d = db.ist_today()
+    today_str = today_d.isoformat()
     tasks = db.get_tasks(task_date=today_str, sort_by="time")
     focus_tasks = [t for t in tasks if t.get("is_focus")]
     pending_tasks = [t for t in tasks if not t.get("completed")]
@@ -30,7 +31,7 @@ def get_today_data():
     
     return {
         "date": today_str,
-        "formatted_date": date.today().strftime("%A, %B %d, %Y"),
+        "formatted_date": today_d.strftime("%A, %B %d, %Y"),
         "total_tasks": len(tasks),
         "completed_count": len(completed_tasks),
         "pending_count": len(pending_tasks),

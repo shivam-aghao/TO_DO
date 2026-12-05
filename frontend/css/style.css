@@ -1346,3 +1346,64 @@ button, input, select, textarea {
   scrollbar-width: thin;
   scrollbar-color: rgba(139, 92, 246, 0.32) transparent;
 }
+
+/* Native Top-Layer <dialog> (Modern Web Guidance) */
+dialog.aira-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-purple, rgba(139, 92, 246, 0.35));
+  border-radius: var(--radius-xl, 20px);
+  background: var(--bg-secondary, #0D1020);
+  color: var(--text-primary, #F8FAFC);
+  width: min(560px, calc(100vw - 24px));
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+dialog.aira-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.aira-dialog::backdrop {
+  background: rgba(5, 6, 15, 0.72);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.badge-type-study {
+  background: rgba(34, 211, 238, 0.14);
+  color: #67E8F9;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+}
+
+.badge-type-revision {
+  background: rgba(168, 85, 247, 0.18);
+  color: #D8B4FE;
+  border: 1px solid rgba(168, 85, 247, 0.38);
+}
+
+.badge-type-exam {
+  background: rgba(236, 72, 153, 0.18);
+  color: #F9A8D4;
+  border: 1px solid rgba(236, 72, 153, 0.42);
+}
+
+.badge-type-personal {
+  background: rgba(148, 163, 184, 0.14);
+  color: #CBD5E1;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.badge-unit {
+  background: rgba(99, 102, 241, 0.14);
+  color: #A5B4FC;
+  border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+.badge-status-in_progress {
+  background: rgba(245, 158, 11, 0.16);
+  color: #FCD34D;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}

@@ -375,3 +375,57 @@
   opacity: 0.4;
   color: var(--purple-400);
 }
+
+.tasks-section-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tasks-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 4px 2px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  border-bottom: 1px solid rgba(139, 92, 246, 0.16);
+}
+
+.tasks-section-header.is-overdue {
+  color: #FCA5A5;
+  border-bottom-color: rgba(239, 68, 68, 0.35);
+}
+
+.tasks-section-header.is-today {
+  color: var(--cyan-400);
+  border-bottom-color: rgba(34, 211, 238, 0.35);
+}
+
+.task-status-select {
+  background: rgba(15, 18, 36, 0.85);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .task-card {
+    flex-wrap: wrap;
+    padding: 14px;
+    gap: 12px;
+  }
+  .task-actions {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+}

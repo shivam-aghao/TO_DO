@@ -1,5 +1,5 @@
-/* AIRA Service Worker — Safe Static Asset Caching & Offline Fallback (Phase 2) */
-const CACHE_VERSION = 'aira-static-v20261204arise';
+/* AIRA Service Worker — Safe Static Asset Caching, Notification Clicks & Offline Fallback */
+const CACHE_VERSION = 'aira-static-v20261204sem5';
 const PRECACHE_ASSETS = [
   '/offline.html',
   '/manifest.json',
@@ -65,4 +65,26 @@ self.addEventListener('fetch', (event) => {
       );
     }
   }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification && event.notification.data && event.notification.data.url) || '/dashboard';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          client.focus();
+          if (targetUrl && 'navigate' in client) {
+            client.navigate(targetUrl).catch(() => {});
+          }
+          return client;
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return null;
+    })
+  );
 });

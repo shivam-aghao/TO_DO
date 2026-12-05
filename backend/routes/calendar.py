@@ -10,13 +10,15 @@ def get_calendar_month(
     year: int = Query(default=None),
     month: int = Query(default=None)
 ):
-    today = date.today()
+    today = db.ist_today()
     y = year or today.year
     m = month or today.month
     return analytics_service.get_calendar_month(y, m)
 
 @router.get("/date/{date_str}")
 def get_tasks_for_date(date_str: str):
+    from backend.database.semester_v_seed import ensure_semester_v_plan
+    ensure_semester_v_plan()
     tasks = db.get_tasks(task_date=date_str, sort_by="time")
     exams = [s for s in exam_db.get_subjects() if (s.get("exam_date") or "")[:10] == date_str]
     study_sessions = db.get_study_sessions(date_str=date_str, limit=50)

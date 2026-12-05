@@ -1,11 +1,32 @@
 import sqlite3
 import uuid
-from datetime import datetime, date, timedelta
+import json
+import re
+from datetime import datetime, date, timedelta, timezone
+try:
+    from zoneinfo import ZoneInfo
+    IST_TZ = ZoneInfo("Asia/Kolkata")
+except Exception:
+    IST_TZ = timezone(timedelta(hours=5, minutes=30))
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 from backend.config import settings
 from backend.database.supabase_client import get_supabase_client
 from backend.database.auth_context import get_effective_user_id
+
+
+def ist_today() -> date:
+    try:
+        return datetime.now(IST_TZ).date()
+    except Exception:
+        return (datetime.utcnow() + timedelta(hours=5, minutes=30)).date()
+
+
+def ist_now_iso() -> str:
+    try:
+        return datetime.now(IST_TZ).isoformat()
+    except Exception:
+        return (datetime.utcnow() + timedelta(hours=5, minutes=30)).isoformat()
 
 DB_FILE = settings.DATA_DIR / "taskflow.db"
 
@@ -168,6 +189,20 @@ def init_db():
             conn.commit()
         except Exception:
             pass
+    for col_def in (
+        "subject TEXT DEFAULT ''",
+        "unit_number TEXT DEFAULT ''",
+        "estimated_minutes INTEGER",
+        "task_type TEXT DEFAULT 'personal'",
+        "task_status TEXT DEFAULT 'Pending'",
+        "checklist TEXT DEFAULT '[]'",
+        "plan_key TEXT DEFAULT ''",
+    ):
+        try:
+            cursor.execute(f"ALTER TABLE tasks ADD COLUMN {col_def}")
+            conn.commit()
+        except Exception:
+            pass
     try:
         cursor.execute("UPDATE tasks SET user_id = ? WHERE user_id IS NULL", (settings.DEFAULT_USER_ID,))
         conn.commit()
@@ -196,20 +231,115 @@ _SUPA_TO_PRIO = {
     "low": "Low",
 }
 
+_META_RE = re.compile(r"\n?<!--AIRA_META:(\{.*\})-->$", re.DOTALL)
+
+
+def _compute_end_time(start_time: Optional[str], estimated_minutes: Optional[int]) -> Optional[str]:
+    if not start_time or not estimated_minutes:
+        return None
+    try:
+        parts = str(start_time).strip()[:5].split(":")
+        h, m = int(parts[0]), int(parts[1])
+        total = min(23 * 60 + 59, h * 60 + m + int(estimated_minutes))
+        return f"{total // 60:02d}:{total % 60:02d}"
+    except Exception:
+        return None
+
+
+def _compute_duration_minutes(start_time: Optional[str], end_time: Optional[str]) -> Optional[int]:
+    if not start_time or not end_time:
+        return None
+    try:
+        sh, sm = [int(x) for x in str(start_time).strip()[:5].split(":")]
+        eh, em = [int(x) for x in str(end_time).strip()[:5].split(":")]
+        diff = (eh * 60 + em) - (sh * 60 + sm)
+        return diff if diff > 0 else None
+    except Exception:
+        return None
+
+
+def _normalize_checklist(raw: Any) -> List[Dict[str, Any]]:
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except Exception:
+            return []
+    if not isinstance(raw, list):
+        return []
+    out: List[Dict[str, Any]] = []
+    for item in raw:
+        if isinstance(item, str) and item.strip():
+            out.append({"text": item.strip(), "done": False})
+        elif isinstance(item, dict) and str(item.get("text") or "").strip():
+            out.append({"text": str(item.get("text")).strip(), "done": bool(item.get("done"))})
+    return out
+
+
+def _normalize_task_status(task_data: Dict[str, Any]) -> tuple[bool, str, str]:
+    """Returns (completed_bool, app_status_lower, display_task_status)."""
+    ts = str(task_data.get("task_status") or "").strip()
+    st = str(task_data.get("status") or "").strip().lower()
+    comp_flag = task_data.get("completed")
+    if ts.lower() == "completed" or st in ("completed", "done") or comp_flag is True or comp_flag == 1:
+        return True, "completed", "Completed"
+    if ts.lower() == "in progress" or st == "in_progress":
+        return False, "in_progress", "In Progress"
+    if st == "archived":
+        return False, "archived", "Pending"
+    return False, "pending", "Pending"
+
+
+def _pack_description(clean_desc: str, meta: Dict[str, Any]) -> str:
+    clean = _META_RE.sub("", clean_desc or "").rstrip()
+    compact_meta = {k: v for k, v in meta.items() if v not in (None, "", [], False)}
+    if not compact_meta:
+        return clean
+    payload = json.dumps(compact_meta, ensure_ascii=False, separators=(",", ":"))
+    return f"{clean}\n<!--AIRA_META:{payload}-->" if clean else f"<!--AIRA_META:{payload}-->"
+
+
+def _unpack_description(raw_desc: Optional[str]) -> tuple[str, Dict[str, Any]]:
+    if not raw_desc:
+        return "", {}
+    m = _META_RE.search(raw_desc)
+    if not m:
+        return raw_desc, {}
+    clean = raw_desc[:m.start()].rstrip()
+    try:
+        meta = json.loads(m.group(1))
+        return clean, meta if isinstance(meta, dict) else {}
+    except Exception:
+        return clean, {}
+
+
 def _to_supabase_task(task_data: Dict[str, Any]) -> Dict[str, Any]:
     raw_prio = (task_data.get("priority") or "medium").lower()
     supa_prio = _PRIO_TO_SUPA.get(raw_prio, "p3")
-    is_comp = bool(task_data.get("completed")) or (task_data.get("status") == "completed")
-    supa_status = "completed" if is_comp else ("archived" if task_data.get("status") == "archived" else "todo")
+    is_comp, app_status, task_status = _normalize_task_status(task_data)
+    supa_status = "completed" if is_comp else ("archived" if app_status == "archived" else "todo")
     due_time = task_data.get("start_time") or None
     if due_time and len(due_time) == 5:
         due_time = f"{due_time}:00"
+    meta = {
+        "end_time": task_data.get("end_time") or None,
+        "estimated_minutes": task_data.get("estimated_minutes"),
+        "category": task_data.get("category") or "Personal",
+        "subject": task_data.get("subject") or "",
+        "unit_number": task_data.get("unit_number") or "",
+        "task_type": task_data.get("task_type") or "personal",
+        "task_status": task_status,
+        "notes": task_data.get("notes") or "",
+        "checklist": _normalize_checklist(task_data.get("checklist")),
+        "is_focus": bool(task_data.get("is_focus")),
+        "plan_key": task_data.get("plan_key") or "",
+    }
+    packed_desc = _pack_description(task_data.get("description") or "", meta)
     return {
         "id": task_data.get("id"),
         "user_id": get_effective_user_id(task_data.get("user_id")),
         "title": task_data.get("title", "Untitled Task").strip(),
-        "description": task_data.get("description") or "",
-        "due_date": task_data.get("task_date") or task_data.get("due_date") or date.today().isoformat(),
+        "description": packed_desc,
+        "due_date": task_data.get("task_date") or task_data.get("due_date") or ist_today().isoformat(),
         "due_time": due_time,
         "priority": supa_prio,
         "status": supa_status,
@@ -218,29 +348,52 @@ def _to_supabase_task(task_data: Dict[str, Any]) -> Dict[str, Any]:
         "completed_at": task_data.get("completed_at"),
     }
 
+
 def _from_supabase_task(row: Dict[str, Any], local_meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    meta = local_meta or {}
+    clean_desc, embedded_meta = _unpack_description(row.get("description") or "")
+    meta = {**(local_meta or {}), **embedded_meta}
     supa_status = (row.get("status") or "todo").lower()
     is_comp = supa_status in ("completed", "done") or bool(row.get("completed"))
-    app_status = "completed" if is_comp else ("archived" if supa_status == "archived" else "pending")
+    task_status = "Completed" if is_comp else (meta.get("task_status") or ("In Progress" if row.get("task_status") == "In Progress" else "Pending"))
+    if not is_comp and task_status not in ("Pending", "In Progress"):
+        task_status = "Pending"
+    app_status = "completed" if is_comp else ("archived" if supa_status == "archived" else ("in_progress" if task_status == "In Progress" else "pending"))
     raw_prio = (row.get("priority") or "p3").lower()
     app_prio = _SUPA_TO_PRIO.get(raw_prio, "Medium")
-    due_date = row.get("task_date") or row.get("due_date") or date.today().isoformat()
+    due_date = row.get("task_date") or row.get("due_date") or ist_today().isoformat()
     if isinstance(due_date, str) and len(due_date) > 10:
         due_date = due_date[:10]
     due_time = row.get("start_time") or row.get("due_time")
     if isinstance(due_time, str) and len(due_time) >= 5:
         due_time = due_time[:5]
+    end_time = row.get("end_time") or meta.get("end_time")
+    if isinstance(end_time, str) and len(end_time) >= 5:
+        end_time = end_time[:5]
+    est_mins = row.get("estimated_minutes") if row.get("estimated_minutes") is not None else meta.get("estimated_minutes")
+    if est_mins is None and due_time and end_time:
+        est_mins = _compute_duration_minutes(due_time, end_time)
+    if est_mins is not None:
+        try:
+            est_mins = int(est_mins)
+        except Exception:
+            est_mins = None
+    checklist = _normalize_checklist(row.get("checklist") if row.get("checklist") is not None else meta.get("checklist"))
     return {
         "id": row.get("id"),
+        "user_id": row.get("user_id"),
         "title": row.get("title") or "",
-        "description": row.get("description") or "",
+        "description": clean_desc,
         "task_date": due_date,
         "due_date": due_date,
         "start_time": due_time or meta.get("start_time"),
-        "end_time": row.get("end_time") or meta.get("end_time"),
+        "end_time": end_time or _compute_end_time(due_time, est_mins),
+        "estimated_minutes": est_mins,
         "priority": app_prio,
         "category": row.get("category") or meta.get("category") or "Personal",
+        "subject": row.get("subject") or meta.get("subject") or "",
+        "unit_number": row.get("unit_number") or meta.get("unit_number") or "",
+        "task_type": row.get("task_type") or meta.get("task_type") or "personal",
+        "task_status": task_status,
         "status": app_status,
         "completed": is_comp,
         "completed_at": row.get("completed_at"),
@@ -248,10 +401,13 @@ def _from_supabase_task(row: Dict[str, Any], local_meta: Optional[Dict[str, Any]
         "is_recurring": bool(row.get("is_recurring") or row.get("recurrence_rule")),
         "recurrence_rule": row.get("recurrence_rule"),
         "notes": row.get("notes") if "notes" in row else (meta.get("notes") or ""),
+        "checklist": checklist,
+        "plan_key": row.get("plan_key") or meta.get("plan_key") or "",
         "position": row.get("position") or 0,
         "created_at": row.get("created_at"),
         "updated_at": row.get("updated_at"),
     }
+
 
 def _cache_task_sqlite(task: Dict[str, Any]):
     try:
@@ -262,11 +418,13 @@ def _cache_task_sqlite(task: Dict[str, Any]):
         INSERT OR REPLACE INTO tasks (
             id, user_id, title, description, task_date, due_date, start_time, end_time,
             priority, category, status, completed, completed_at, is_focus,
-            is_recurring, recurrence_rule, notes, position, created_at, updated_at
+            is_recurring, recurrence_rule, notes, position, created_at, updated_at,
+            subject, unit_number, estimated_minutes, task_type, task_status, checklist, plan_key
         ) VALUES (
             :id, :user_id, :title, :description, :task_date, :due_date, :start_time, :end_time,
             :priority, :category, :status, :completed, :completed_at, :is_focus,
-            :is_recurring, :recurrence_rule, :notes, :position, :created_at, :updated_at
+            :is_recurring, :recurrence_rule, :notes, :position, :created_at, :updated_at,
+            :subject, :unit_number, :estimated_minutes, :task_type, :task_status, :checklist, :plan_key
         )
         """, {
             **task,
@@ -274,6 +432,13 @@ def _cache_task_sqlite(task: Dict[str, Any]):
             "completed": 1 if task.get("completed") else 0,
             "is_focus": 1 if task.get("is_focus") else 0,
             "is_recurring": 1 if task.get("is_recurring") else 0,
+            "subject": task.get("subject") or "",
+            "unit_number": task.get("unit_number") or "",
+            "estimated_minutes": task.get("estimated_minutes"),
+            "task_type": task.get("task_type") or "personal",
+            "task_status": task.get("task_status") or ("Completed" if task.get("completed") else "Pending"),
+            "checklist": json.dumps(_normalize_checklist(task.get("checklist"))),
+            "plan_key": task.get("plan_key") or "",
         })
         conn.commit()
         conn.close()
@@ -311,15 +476,19 @@ def _filter_and_sort_tasks(
     category: Optional[str] = None,
     task_date: Optional[str] = None,
     search: Optional[str] = None,
-    sort_by: str = "time"
+    sort_by: str = "time",
+    subject: Optional[str] = None,
+    task_type: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
-    today_str = date.today().isoformat()
+    today_str = ist_today().isoformat()
     filtered = []
     for t in items:
         comp = bool(t.get("completed"))
         t_date = t.get("task_date") or today_str
         if status:
             if status == "pending" and comp:
+                continue
+            elif status == "in_progress" and (comp or (t.get("task_status") or "").lower() != "in progress"):
                 continue
             elif status == "completed" and not comp:
                 continue
@@ -329,17 +498,21 @@ def _filter_and_sort_tasks(
                 continue
             elif status == "upcoming" and t_date <= today_str:
                 continue
-            elif status not in ("all", "pending", "completed", "overdue", "today", "upcoming") and t.get("status") != status:
+            elif status not in ("all", "pending", "in_progress", "completed", "overdue", "today", "upcoming") and t.get("status") != status:
                 continue
         if priority and priority.lower() != "all" and (t.get("priority") or "").lower() != priority.lower():
             continue
         if category and category.lower() != "all" and (t.get("category") or "").lower() != category.lower():
             continue
+        if subject and subject.lower() != "all" and (t.get("subject") or "").lower() != subject.lower():
+            continue
+        if task_type and task_type.lower() != "all" and (t.get("task_type") or "personal").lower() != task_type.lower():
+            continue
         if task_date and t_date != task_date:
             continue
         if search:
             q = search.lower()
-            hay = f"{t.get('title', '')} {t.get('description', '')} {t.get('notes', '')}".lower()
+            hay = f"{t.get('title', '')} {t.get('description', '')} {t.get('notes', '')} {t.get('subject', '')} {t.get('unit_number', '')}".lower()
             if q not in hay:
                 continue
         filtered.append(t)
@@ -363,7 +536,9 @@ def get_tasks(
     category: Optional[str] = None,
     task_date: Optional[str] = None,
     search: Optional[str] = None,
-    sort_by: str = "time"
+    sort_by: str = "time",
+    subject: Optional[str] = None,
+    task_type: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     client = get_supabase_client()
     if client:
@@ -372,7 +547,7 @@ def get_tasks(
             res = client.table("tasks").select("*").eq("user_id", uid).execute()
             meta_map = _get_sqlite_task_meta_map()
             tasks = [_from_supabase_task(r, meta_map.get(r.get("id"))) for r in (res.data or [])]
-            return _filter_and_sort_tasks(tasks, status, priority, category, task_date, search, sort_by)
+            return _filter_and_sort_tasks(tasks, status, priority, category, task_date, search, sort_by, subject=subject, task_type=task_type)
         except Exception:
             pass
 
@@ -389,15 +564,15 @@ def get_tasks(
         elif status == "completed":
             query += " AND completed = 1"
         elif status == "overdue":
-            today_str = date.today().isoformat()
+            today_str = ist_today().isoformat()
             query += " AND completed = 0 AND task_date < ?"
             params.append(today_str)
         elif status == "today":
-            today_str = date.today().isoformat()
+            today_str = ist_today().isoformat()
             query += " AND task_date = ?"
             params.append(today_str)
         elif status == "upcoming":
-            today_str = date.today().isoformat()
+            today_str = ist_today().isoformat()
             query += " AND task_date > ?"
             params.append(today_str)
         elif status != "all":
@@ -438,10 +613,18 @@ def get_tasks(
         query += " ORDER BY task_date ASC, CASE WHEN start_time IS NULL OR start_time = '' THEN '23:59' ELSE start_time END ASC, created_at ASC"
 
     cursor.execute(query, params)
-    rows = cursor.fetchall()
+    rows = []
+    for r in cursor.fetchall():
+        d = dict(r)
+        d["checklist"] = _normalize_checklist(d.get("checklist"))
+        d["completed"] = bool(d.get("completed"))
+        d["is_focus"] = bool(d.get("is_focus"))
+        d["is_recurring"] = bool(d.get("is_recurring"))
+        d["task_status"] = "Completed" if d["completed"] else (d.get("task_status") or "Pending")
+        rows.append(d)
     conn.close()
 
-    return [dict(r) for r in rows]
+    return _filter_and_sort_tasks(rows, status, priority, category, task_date, search, sort_by, subject=subject, task_type=task_type)
 
 def get_task_by_id(task_id: str) -> Optional[Dict[str, Any]]:
     client = get_supabase_client()
@@ -462,32 +645,63 @@ def get_task_by_id(task_id: str) -> Optional[Dict[str, Any]]:
     cursor.execute("SELECT * FROM tasks WHERE id = ? AND (user_id = ? OR (user_id IS NULL AND ? = ?))", (task_id, uid, uid, settings.DEFAULT_USER_ID))
     row = cursor.fetchone()
     conn.close()
-    return dict(row) if row else None
+    if not row:
+        return None
+    d = dict(row)
+    d["checklist"] = _normalize_checklist(d.get("checklist"))
+    d["completed"] = bool(d.get("completed"))
+    d["is_focus"] = bool(d.get("is_focus"))
+    d["is_recurring"] = bool(d.get("is_recurring"))
+    d["task_status"] = "Completed" if d["completed"] else (d.get("task_status") or "Pending")
+    return d
 
 def create_task(data: Dict[str, Any]) -> Dict[str, Any]:
     task_id = data.get("id") or str(uuid.uuid4())
-    now_str = datetime.now().isoformat()
-    task_date = data.get("task_date") or date.today().isoformat()
-    completed = bool(data.get("completed"))
+    now_str = ist_now_iso()
+    task_date = (data.get("task_date") or data.get("due_date") or ist_today().isoformat())[:10]
+    completed, app_status, task_status = _normalize_task_status(data)
     completed_at = now_str if completed else None
+    start_time = data.get("start_time") or None
+    if start_time and len(start_time) >= 5:
+        start_time = start_time[:5]
+    est_mins = data.get("estimated_minutes")
+    if est_mins is not None:
+        est_mins = int(est_mins)
+    end_time = data.get("end_time") or _compute_end_time(start_time, est_mins)
+    if end_time and len(end_time) >= 5:
+        end_time = end_time[:5]
+    if est_mins is None and start_time and end_time:
+        est_mins = _compute_duration_minutes(start_time, end_time)
+
+    subject = (data.get("subject") or "").strip()
+    category = (data.get("category") or (subject if subject else "Personal")).strip()
+    task_type = (data.get("task_type") or ("study" if subject else "personal")).strip().lower()
 
     task = {
         "id": task_id,
+        "user_id": get_effective_user_id(data.get("user_id")),
         "title": data.get("title", "Untitled Task").strip(),
-        "description": data.get("description", ""),
+        "description": _META_RE.sub("", data.get("description") or "").rstrip(),
         "task_date": task_date,
-        "due_date": data.get("due_date") or task_date,
-        "start_time": data.get("start_time") or None,
-        "end_time": data.get("end_time") or None,
+        "due_date": task_date,
+        "start_time": start_time,
+        "end_time": end_time,
+        "estimated_minutes": est_mins,
         "priority": (data.get("priority") or "Medium").capitalize(),
-        "category": data.get("category") or "Personal",
-        "status": "completed" if completed else (data.get("status") or "pending"),
+        "category": category,
+        "subject": subject,
+        "unit_number": (data.get("unit_number") or "").strip(),
+        "task_type": task_type,
+        "task_status": task_status,
+        "status": app_status,
         "completed": completed,
         "completed_at": completed_at,
         "is_focus": bool(data.get("is_focus")),
         "is_recurring": bool(data.get("is_recurring")),
         "recurrence_rule": data.get("recurrence_rule"),
-        "notes": data.get("notes", ""),
+        "notes": data.get("notes") or "",
+        "checklist": _normalize_checklist(data.get("checklist")),
+        "plan_key": (data.get("plan_key") or "").strip(),
         "position": data.get("position", 0),
         "created_at": data.get("created_at") or now_str,
         "updated_at": now_str
@@ -509,23 +723,60 @@ def update_task(task_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any
     if not existing:
         return None
 
-    now_str = datetime.now().isoformat()
-    merged = {**existing, **updates, "updated_at": now_str}
+    now_str = ist_now_iso()
+    cleaned_updates = dict(updates)
+    if "description" in cleaned_updates and cleaned_updates["description"] is not None:
+        cleaned_updates["description"] = _META_RE.sub("", str(cleaned_updates["description"])).rstrip()
+    merged = {**existing, **cleaned_updates, "updated_at": now_str}
 
-    if "completed" in updates and updates["completed"] is not None:
-        is_comp = bool(updates["completed"])
+    # Synchronize completed <-> task_status <-> status cleanly (never auto-completes)
+    if "task_status" in cleaned_updates and cleaned_updates["task_status"] is not None:
+        ts = str(cleaned_updates["task_status"]).strip()
+        if ts.lower() == "completed":
+            merged["completed"] = True
+            merged["status"] = "completed"
+            merged["task_status"] = "Completed"
+            merged["completed_at"] = existing.get("completed_at") or now_str
+        elif ts.lower() == "in progress":
+            merged["completed"] = False
+            merged["status"] = "in_progress"
+            merged["task_status"] = "In Progress"
+            merged["completed_at"] = None
+        else:
+            merged["completed"] = False
+            merged["status"] = "pending"
+            merged["task_status"] = "Pending"
+            merged["completed_at"] = None
+    elif "completed" in cleaned_updates and cleaned_updates["completed"] is not None:
+        is_comp = bool(cleaned_updates["completed"])
         merged["completed"] = is_comp
         merged["status"] = "completed" if is_comp else "pending"
-        merged["completed_at"] = now_str if is_comp else None
+        merged["task_status"] = "Completed" if is_comp else "Pending"
+        merged["completed_at"] = (existing.get("completed_at") or now_str) if is_comp else None
 
-    if "is_focus" in updates and updates["is_focus"] is not None:
-        merged["is_focus"] = bool(updates["is_focus"])
+    if "is_focus" in cleaned_updates and cleaned_updates["is_focus"] is not None:
+        merged["is_focus"] = bool(cleaned_updates["is_focus"])
 
-    if "priority" in updates and updates["priority"]:
-        merged["priority"] = updates["priority"].capitalize()
+    if "priority" in cleaned_updates and cleaned_updates["priority"]:
+        merged["priority"] = str(cleaned_updates["priority"]).capitalize()
 
-    if "task_date" in updates and updates["task_date"]:
-        merged["due_date"] = updates["task_date"]
+    if "task_date" in cleaned_updates and cleaned_updates["task_date"]:
+        merged["task_date"] = str(cleaned_updates["task_date"])[:10]
+        merged["due_date"] = merged["task_date"]
+
+    if "start_time" in cleaned_updates:
+        st = cleaned_updates["start_time"]
+        merged["start_time"] = st[:5] if st else None
+
+    if "estimated_minutes" in cleaned_updates and cleaned_updates["estimated_minutes"] is not None:
+        merged["estimated_minutes"] = int(cleaned_updates["estimated_minutes"])
+        if merged.get("start_time") and "end_time" not in cleaned_updates:
+            merged["end_time"] = _compute_end_time(merged["start_time"], merged["estimated_minutes"])
+    elif "start_time" in cleaned_updates and merged.get("start_time") and merged.get("estimated_minutes") and "end_time" not in cleaned_updates:
+        merged["end_time"] = _compute_end_time(merged["start_time"], merged["estimated_minutes"])
+
+    if "checklist" in cleaned_updates and cleaned_updates["checklist"] is not None:
+        merged["checklist"] = _normalize_checklist(cleaned_updates["checklist"])
 
     client = get_supabase_client()
     if client:

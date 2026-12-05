@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261204arise">
+  <link rel="stylesheet" href="css/style.css?v=20261204sem5">
   <link rel="stylesheet" href="css/dashboard.css?v=20261202ms2">
-  <link rel="stylesheet" href="css/tasks.css?v=20261202ms">
+  <link rel="stylesheet" href="css/tasks.css?v=20261204sem5">
   <link rel="stylesheet" href="css/responsive.css?v=20261204arise">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="manifest" href="/manifest.json">
@@ -376,7 +376,154 @@
             </div>
           </section>
 
-          <!-- 2d. Study Planner & Revision Summary -->
+          <!-- 2c-bis. Semester Preparation Progress Section -->
+          <section class="glass-panel" id="dash-semester-progress-card" style="padding: 18px 20px; border: 1px solid rgba(139,92,246,0.28);">
+            <div class="panel-header" style="margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <h3 class="panel-title">
+                  <i class="fa-solid fa-book-open-reader" style="color: var(--purple-400);"></i>
+                  Semester Preparation Progress
+                </h3>
+                <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">
+                  Semester V Winter 2026 (Dec 5 – Jan 4) • Practical Period: Dec 14–18 (No lab prep tasks)
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select id="sem-subject-filter" class="form-select" style="width:auto; max-width:210px; padding:5px 10px; font-size:0.78rem;" aria-label="Filter Semester V subjects">
+                  <option value="all">All Subjects</option>
+                  <option value="top6">Top Priority (6 Units)</option>
+                  <option value="sec3">Secondary (3 Units)</option>
+                </select>
+                <a href="tasks.html" class="panel-action-link">View All Tasks →</a>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:10px; margin-bottom:14px;">
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);">
+                <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Planned Tasks</div>
+                <div id="sem-total-tasks" style="font-size:1.3rem; font-weight:800; color:#fff;">0</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25);">
+                <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Completed</div>
+                <div id="sem-completed-tasks" style="font-size:1.3rem; font-weight:800; color:#34D399;">0</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.28);">
+                <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Pending</div>
+                <div id="sem-pending-tasks" style="font-size:1.3rem; font-weight:800; color:var(--purple-300);">0</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25);">
+                <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Overdue</div>
+                <div id="sem-overdue-tasks" style="font-size:1.3rem; font-weight:800; color:#F87171;">0</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(34,211,238,0.08); border:1px solid rgba(34,211,238,0.28);">
+                <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Syllabus Done</div>
+                <div id="sem-syllabus-pct" style="font-size:1.3rem; font-weight:800; color:var(--cyan-400);">0%</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(236,72,153,0.08); border:1px solid rgba(236,72,153,0.28);">
+                <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Next Exam</div>
+                <div id="sem-next-exam-name" style="font-size:0.86rem; font-weight:700; color:#FBCFE8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">--</div>
+                <div id="sem-next-exam-days" style="font-size:0.72rem; color:var(--cyan-400); font-weight:600;">--</div>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 14px;">
+              <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:var(--text-muted); margin-bottom:5px;">
+                <span>Syllabus Completion Progress (Target: 18 Dec 2026)</span>
+                <span id="sem-syllabus-fraction" style="color:var(--cyan-400); font-weight:600;">0 / 0 syllabus tasks</span>
+              </div>
+              <div style="height:7px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden;">
+                <div id="sem-syllabus-bar" style="height:100%; width:0%; background:var(--gradient-primary); transition:width 0.35s ease;"></div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
+              <div style="padding:12px; border-radius:12px; background:rgba(11,16,32,0.55); border:1px solid var(--border);">
+                <div style="font-size:0.78rem; font-weight:700; color:#fff; margin-bottom:8px;">
+                  <i class="fa-solid fa-bullseye" style="color:var(--cyan-400);"></i> Today's Study Targets
+                </div>
+                <div id="sem-today-targets" style="display:flex; flex-direction:column; gap:7px; max-height:240px; overflow-y:auto;"></div>
+              </div>
+
+              <div style="padding:12px; border-radius:12px; background:rgba(11,16,32,0.55); border:1px solid var(--border);">
+                <div style="font-size:0.78rem; font-weight:700; color:#fff; margin-bottom:8px;">
+                  <i class="fa-solid fa-layer-group" style="color:var(--purple-400);"></i> Subject-Wise Unit Completion
+                </div>
+                <div id="sem-subject-bars" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:8px;"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2d. Semester Preparation Progress (Semester V Winter 2026) -->
+          <section class="glass-panel" id="dash-semester-progress-card" style="padding: 18px 20px; border: 1px solid rgba(34, 211, 238, 0.25);">
+            <div class="panel-header" style="margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+              <h3 class="panel-title">
+                <i class="fa-solid fa-graduation-cap" style="color: var(--cyan-400);"></i>
+                Semester Preparation Progress
+              </h3>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <select id="sem-subject-filter" class="form-select" style="width:auto; padding:5px 10px; font-size:0.78rem;" aria-label="Filter Semester V subjects">
+                  <option value="all">All 8 Subjects</option>
+                  <option value="top6">Top Priority (6 Units)</option>
+                  <option value="sec3">Secondary (3 Units)</option>
+                </select>
+                <a href="tasks.html" class="panel-action-link">Study Tasks →</a>
+              </div>
+            </div>
+
+            <!-- Summary KPI Strip -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:14px;">
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);">
+                <span style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Planned Tasks</span>
+                <div id="sem-total-tasks" style="font-size:1.25rem; font-weight:800; color:#fff;">0</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25);">
+                <span style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Completed</span>
+                <div id="sem-completed-tasks" style="font-size:1.25rem; font-weight:800; color:#34D399;">0</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.25);">
+                <span style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Pending</span>
+                <div id="sem-pending-tasks" style="font-size:1.25rem; font-weight:800; color:#C4B5FD;">0</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25);">
+                <span style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Overdue</span>
+                <div id="sem-overdue-tasks" style="font-size:1.25rem; font-weight:800; color:#F87171;">0</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(34,211,238,0.08); border:1px solid rgba(34,211,238,0.25);">
+                <span style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Syllabus Done</span>
+                <div id="sem-syllabus-pct" style="font-size:1.25rem; font-weight:800; color:var(--cyan-400);">0%</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:10px; background:rgba(236,72,153,0.08); border:1px solid rgba(236,72,153,0.28);">
+                <span style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Next Exam</span>
+                <div id="sem-next-exam-name" style="font-size:0.88rem; font-weight:700; color:#FBCFE8; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">--</div>
+                <div id="sem-next-exam-days" style="font-size:0.74rem; color:var(--cyan-400); font-weight:700;">--</div>
+              </div>
+            </div>
+
+            <!-- Overall Syllabus Progress Bar -->
+            <div style="margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:var(--text-muted); margin-bottom:4px;">
+                <span>Syllabus Completion (Target: Dec 18)</span>
+                <span id="sem-syllabus-fraction" style="color:var(--cyan-400); font-weight:700;">0 / 0 tasks</span>
+              </div>
+              <div style="height:7px; border-radius:999px; background:rgba(255,255,255,0.07); overflow:hidden;">
+                <div id="sem-syllabus-bar" style="height:100%; width:0%; background:var(--gradient-primary); transition:width 0.4s ease;"></div>
+              </div>
+            </div>
+
+            <!-- Two-column layout: Subject-wise Unit Completion + Today's Study Targets -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px;">
+              <div>
+                <div style="font-size:0.74rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px;">Subject-Wise Unit Completion</div>
+                <div id="sem-subject-bars" style="display:flex; flex-direction:column; gap:8px;"></div>
+              </div>
+              <div>
+                <div style="font-size:0.74rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px;">Today's Study Targets (IST)</div>
+                <div id="sem-today-targets" style="display:flex; flex-direction:column; gap:8px;"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2e. Study Planner & Revision Summary -->
           <section class="glass-panel" id="dash-study-planner-card" style="padding: 18px 20px;">
             <div class="panel-header" style="margin-bottom: 12px;">
               <h3 class="panel-title">
@@ -769,9 +916,9 @@
 
   <script src="js/api.js?v=20261201d"></script>
   <script src="js/auth.js?v=20261201d"></script>
-  <script src="js/common.js?v=20261202ms2"></script>
+  <script src="js/common.js?v=20261204sem5"></script>
   <script src="js/realtime.js?v=20261201e"></script>
-  <script src="js/dashboard.js?v=20261202ms"></script>
+  <script src="js/dashboard.js?v=20261204sem5"></script>
   <!-- Morning Daily Planning Modal -->
   <div class="modal-overlay" id="dp-morning-modal">
     <div class="modal-content" style="max-width:680px;">

@@ -373,4 +373,28 @@ SEMESTER_SYLLABUS = [
             ]),
         ],
     },
+    {
+        "subject_name": "Foundation of Artificial Intelligence",
+        "exam_alias": "Foundation of Artificial Intelligence",
+        "units": [
+            ("Unit 1: Introduction to AI and Intelligent Agents", [
+                "Foundations and History of AI",
+                "Intelligent Agents and Environments",
+                "Rationality and PEAS",
+                "Structure of Agents",
+            ]),
+            ("Unit 2: Problem Solving and Search Strategies", [
+                "Uninformed Search (BFS, DFS, UCS, IDS)",
+                "Informed Heuristic Search (Greedy, A*)",
+                "Adversarial Search and Alpha-Beta Pruning",
+                "Constraint Satisfaction Problems",
+            ]),
+            ("Unit 3: Knowledge Representation and Reasoning", [
+                "Propositional and First-Order Logic",
+                "Inference, Resolution and Unification",
+                "Planning and Uncertainty",
+                "Bayesian Networks and Learning Basics",
+            ]),
+        ],
+    },
 ]

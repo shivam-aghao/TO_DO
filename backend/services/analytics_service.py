@@ -212,25 +212,48 @@ def get_heatmap_matrix(days: int = 365) -> Dict[str, Any]:
     }
 
 def get_calendar_month(year: int, month: int) -> Dict[str, Any]:
-    """Fetches calendar days for a specific month with productivity status."""
+    """Fetches calendar days for a specific month with task types, exams & productivity status (Asia/Kolkata, Supabase-first)."""
+    from backend.database.semester_v_seed import ensure_semester_v_plan
+    ensure_semester_v_plan()
+
     num_days = calendar.monthrange(year, month)[1]
     start_str = f"{year:04d}-{month:02d}-01"
     end_str = f"{year:04d}-{month:02d}-{num_days:02d}"
 
-    conn = db.get_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT 
-            task_date,
-            COUNT(*) as total,
-            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as completed
-        FROM tasks
-        WHERE task_date BETWEEN ? AND ?
-        GROUP BY task_date
-    """, (start_str, end_str))
-    
-    day_map = {r["task_date"]: {"total": r["total"], "completed": r["completed"]} for r in cursor.fetchall()}
-    conn.close()
+    all_tasks = db.get_tasks()
+    day_map: Dict[str, Dict[str, Any]] = {}
+    for t in all_tasks:
+        td = (t.get("task_date") or "")[:10]
+        if start_str <= td <= end_str:
+            entry = day_map.setdefault(td, {
+                "total": 0, "completed": 0,
+                "study_count": 0, "revision_count": 0, "exam_task_count": 0, "personal_count": 0,
+                "events": [],
+            })
+            entry["total"] += 1
+            if t.get("completed"):
+                entry["completed"] += 1
+            ttype = (t.get("task_type") or "personal").lower()
+            if ttype == "study":
+                entry["study_count"] += 1
+            elif ttype in ("revision", "mock_test"):
+                entry["revision_count"] += 1
+            elif ttype == "exam":
+                entry["exam_task_count"] += 1
+            else:
+                entry["personal_count"] += 1
+            entry["events"].append({
+                "id": t["id"],
+                "title": t.get("title", ""),
+                "subject": t.get("subject", ""),
+                "unit_number": t.get("unit_number", ""),
+                "start_time": t.get("start_time") or "",
+                "estimated_minutes": t.get("estimated_minutes"),
+                "priority": t.get("priority", "Medium"),
+                "task_type": ttype,
+                "task_status": t.get("task_status", "Pending"),
+                "completed": bool(t.get("completed")),
+            })
 
     from backend.database import exam_db, study_planner_db, course_tracker_db, practicals_db
     exams_by_date: Dict[str, List[Dict[str, Any]]] = {}
@@ -273,7 +296,13 @@ def get_calendar_month(year: int, month: int) -> Dict[str, Any]:
                 "subject_name": ex["subject_name"],
                 "subject_code": ex.get("subject_code", ""),
                 "linked_syllabus_subject": ex.get("linked_syllabus_subject", ""),
+                "exam_date": ed,
                 "exam_time": ex.get("exam_time", "10:00"),
+                "exam_time_end": ex.get("exam_time_end", ""),
+                "exam_time_label": ex.get("exam_time_label", ""),
+                "completed_units": ex.get("completed_units", 0),
+                "total_units": ex.get("total_units", 0),
+                "days_left": ex.get("days_left", 0),
                 "readiness_pct": ex.get("readiness_pct", 0),
                 "prep_status": ex.get("prep_status", "Not Started"),
                 "color": ex.get("color", "#8B5CF6"),
@@ -282,7 +311,7 @@ def get_calendar_month(year: int, month: int) -> Dict[str, Any]:
     days_data = []
     for day in range(1, num_days + 1):
         d_str = f"{year:04d}-{month:02d}-{day:02d}"
-        d_info = day_map.get(d_str, {"total": 0, "completed": 0})
+        d_info = day_map.get(d_str, {"total": 0, "completed": 0, "study_count": 0, "revision_count": 0, "exam_task_count": 0, "personal_count": 0, "events": []})
         t = d_info["total"]
         c = d_info["completed"]
         rate = round((c / t * 100.0), 1) if t > 0 else 0.0
@@ -303,6 +332,11 @@ def get_calendar_month(year: int, month: int) -> Dict[str, Any]:
             "completed_tasks": c,
             "completion_rate": rate,
             "indicator": indicator,
+            "study_count": d_info.get("study_count", 0),
+            "revision_count": d_info.get("revision_count", 0),
+            "exam_task_count": d_info.get("exam_task_count", 0),
+            "personal_count": d_info.get("personal_count", 0),
+            "events": d_info.get("events", []),
             "exams": exams_by_date.get(d_str, []),
             "practical_exams": practical_exams_by_date.get(d_str, []),
             "revisions_due": revs_by_date.get(d_str, 0),

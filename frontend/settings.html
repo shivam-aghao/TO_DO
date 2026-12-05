@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261204arise">
+  <link rel="stylesheet" href="css/style.css?v=20261204sem5">
   <link rel="stylesheet" href="css/dashboard.css?v=20261202ms2">
   <link rel="stylesheet" href="css/responsive.css?v=20261204arise">
   <style>
@@ -308,12 +308,15 @@
                   <div class="toggle-row"><div class="toggle-info"><strong>Browser Push Notifications</strong><span>Desktop/mobile push alerts when supported &amp; permitted</span></div><label class="switch"><input type="checkbox" id="n-push"><span class="slider"></span></label></div>
                   <div class="toggle-row"><div class="toggle-info"><strong>Morning Planning Reminder</strong><span>Daily morning planning prompt</span></div><div style="display:flex; gap:8px; align-items:center;"><input type="time" id="n-morning-time" class="form-input" value="07:00" style="width:110px;"><label class="switch"><input type="checkbox" id="n-morning-en" checked><span class="slider"></span></label></div></div>
                   <div class="toggle-row"><div class="toggle-info"><strong>Evening Review Reminder</strong><span>Daily evening review prompt</span></div><div style="display:flex; gap:8px; align-items:center;"><input type="time" id="n-evening-time" class="form-input" value="21:30" style="width:110px;"><label class="switch"><input type="checkbox" id="n-evening-en" checked><span class="slider"></span></label></div></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Study &amp; Revision Reminder Times (IST)</strong><span>Daily Semester V study and revision alert times</span></div><div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><label style="font-size:0.75rem;">Study <input type="time" id="n-study-time" class="form-input" value="08:30" style="width:105px;"></label><label style="font-size:0.75rem;">Revision <input type="time" id="n-rev-time" class="form-input" value="18:00" style="width:105px;"></label></div></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Exam Lead Days &amp; Session Alert Lead</strong><span>Days before exam alerts &amp; minutes before study sessions</span></div><div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><label style="font-size:0.75rem;">Exam Days <input type="number" id="n-exam-days" class="form-input" value="3" min="0" max="30" style="width:70px;"></label><label style="font-size:0.75rem;">Session Min <input type="number" id="n-lead-mins" class="form-input" value="30" min="5" max="240" style="width:74px;"></label></div></div>
                   <div class="toggle-row"><div class="toggle-info"><strong>Exam, Course &amp; Revision Reminders</strong><span>Upcoming exams, lectures &amp; spaced revisions</span></div><div style="display:flex; gap:10px; font-size:0.78rem;"><label><input type="checkbox" id="n-exam-en" checked> Exams</label><label><input type="checkbox" id="n-course-en" checked> Courses</label><label><input type="checkbox" id="n-rev-en" checked> Revisions</label></div></div>
-                  <div class="toggle-row"><div class="toggle-info"><strong>Reminder Timezone</strong><span>Used for Morning &amp; Evening schedules</span></div><input type="text" id="n-tz" class="form-input" value="Asia/Kolkata" style="width:180px;"></div>
+                  <div class="toggle-row"><div class="toggle-info"><strong>Reminder Timezone</strong><span>Used for Morning, Study &amp; Exam schedules</span></div><input type="text" id="n-tz" class="form-input" value="Asia/Kolkata" style="width:180px;"></div>
                 </div>
                 <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px;">
                   <button type="button" class="btn btn-primary" id="save-notifs-btn"><i class="fa-solid fa-floppy-disk"></i> Save Notification Settings</button>
                   <button type="button" class="btn btn-secondary" id="req-browser-notif-btn"><i class="fa-solid fa-bell"></i> Enable Browser/PWA Alerts</button>
+                  <button type="button" class="btn btn-secondary" id="test-browser-notif-btn"><i class="fa-regular fa-paper-plane"></i> Test Notification</button>
                   <span id="browser-notif-status" style="font-size:0.78rem; color:var(--text-muted);"></span>
                 </div>
               </div>
@@ -489,9 +492,9 @@
   <div class="toast-container" id="toast-container"></div>
   <script src="js/api.js?v=20261201d"></script>
   <script src="js/auth.js?v=20261201d"></script>
-  <script src="js/common.js?v=20261202ms2"></script>
+  <script src="js/common.js?v=20261204sem5"></script>
   <script src="js/realtime.js?v=20261201e"></script>
-  <script src="js/settings.js?v=20261202ms"></script>
+  <script src="js/settings.js?v=20261204sem5"></script>
   <script src="js/pwa.js?v=20261201f"></script>
 </body>
 </html>

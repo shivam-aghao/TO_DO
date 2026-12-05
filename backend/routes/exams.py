@@ -58,11 +58,15 @@ class StudyLogCreate(BaseModel):
 
 @router.get("/overview")
 def get_overview():
+    from backend.database.semester_v_seed import ensure_semester_v_plan
+    ensure_semester_v_plan()
     return exam_db.get_exam_overview()
 
 
 @router.get("/subjects")
 def list_subjects():
+    from backend.database.semester_v_seed import ensure_semester_v_plan
+    ensure_semester_v_plan()
     return exam_db.get_subjects()
 
 

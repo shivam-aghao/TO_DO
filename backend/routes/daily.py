@@ -55,6 +55,10 @@ class NotificationSettingsIn(BaseModel):
     morning_planning_time: Optional[str] = None
     evening_review_enabled: Optional[bool] = None
     evening_review_time: Optional[str] = None
+    study_reminder_time: Optional[str] = None
+    revision_reminder_time: Optional[str] = None
+    exam_reminder_days: Optional[int] = Field(default=None, ge=0, le=30)
+    upcoming_session_lead_minutes: Optional[int] = Field(default=None, ge=5, le=240)
     task_deadline_reminders: Optional[bool] = None
     exam_reminders: Optional[bool] = None
     course_lecture_reminders: Optional[bool] = None

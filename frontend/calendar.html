@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261204arise">
+  <link rel="stylesheet" href="css/style.css?v=20261204sem5">
   <link rel="stylesheet" href="css/dashboard.css?v=20261202ms2">
-  <link rel="stylesheet" href="css/tasks.css?v=20261202ms">
-  <link rel="stylesheet" href="css/calendar.css?v=20261202ms">
+  <link rel="stylesheet" href="css/tasks.css?v=20261204sem5">
+  <link rel="stylesheet" href="css/calendar.css?v=20261204sem5">
   <link rel="stylesheet" href="css/responsive.css?v=20261204arise">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -199,27 +199,35 @@
               </div>
             </div>
 
-            <!-- Productivity Legend -->
+            <!-- Event & Productivity Legend -->
             <div class="calendar-legend">
               <div class="legend-item">
+                <span class="legend-dot" style="background:#22D3EE;"></span>
+                <span>Study Task</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot" style="background:#A855F7;"></span>
+                <span>Revision / Mock</span>
+              </div>
+              <div class="legend-item">
                 <span class="legend-dot" style="background:#EC4899;"></span>
-                <span>Semester Exam</span>
+                <span>Examination</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot" style="background:#60A5FA;"></span>
+                <span>Personal Task</span>
               </div>
               <div class="legend-item">
                 <span class="legend-dot high"></span>
-                <span>Highly Productive (80%+)</span>
+                <span>80%+ Done</span>
               </div>
               <div class="legend-item">
                 <span class="legend-dot medium"></span>
-                <span>Average (50-79%)</span>
+                <span>50–79%</span>
               </div>
               <div class="legend-item">
                 <span class="legend-dot low"></span>
-                <span>Low (&lt;50%)</span>
-              </div>
-              <div class="legend-item">
-                <span class="legend-dot none"></span>
-                <span>No Tasks</span>
+                <span>&lt;50%</span>
               </div>
             </div>
 
@@ -370,9 +378,9 @@
   <script src="js/api.js?v=20261201d"></script>
   <script src="js/auth.js?v=20261201d"></script>
   <script src="js/theme.js"></script>
-  <script src="js/common.js?v=20261202ms2"></script>
+  <script src="js/common.js?v=20261204sem5"></script>
   <script src="js/realtime.js?v=20261201e"></script>
-  <script src="js/calendar.js?v=20261202ms"></script>
+  <script src="js/calendar.js?v=20261204sem5"></script>
   <script src="js/pwa.js?v=20261201f"></script>
 </body>
 </html>

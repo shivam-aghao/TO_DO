@@ -8,20 +8,26 @@ router = APIRouter(prefix="/api/tasks", tags=["Tasks"])
 
 @router.get("", response_model=List[TaskResponse])
 def get_tasks(
-    status: Optional[str] = Query(None, description="all, pending, completed, overdue, today, upcoming"),
+    status: Optional[str] = Query(None, description="all, pending, in_progress, completed, overdue, today, upcoming"),
     priority: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
+    subject: Optional[str] = Query(None),
+    task_type: Optional[str] = Query(None),
     task_date: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
     sort_by: str = Query("time", description="priority, time, created, status")
 ):
+    from backend.database.semester_v_seed import ensure_semester_v_plan
+    ensure_semester_v_plan()
     return db.get_tasks(
         status=status,
         priority=priority,
         category=category,
         task_date=task_date,
         search=search,
-        sort_by=sort_by
+        sort_by=sort_by,
+        subject=subject,
+        task_type=task_type,
     )
 
 @router.post("", response_model=TaskResponse, status_code=201)

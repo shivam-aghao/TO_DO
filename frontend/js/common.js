@@ -1,8 +1,63 @@
 // AIRA Common Logic
+window.SEM5_SUBJECTS = [
+  'Industrial Robotics & Automation (OE)',
+  'Foundation of Artificial Intelligence',
+  'DBMS',
+  'Compiler Design (CD)',
+  'Computer Architecture & Organization (CAO)',
+  'Data Science and Statistics (DSS)',
+  'Introduction to Microprocessors',
+  'Microcontroller Applications',
+  'All Semester V Subjects'
+];
+
+window.airaIstToday = function () {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+  } catch (_) {
+    return new Date().toISOString().split('T')[0];
+  }
+};
+
+window.airaIstDateOffset = function (daysOffset = 0, baseDateStr = null) {
+  const baseStr = baseDateStr || window.airaIstToday();
+  const [y, m, d] = baseStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + Number(daysOffset || 0)));
+  return dt.toISOString().slice(0, 10);
+};
+
+window.airaFormatIstTimestamp = function (isoStr) {
+  if (!isoStr) return '';
+  try {
+    const dt = new Date(isoStr);
+    if (isNaN(dt.getTime())) return isoStr;
+    return dt.toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    }) + ' IST';
+  } catch (_) {
+    return isoStr;
+  }
+};
+
+function escCommonHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   applySavedAppearance();
   setupGreeting();
   ensureGlobalTaskModals();
+  ensureStudyTaskModalFields();
   setupSidebar();
   setupMobilePillNav();
   setupNotifications();
@@ -360,7 +415,7 @@ function setupGlobalModals() {
       if (submitBtn) submitBtn.disabled = true;
 
       try {
-        const todayStr = new Date().toISOString().split('T')[0];
+        const todayStr = window.airaIstToday();
         await api.post('/api/tasks', {
           title,
           task_date: todayStr,
@@ -445,7 +500,132 @@ function setupGlobalModals() {
   });
 }
 
+let _modalChecklistItems = [];
+
+function renderModalChecklist() {
+  const listEl = document.getElementById('task-checklist-items');
+  if (!listEl) return;
+  if (!_modalChecklistItems.length) {
+    listEl.innerHTML = '<div style="font-size:0.76rem; color:var(--text-muted);">No checklist items yet.</div>';
+    return;
+  }
+  listEl.innerHTML = _modalChecklistItems.map((it, idx) => `
+    <div style="display:flex; align-items:center; gap:8px; padding:4px 8px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--border);">
+      <input type="checkbox" ${it.done ? 'checked' : ''} data-chk-toggle="${idx}">
+      <span style="flex:1; font-size:0.8rem; ${it.done ? 'text-decoration:line-through; color:var(--text-muted);' : ''}">${escCommonHtml(it.text)}</span>
+      <button type="button" data-chk-del="${idx}" style="background:none; border:none; color:#F87171; cursor:pointer; font-size:0.85rem;" title="Remove">&times;</button>
+    </div>
+  `).join('');
+  listEl.querySelectorAll('[data-chk-toggle]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const i = Number(cb.getAttribute('data-chk-toggle'));
+      if (_modalChecklistItems[i]) _modalChecklistItems[i].done = cb.checked;
+      renderModalChecklist();
+    });
+  });
+  listEl.querySelectorAll('[data-chk-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.getAttribute('data-chk-del'));
+      _modalChecklistItems.splice(i, 1);
+      renderModalChecklist();
+    });
+  });
+}
+
+function ensureStudyTaskModalFields() {
+  const form = document.getElementById('task-form');
+  if (!form) return;
+  const body = form.querySelector('.modal-body');
+  if (!body || document.getElementById('task-subject')) return;
+
+  const studyFieldsWrap = document.createElement('div');
+  studyFieldsWrap.id = 'task-study-fields-wrap';
+  studyFieldsWrap.style.cssText = 'display:flex; flex-direction:column; gap:10px;';
+  studyFieldsWrap.innerHTML = `
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="task-type">Task Type</label>
+        <select id="task-type" class="form-select">
+          <option value="personal">Personal</option>
+          <option value="study">Study</option>
+          <option value="revision">Revision / Mock Test</option>
+          <option value="exam">Exam</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="task-status-select">Status</label>
+        <select id="task-status-select" class="form-select">
+          <option value="Pending">Pending</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="task-subject">Subject</label>
+        <select id="task-subject" class="form-select">
+          <option value="">None (Personal)</option>
+          ${window.SEM5_SUBJECTS.map(s => `<option value="${escCommonHtml(s)}">${escCommonHtml(s)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="task-unit-number">Unit Number</label>
+        <input type="text" id="task-unit-number" class="form-input" placeholder="e.g., Unit 1–2">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="task-est-mins">Estimated Duration (minutes)</label>
+      <input type="number" id="task-est-mins" class="form-input" min="5" max="720" step="5" placeholder="e.g., 120">
+    </div>
+  `;
+
+  const catEl = document.getElementById('task-category')?.closest('.form-group');
+  if (catEl) {
+    catEl.after(studyFieldsWrap);
+  } else {
+    body.appendChild(studyFieldsWrap);
+  }
+
+  const checklistWrap = document.createElement('div');
+  checklistWrap.className = 'form-group';
+  checklistWrap.innerHTML = `
+    <label class="form-label">Checklist</label>
+    <div id="task-checklist-items" style="display:flex; flex-direction:column; gap:5px; margin-bottom:6px;"></div>
+    <div style="display:flex; gap:6px;">
+      <input type="text" id="task-checklist-new" class="form-input" placeholder="Add checklist step..." style="flex:1;">
+      <button type="button" class="btn btn-secondary btn-sm" id="task-checklist-add-btn">+ Step</button>
+    </div>
+  `;
+  const focusLabel = document.getElementById('task-is-focus')?.closest('label');
+  if (focusLabel) focusLabel.before(checklistWrap);
+  else body.appendChild(checklistWrap);
+
+  document.getElementById('task-checklist-add-btn')?.addEventListener('click', () => {
+    const inp = document.getElementById('task-checklist-new');
+    const txt = (inp?.value || '').trim();
+    if (!txt) return;
+    _modalChecklistItems.push({ text: txt, done: false });
+    if (inp) inp.value = '';
+    renderModalChecklist();
+  });
+
+  const syncEndFromDuration = () => {
+    const st = document.getElementById('task-start-time')?.value;
+    const mins = parseInt(document.getElementById('task-est-mins')?.value || '', 10);
+    const endEl = document.getElementById('task-end-time');
+    if (st && mins > 0 && endEl) {
+      const [h, m] = st.split(':').map(Number);
+      const tot = Math.min(23 * 60 + 59, h * 60 + m + mins);
+      endEl.value = `${String(Math.floor(tot / 60)).padStart(2, '0')}:${String(tot % 60).padStart(2, '0')}`;
+    }
+  };
+  document.getElementById('task-est-mins')?.addEventListener('change', syncEndFromDuration);
+  document.getElementById('task-start-time')?.addEventListener('change', syncEndFromDuration);
+}
+
 function openTaskModal(prefilledDate = null, taskData = null) {
+  ensureStudyTaskModalFields();
   const modal = document.getElementById('task-modal');
   const titleEl = document.getElementById('modal-title');
   const idInput = document.getElementById('task-id-input');
@@ -460,8 +640,39 @@ function openTaskModal(prefilledDate = null, taskData = null) {
     document.getElementById('task-start-time').value = taskData.start_time || '';
     document.getElementById('task-end-time').value = taskData.end_time || '';
     document.getElementById('task-priority').value = taskData.priority || 'Medium';
-    document.getElementById('task-category').value = taskData.category || 'Personal';
+    const catSel = document.getElementById('task-category');
+    if (catSel) {
+      const val = taskData.category || 'Personal';
+      if (!Array.from(catSel.options).some(o => o.value === val)) {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        catSel.appendChild(opt);
+      }
+      catSel.value = val;
+    }
     document.getElementById('task-notes').value = taskData.notes || '';
+    const subjSel = document.getElementById('task-subject');
+    if (subjSel) {
+      const sval = taskData.subject || '';
+      if (sval && !Array.from(subjSel.options).some(o => o.value === sval)) {
+        const opt = document.createElement('option');
+        opt.value = sval;
+        opt.textContent = sval;
+        subjSel.appendChild(opt);
+      }
+      subjSel.value = sval;
+    }
+    const unitEl = document.getElementById('task-unit-number');
+    if (unitEl) unitEl.value = taskData.unit_number || '';
+    const minsEl = document.getElementById('task-est-mins');
+    if (minsEl) minsEl.value = taskData.estimated_minutes || '';
+    const typeEl = document.getElementById('task-type');
+    if (typeEl) typeEl.value = taskData.task_type || 'personal';
+    const statusEl = document.getElementById('task-status-select');
+    if (statusEl) statusEl.value = taskData.completed ? 'Completed' : (taskData.task_status || 'Pending');
+    _modalChecklistItems = Array.isArray(taskData.checklist) ? taskData.checklist.map(c => ({ text: c.text || '', done: !!c.done })) : [];
+    renderModalChecklist();
     const focusCheck = document.getElementById('task-is-focus');
     if (focusCheck) focusCheck.checked = Boolean(taskData.is_focus);
   } else {
@@ -469,8 +680,14 @@ function openTaskModal(prefilledDate = null, taskData = null) {
     if (idInput) idInput.value = '';
     const form = document.getElementById('task-form');
     if (form) form.reset();
-    const todayStr = prefilledDate || new Date().toISOString().split('T')[0];
+    const todayStr = prefilledDate || window.airaIstToday();
     if (taskDateInput) taskDateInput.value = todayStr;
+    const typeEl = document.getElementById('task-type');
+    if (typeEl) typeEl.value = 'personal';
+    const statusEl = document.getElementById('task-status-select');
+    if (statusEl) statusEl.value = 'Pending';
+    _modalChecklistItems = [];
+    renderModalChecklist();
   }
 
   if (modal) {
@@ -490,15 +707,28 @@ function closeTaskModal() {
 async function handleTaskFormSubmit(e) {
   e.preventDefault();
   const id = document.getElementById('task-id-input').value;
+  const estVal = parseInt(document.getElementById('task-est-mins')?.value || '', 10);
+  const taskStatus = document.getElementById('task-status-select')?.value || 'Pending';
+  const subjectVal = document.getElementById('task-subject')?.value || '';
+  let taskType = document.getElementById('task-type')?.value || 'personal';
+  if (subjectVal && taskType === 'personal') taskType = 'study';
+
   const payload = {
     title: document.getElementById('task-title').value.trim(),
     description: document.getElementById('task-desc').value.trim(),
     task_date: document.getElementById('task-date').value,
     start_time: document.getElementById('task-start-time').value || null,
     end_time: document.getElementById('task-end-time').value || null,
+    estimated_minutes: !isNaN(estVal) && estVal >= 5 ? estVal : null,
     priority: document.getElementById('task-priority').value,
     category: document.getElementById('task-category').value,
+    subject: subjectVal,
+    unit_number: (document.getElementById('task-unit-number')?.value || '').trim(),
+    task_type: taskType,
+    task_status: taskStatus,
+    completed: taskStatus === 'Completed',
     notes: document.getElementById('task-notes').value.trim(),
+    checklist: _modalChecklistItems,
     is_focus: document.getElementById('task-is-focus')?.checked || false
   };
 
@@ -512,14 +742,267 @@ async function handleTaskFormSubmit(e) {
     }
     closeTaskModal();
 
-    // Trigger page refresh if page handlers exist
     if (window.loadDashboard) window.loadDashboard();
     if (window.loadTasks) window.loadTasks();
     if (window.loadCalendar) window.loadCalendar();
+    window.dispatchEvent(new CustomEvent('aira:task-saved', { detail: payload }));
   } catch (err) {
     showToast('Failed to save task. Please try again.', 'error');
   }
 }
+
+function attachDialogLightDismiss(dialog) {
+  if (!dialog || dialog._airaDismissBound) return;
+  dialog._airaDismissBound = true;
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (ev) => {
+      const r = dialog.getBoundingClientRect();
+      return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (ev) => { pressedOutside = outside(ev); });
+    dialog.addEventListener('pointerup', (ev) => { if (pressedOutside && outside(ev)) dialog.close(); });
+  }
+}
+
+window.openRescheduleDialog = function (task, onSaved = null) {
+  if (!task) return;
+  let dlg = document.getElementById('aira-reschedule-dialog');
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'aira-reschedule-dialog';
+    dlg.className = 'aira-dialog';
+    dlg.setAttribute('closedby', 'any');
+    dlg.setAttribute('aria-labelledby', 'resched-dlg-title');
+    dlg.innerHTML = `
+      <div class="modal-header">
+        <h3 id="resched-dlg-title"><i class="fa-regular fa-calendar-days" style="color:var(--cyan-400);"></i> Reschedule Task</h3>
+        <button type="button" class="modal-close" id="resched-dlg-close" aria-label="Close">&times;</button>
+      </div>
+      <form id="resched-dlg-form">
+        <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+          <div id="resched-task-name" style="font-weight:700; color:#fff; font-size:0.95rem;"></div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="resched-date">New Date *</label>
+              <input type="date" id="resched-date" class="form-input" required autofocus>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="resched-time">Start Time</label>
+              <input type="time" id="resched-time" class="form-input">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="resched-mins">Estimated Duration (min)</label>
+            <input type="number" id="resched-mins" class="form-input" min="5" max="720" step="5">
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="resched-today-btn">Today</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="resched-tomorrow-btn">Tomorrow</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="resched-cancel-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Schedule</button>
+        </div>
+      </form>
+    `;
+    document.body.appendChild(dlg);
+    attachDialogLightDismiss(dlg);
+    document.getElementById('resched-dlg-close')?.addEventListener('click', () => dlg.close());
+    document.getElementById('resched-cancel-btn')?.addEventListener('click', () => dlg.close());
+    document.getElementById('resched-today-btn')?.addEventListener('click', () => {
+      document.getElementById('resched-date').value = window.airaIstToday();
+    });
+    document.getElementById('resched-tomorrow-btn')?.addEventListener('click', () => {
+      document.getElementById('resched-date').value = window.airaIstDateOffset(1);
+    });
+  }
+
+  document.getElementById('resched-task-name').textContent = task.title || '';
+  document.getElementById('resched-date').value = task.task_date || window.airaIstToday();
+  document.getElementById('resched-time').value = task.start_time || '';
+  document.getElementById('resched-mins').value = task.estimated_minutes || '';
+
+  const form = document.getElementById('resched-dlg-form');
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const newDate = document.getElementById('resched-date').value;
+    const newTime = document.getElementById('resched-time').value || null;
+    const newMins = parseInt(document.getElementById('resched-mins').value || '', 10);
+    try {
+      const updated = await api.put(`/api/tasks/${task.id}`, {
+        task_date: newDate,
+        start_time: newTime,
+        estimated_minutes: !isNaN(newMins) && newMins >= 5 ? newMins : null,
+      });
+      dlg.close();
+      showToast(`Rescheduled to ${newDate}`, 'success');
+      if (typeof onSaved === 'function') onSaved(updated);
+      if (window.loadTasks) window.loadTasks();
+      if (window.loadCalendar) window.loadCalendar();
+      if (window.loadDashboard) window.loadDashboard();
+    } catch (_) {
+      showToast('Failed to reschedule task', 'error');
+    }
+  };
+  dlg.showModal();
+};
+
+window.openTaskDetailDialog = function (task, onChanged = null) {
+  if (!task) return;
+  let current = { ...task, checklist: Array.isArray(task.checklist) ? task.checklist.map(c => ({ ...c })) : [] };
+  let dlg = document.getElementById('aira-task-detail-dialog');
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'aira-task-detail-dialog';
+    dlg.className = 'aira-dialog';
+    dlg.setAttribute('closedby', 'any');
+    dlg.setAttribute('aria-labelledby', 'td-dlg-title');
+    dlg.innerHTML = `
+      <div class="modal-header">
+        <h3 id="td-dlg-title" style="font-size:1.05rem;">Task Details</h3>
+        <button type="button" class="modal-close" id="td-dlg-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="td-dlg-body" style="display:flex; flex-direction:column; gap:12px;"></div>
+      <div class="modal-footer" id="td-dlg-footer" style="flex-wrap:wrap;"></div>
+    `;
+    document.body.appendChild(dlg);
+    attachDialogLightDismiss(dlg);
+    document.getElementById('td-dlg-close')?.addEventListener('click', () => dlg.close());
+  }
+
+  const refreshAll = () => {
+    if (typeof onChanged === 'function') onChanged(current);
+    if (window.loadTasks) window.loadTasks();
+    if (window.loadCalendar) window.loadCalendar();
+    if (window.loadDashboard) window.loadDashboard();
+  };
+
+  const renderDetail = () => {
+    const titleEl = document.getElementById('td-dlg-title');
+    const bodyEl = document.getElementById('td-dlg-body');
+    const footerEl = document.getElementById('td-dlg-footer');
+    const isDone = Boolean(current.completed);
+    const tType = (current.task_type || 'personal').toLowerCase();
+    const typeLabel = tType === 'revision' ? 'Revision' : (tType === 'study' ? 'Study' : (tType === 'exam' ? 'Examination' : 'Personal'));
+    titleEl.textContent = current.title || 'Task Details';
+
+    bodyEl.innerHTML = `
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <span class="badge badge-type-${escCommonHtml(tType)}">${typeLabel}</span>
+        ${current.subject ? `<span class="badge badge-category">${escCommonHtml(current.subject)}</span>` : ''}
+        ${current.unit_number ? `<span class="badge badge-unit">${escCommonHtml(current.unit_number)}</span>` : ''}
+        <span class="badge badge-priority-${escCommonHtml((current.priority || 'medium').toLowerCase())}">${escCommonHtml(current.priority || 'Medium')}</span>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; font-size:0.82rem;">
+        <div style="padding:8px 10px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);">
+          <div style="color:var(--text-muted); font-size:0.72rem;">SCHEDULED DATE</div>
+          <strong>${escCommonHtml(current.task_date || 'Unscheduled')}</strong>
+        </div>
+        <div style="padding:8px 10px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);">
+          <div style="color:var(--text-muted); font-size:0.72rem;">TIME & DURATION</div>
+          <strong>${escCommonHtml(current.start_time || 'Flexible')}${current.end_time ? '–' + escCommonHtml(current.end_time) : ''}${current.estimated_minutes ? ` (${current.estimated_minutes}m)` : ''}</strong>
+        </div>
+        <div style="padding:8px 10px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);">
+          <div style="color:var(--text-muted); font-size:0.72rem;">STATUS</div>
+          <select id="td-status-select" class="form-select" style="padding:4px 8px; margin-top:2px; font-size:0.8rem;">
+            <option value="Pending" ${(!isDone && current.task_status !== 'In Progress') ? 'selected' : ''}>Pending</option>
+            <option value="In Progress" ${(!isDone && current.task_status === 'In Progress') ? 'selected' : ''}>In Progress</option>
+            <option value="Completed" ${isDone ? 'selected' : ''}>Completed</option>
+          </select>
+        </div>
+      </div>
+      ${current.completed_at ? `<div style="font-size:0.78rem; color:var(--success);"><i class="fa-solid fa-circle-check"></i> Completed at: ${escCommonHtml(window.airaFormatIstTimestamp(current.completed_at))}</div>` : ''}
+      ${current.description ? `<div style="font-size:0.84rem; color:var(--text-secondary); line-height:1.5;">${escCommonHtml(current.description)}</div>` : ''}
+      ${current.notes ? `<div style="padding:8px 12px; border-radius:10px; background:rgba(139,92,246,0.08); border:1px solid var(--border); font-size:0.8rem;"><strong style="color:var(--purple-300);">Notes:</strong> ${escCommonHtml(current.notes)}</div>` : ''}
+      <div>
+        <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Checklist (${current.checklist.filter(c => c.done).length}/${current.checklist.length})</div>
+        <div id="td-checklist-wrap" style="display:flex; flex-direction:column; gap:6px;">
+          ${current.checklist.length ? current.checklist.map((it, idx) => `
+            <label style="display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--border); cursor:pointer;">
+              <input type="checkbox" data-td-chk="${idx}" ${it.done ? 'checked' : ''}>
+              <span style="flex:1; font-size:0.82rem; ${it.done ? 'text-decoration:line-through; color:var(--text-muted);' : ''}">${escCommonHtml(it.text)}</span>
+            </label>
+          `).join('') : '<div style="font-size:0.8rem; color:var(--text-muted);">No checklist items.</div>'}
+        </div>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <input type="text" id="td-new-chk" class="form-input" placeholder="Add checklist item..." style="flex:1;">
+          <button type="button" class="btn btn-secondary btn-sm" id="td-add-chk-btn">+ Add</button>
+        </div>
+      </div>
+    `;
+
+    footerEl.innerHTML = `
+      <button type="button" class="btn ${isDone ? 'btn-secondary' : 'btn-primary'} btn-sm" id="td-toggle-done-btn">
+        <i class="fa-solid ${isDone ? 'fa-rotate-left' : 'fa-check'}"></i> ${isDone ? 'Reopen' : 'Mark Completed'}
+      </button>
+      ${!isDone ? `<button type="button" class="btn btn-secondary btn-sm" id="td-resched-btn"><i class="fa-regular fa-calendar"></i> Reschedule</button>` : ''}
+      <button type="button" class="btn btn-secondary btn-sm" id="td-edit-btn"><i class="fa-solid fa-pen"></i> Edit</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="td-del-btn" style="color:#F87171;"><i class="fa-solid fa-trash-can"></i> Delete</button>
+    `;
+
+    document.getElementById('td-status-select')?.addEventListener('change', async (e) => {
+      const val = e.target.value;
+      const updated = await api.put(`/api/tasks/${current.id}`, { task_status: val, completed: val === 'Completed' });
+      current = updated;
+      showToast(`Status updated to ${val}`, 'success');
+      renderDetail();
+      refreshAll();
+    });
+
+    bodyEl.querySelectorAll('[data-td-chk]').forEach(cb => {
+      cb.addEventListener('change', async () => {
+        const idx = Number(cb.getAttribute('data-td-chk'));
+        current.checklist[idx].done = cb.checked;
+        const updated = await api.put(`/api/tasks/${current.id}`, { checklist: current.checklist });
+        current = updated;
+        renderDetail();
+        refreshAll();
+      });
+    });
+
+    document.getElementById('td-add-chk-btn')?.addEventListener('click', async () => {
+      const inp = document.getElementById('td-new-chk');
+      const txt = (inp?.value || '').trim();
+      if (!txt) return;
+      current.checklist.push({ text: txt, done: false });
+      const updated = await api.put(`/api/tasks/${current.id}`, { checklist: current.checklist });
+      current = updated;
+      renderDetail();
+      refreshAll();
+    });
+
+    document.getElementById('td-toggle-done-btn')?.addEventListener('click', async () => {
+      const updated = await api.patch(`/api/tasks/${current.id}/toggle-complete`);
+      current = updated;
+      showToast(current.completed ? 'Task completed!' : 'Task reopened', 'success');
+      renderDetail();
+      refreshAll();
+    });
+
+    document.getElementById('td-resched-btn')?.addEventListener('click', () => {
+      dlg.close();
+      window.openRescheduleDialog(current, onChanged);
+    });
+
+    document.getElementById('td-edit-btn')?.addEventListener('click', () => {
+      dlg.close();
+      openTaskModal(null, current);
+    });
+
+    document.getElementById('td-del-btn')?.addEventListener('click', async () => {
+      if (!confirm('Delete this task permanently?')) return;
+      await api.delete(`/api/tasks/${current.id}`);
+      dlg.close();
+      showToast('Task deleted', 'info');
+      refreshAll();
+    });
+  };
+
+  renderDetail();
+  dlg.showModal();
+};
 
 // CSV Handlers
 let selectedCsvFile = null;
@@ -754,14 +1237,18 @@ async function setupNotifications() {
     if (dot) dot.style.display = unread.length > 0 ? 'block' : 'none';
 
     popover.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border); gap:8px; flex-wrap:wrap;">
         <strong style="font-size:0.9rem; color:var(--text-primary);">Notifications (${unread.length})</strong>
-        <button type="button" id="aira-mark-read-btn" style="background:none; border:none; color:var(--cyan-400); font-size:0.78rem; font-weight:600; cursor:pointer;">Mark all read</button>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          ${(typeof Notification !== 'undefined' && Notification.permission !== 'granted') ? '<button type="button" id="aira-req-notif-perm-btn" style="background:rgba(139,92,246,0.18); border:1px solid rgba(139,92,246,0.35); border-radius:999px; color:#C4B5FD; padding:2px 8px; font-size:0.7rem; font-weight:600; cursor:pointer;">Enable Alerts</button>' : ''}
+          <a href="settings.html#sec-notifications" style="color:var(--text-muted); font-size:0.74rem; text-decoration:none;">Times</a>
+          <button type="button" id="aira-mark-read-btn" style="background:none; border:none; color:var(--cyan-400); font-size:0.78rem; font-weight:600; cursor:pointer;">Mark all read</button>
+        </div>
       </div>
       ${notifications.length === 0 ? '<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.85rem;">All caught up! No upcoming alerts.</div>' : notifications.map(n => `
-        <a href="${n.action_url || n.link || 'dashboard.html'}" data-nid="${n.id}" class="aira-notif-item" style="display:block; padding:10px 12px; border-radius:10px; text-decoration:none; margin-bottom:6px; background:${n.is_read ? 'transparent' : 'rgba(108,99,255,0.12)'}; border:1px solid var(--border);">
-          <div style="font-size:0.84rem; font-weight:600; color:var(--text-primary);">${n.title}</div>
-          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${n.message || n.subtitle || ''}</div>
+        <a href="${escapeHtml(n.action_url || n.link || 'dashboard.html')}" data-nid="${escapeHtml(String(n.id || ''))}" class="aira-notif-item" style="display:block; padding:10px 12px; border-radius:10px; text-decoration:none; margin-bottom:6px; background:${n.is_read ? 'transparent' : 'rgba(108,99,255,0.12)'}; border:1px solid var(--border);">
+          <div style="font-size:0.84rem; font-weight:600; color:var(--text-primary);">${escapeHtml(n.title || '')}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(n.message || n.subtitle || '')}</div>
         </a>
       `).join('')}
     `;
@@ -773,6 +1260,20 @@ async function setupNotifications() {
       });
     });
 
+    document.getElementById('aira-req-notif-perm-btn')?.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (typeof Notification === 'undefined') return;
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        await api.put('/api/daily/notification-settings', { browser_push_enabled: true }).catch(() => {});
+        showToast('Browser/PWA notifications enabled!', 'success');
+        await refreshNotifications(true);
+      } else {
+        showToast(`Notification permission: ${perm}`, 'info');
+      }
+      renderPopover();
+    });
+
     document.getElementById('aira-mark-read-btn')?.addEventListener('click', async (e) => {
       e.stopPropagation();
       await fetch('/api/daily/notifications/read-all', { method: 'POST' }).catch(() => {});
@@ -781,24 +1282,99 @@ async function setupNotifications() {
     });
   };
 
-  try {
-    const res = await fetch('/api/daily/notifications');
-    if (res.ok) {
-      notifications = await res.json();
-      const firstUnread = notifications.find(n => !n.is_read && (n.kind === 'morning_plan' || n.kind === 'evening_review'));
-      if (firstUnread && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try {
-          if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-            const reg = await navigator.serviceWorker.ready;
-            reg.showNotification(firstUnread.title, { body: firstUnread.message, icon: '/icons/icon-192.png' });
-          } else {
-            new Notification(firstUnread.title, { body: firstUnread.message });
-          }
-        } catch (_) {}
-      }
+  const getDeliveredSet = () => {
+    try {
+      const arr = JSON.parse(localStorage.getItem('aira_delivered_notif_ids') || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
     }
-  } catch (e) {}
-  renderPopover();
+  };
+  const saveDeliveredSet = (arr) => {
+    try {
+      localStorage.setItem('aira_delivered_notif_ids', JSON.stringify(arr.slice(-100)));
+    } catch (_) {}
+  };
+
+  const deliverBrowserNotifications = async (items, cfg) => {
+    const pushAllowed = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+    if (!pushAllowed || cfg.browser_push_enabled === false) return;
+
+    const allowedKinds = new Set([
+      'study_target_today',
+      'upcoming_study_session',
+      'task_due_today',
+      'overdue_task',
+      'exam_alert',
+      'revision_due',
+      'morning_plan',
+      'evening_review',
+    ]);
+    const delivered = getDeliveredSet();
+    const toSend = items.filter(n => {
+      if (n.is_read) return false;
+      const key = String(n.notif_key || n.id || '');
+      if (!key || delivered.includes(key)) return false;
+      return allowedKinds.has(n.kind) || key.includes('sem5');
+    });
+    if (!toSend.length) return;
+
+    let swReg = null;
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        swReg = await navigator.serviceWorker.ready;
+      }
+    } catch (_) {}
+
+    for (const item of toSend.slice(0, 3)) {
+      const key = String(item.notif_key || item.id);
+      const targetHref = new URL(item.action_url || item.link || 'dashboard.html', window.location.href).href;
+      try {
+        const opts = {
+          body: item.message || '',
+          icon: '/icons/icon-192.png',
+          badge: '/icons/icon-192.png',
+          tag: key,
+          data: { url: targetHref },
+        };
+        if (swReg && typeof swReg.showNotification === 'function') {
+          await swReg.showNotification(item.title, opts);
+        } else {
+          const notif = new Notification(item.title, opts);
+          notif.onclick = () => {
+            window.focus();
+            window.location.href = targetHref;
+          };
+        }
+        delivered.push(key);
+      } catch (_) {}
+    }
+    saveDeliveredSet(delivered);
+  };
+
+  async function refreshNotifications(deliverNew = false) {
+    try {
+      const [res, cfgRes] = await Promise.all([
+        fetch('/api/daily/notifications'),
+        fetch('/api/daily/notification-settings').catch(() => null),
+      ]);
+      const cfg = (cfgRes && cfgRes.ok) ? await cfgRes.json() : {};
+      if (res.ok) {
+        notifications = await res.json();
+        if (deliverNew) {
+          await deliverBrowserNotifications(notifications, cfg);
+        }
+      }
+    } catch (_) {}
+    renderPopover();
+  }
+
+  await refreshNotifications(true);
+  if (!window.__airaNotifPollTimer) {
+    window.__airaNotifPollTimer = setInterval(() => {
+      refreshNotifications(true).catch(() => {});
+    }, 60000);
+  }
 
   bellBtn.addEventListener('click', (e) => {
     e.stopPropagation();
